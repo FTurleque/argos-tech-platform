@@ -49,13 +49,14 @@ const FICHIERS_RACINE = ['README.md'];
 const HORS_SOUS_PROJETS = new Set(['docs', 'openspec', 'node_modules']);
 // Les audits datés et les changements archivés décrivent le dépôt à leur date : leurs liens et chemins cités ne
 // suivent pas les renommages ultérieurs, ils ne sont donc pas parcourus. Les rapports du superviseur de code (plugin
-// code-supervisor, non versionnés) sont des sorties d'outil, pas de la documentation.
+// code-supervisor, non versionnés) sont des sorties d'outil, pas de la documentation. Le préfixe « 2 » vise les dossiers
+// d'audit nommés par leur date : l'index docs/project/audits/README.md est contrôlé.
 const ARCHIVES = join('openspec', 'changes', 'archive');
 const EXCLUS = [
   join('openspec', 'schemas'),
   ARCHIVES,
-  join('docs', 'audit'),
-  join('docs', 'rapport-supervisor'),
+  join('docs', 'project', 'audits', '2'),
+  join('docs', 'project', 'rapport-supervisor'),
 ];
 const TYPES_MERMAID = [
   'flowchart', 'graph', 'sequenceDiagram', 'classDiagram', 'stateDiagram-v2',
@@ -425,6 +426,7 @@ function verifierTachesCitees() {
 }
 
 const DOSSIER_ADR = join(RACINE, 'docs', 'architecture', 'adr');
+const DOSSIER_ADR_HISTORIQUES = join(RACINE, 'docs', 'project', 'history', 'adr');
 const ARC42 = join(RACINE, 'docs', 'architecture', 'arc42');
 const DOSSIER_MIGRATIONS = join(RACINE, 'argos-server', 'src', 'main', 'resources', 'db', 'migration');
 const SOURCES_SERVEUR = join(RACINE, 'argos-server', 'src', 'main', 'java');
@@ -458,28 +460,25 @@ function signalerLignes(fichier, ecarts) {
   for (const { ligne, message } of ecarts) erreurs.push(`${rel(fichier)}:${ligne} ${message}`);
 }
 
-// Chemins, relatifs au dossier des ADR, des ADR actifs et des ADR archivés (sous-dossier `archive/`).
+// Fichiers d'ADR d'un dossier : registre actif ou ADR historiques.
 const NOM_ADR = /^(?:[A-Z]+-)?\d{4}-.+\.md$/;
-const fichiersAdr = () => [
-  ...readdirSync(DOSSIER_ADR).filter((nom) => NOM_ADR.test(nom)),
-  ...(existsSync(join(DOSSIER_ADR, 'archive')) ? readdirSync(join(DOSSIER_ADR, 'archive'))
-    .filter((nom) => NOM_ADR.test(nom)).map((nom) => `archive/${nom}`) : []),
-];
+const fichiersAdr = (dossier) => (existsSync(dossier)
+  ? readdirSync(dossier).filter((nom) => NOM_ADR.test(nom)).map((nom) => join(dossier, nom)) : []);
+const entreesDeFichiersAdr = (dossier) => fichiersAdr(dossier)
+  .map((fichier) => [identifiantDeFichierAdr(rel(fichier)), statutDeFichierAdr(readFileSync(fichier, 'utf8'))]);
 
-// Les baselines sont des documents de cadrage datés ; les documents d'un changement actif disent l'état des autres
+// Les baselines et les ADR historiques sont des documents datés ; les documents d'un changement actif disent l'état des autres
 // changements à leur rédaction.
-const estBaseline = (fichier) => rel(fichier).startsWith('docs/architecture/baseline-')
-  || rel(fichier).startsWith('docs/architecture/adr/archive/');
+const estBaseline = (fichier) => /^docs\/project\/history\/(?:baseline-|adr\/\d)/.test(rel(fichier));
 const estDocumentDeChangement = (fichier) => rel(fichier).startsWith('openspec/changes/');
 
 // RI-7 et RI-8 : statuts d'ADR recopiés et décisions acceptées.
 function verifierStatutsCites(fichiers) {
   if (!sourcesPresentes([DOSSIER_ADR])) return;
   const statuts = new Map();
-  for (const nom of fichiersAdr()) {
-    const fichier = join(DOSSIER_ADR, nom);
+  for (const fichier of [DOSSIER_ADR, DOSSIER_ADR_HISTORIQUES].flatMap(fichiersAdr)) {
     const texte = readFileSync(fichier, 'utf8');
-    statuts.set(identifiantDeFichierAdr(nom), statutDeFichierAdr(texte));
+    statuts.set(identifiantDeFichierAdr(rel(fichier)), statutDeFichierAdr(texte));
     signalerLignes(fichier, ecartsDecisionProposee(texte));
   }
   for (const fichier of fichiers.filter((candidat) => !estBaseline(candidat))) {
@@ -516,15 +515,19 @@ function verifierChangementsCites(fichiers) {
   }
 }
 
-// RI-1 : statut de chaque ADR dans son fichier, l'index et arc42 §9.1.
+// RI-1 : statut de chaque ADR actif dans son fichier, l'index et arc42 §9.1 ; de chaque ADR historique dans son fichier
+// et l'index de l'historique.
 function verifierStatutsAdr() {
   const index = join(DOSSIER_ADR, 'README.md');
+  const indexHistorique = join(DOSSIER_ADR_HISTORIQUES, 'README.md');
   const decisions = join(ARC42, '09-decisions.md');
-  if (!sourcesPresentes([DOSSIER_ADR, index, decisions])) return;
-  const fichiers = fichiersAdr()
-    .map((nom) => [identifiantDeFichierAdr(nom), statutDeFichierAdr(readFileSync(join(DOSSIER_ADR, nom), 'utf8'))]);
+  if (!sourcesPresentes([DOSSIER_ADR, index, indexHistorique, decisions])) return;
+  signalerEcarts(indexHistorique, ecartsStatutsAdr({
+    fichiers: entreesDeFichiersAdr(DOSSIER_ADR_HISTORIQUES),
+    index: statutsDeIndex(readFileSync(indexHistorique, 'utf8')),
+  }));
   signalerEcarts(decisions, ecartsStatutsAdr({
-    fichiers,
+    fichiers: entreesDeFichiersAdr(DOSSIER_ADR),
     index: statutsDeIndex(readFileSync(index, 'utf8')),
     section: statutsDeSection91(sectionDe(readFileSync(decisions, 'utf8'), '## 9.1 Index', 2)),
   }));

@@ -6,7 +6,7 @@ paths:
 
 # Migrations Flyway et base PostgreSQL
 
-S'applique aux migrations du schéma et aux scripts d'initialisation de PostgreSQL. Références : DATA-0054 (Flyway), SEC-0055 (RLS), SEC-0055 (comptes et bases), [arc42 §8.7](../../docs/architecture/arc42/08-concepts-transverses.md#87-persistance), modèle physique [D-13](../../docs/architecture/diagrams/d-13-modele-physique.md). Procédure complète : skill `migration-flyway` ; relecture : agent `relecteur-donnees`.
+S'applique aux migrations du schéma et aux scripts d'initialisation de PostgreSQL. Références : DATA-0054 (Flyway), SEC-0055 (RLS, comptes et bases), [arc42 §8.7](../../docs/architecture/arc42/08-concepts-transverses.md#87-persistance), modèle physique [D-13](../../docs/architecture/diagrams/d-13-modele-physique.md). Procédure complète : skill `migration-flyway` ; relecture : agent `relecteur-donnees`.
 
 ## Fichier
 

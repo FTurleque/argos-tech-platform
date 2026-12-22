@@ -8,7 +8,7 @@
 // Secrets déclarés sans valeur : .env.example ne renseigne aucune valeur pour les variables de SECRETS_SANS_VALEUR.
 // Couverture du guide de déploiement (critère de sortie du sprint 12, AUD-DOC-03) :
 //   - toute variable ARGOS_* lue par le serveur en production ou interpolée par compose.yaml est citée entre accents
-//     graves (`ARGOS_…`) dans docs/deploiement/synology-et-pc.md.
+//     graves (`ARGOS_…`) dans docs/user/deploiement/synology-et-pc.md.
 // Contrôle du durcissement (EXP-12, EXP-16, changement durcir-conteneurs-de-service) :
 //   - le fragment x-durcissement de compose.yaml déclare read_only: true, cap_drop: ALL et no-new-privileges:true ;
 //   - chaque service le fusionne (« <<: *durcissement ») et ne déclare ni cap_add, ni read_only, ni cap_drop, ni
@@ -39,7 +39,7 @@ export const FICHIER_PROPRIETES = 'argos-server/src/main/resources/application.p
 export const FICHIER_COMPOSE = 'compose.yaml';
 export const FICHIER_MODELE = '.env.example';
 export const SERVICE_APPLICATIF = 'argos';
-export const FICHIER_GUIDE = 'docs/deploiement/synology-et-pc.md';
+export const FICHIER_GUIDE = 'docs/user/deploiement/synology-et-pc.md';
 
 /** Secrets de déploiement que le modèle versionné déclare sans aucune valeur. */
 export const SECRETS_SANS_VALEUR = ['ARGOS_NVD_API_KEY', 'ARGOS_IA_HEIMDALL_JETON'];

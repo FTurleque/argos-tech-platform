@@ -40,7 +40,7 @@ Risques d'exposition critique au registre : R-06 (architecture trop complexe tro
 
 ## 11.4 Points restant à valider sur une installation réelle
 
-1. démarrage et exploitation sur le NAS (recette R-8 de [`recette-poste.md`](/docs/deploiement/recette-poste.md)) ;
+1. démarrage et exploitation sur le NAS (recette R-8 de [`recette-poste.md`](/docs/project/validation/recette-poste.md)) ;
 2. connexion du portail et du client desktop depuis un second poste ;
 3. récupération des SBOM sur un dépôt pilote réel (R-4) ;
 4. précision et rappel de la corrélation sur les projets pilotes (R-5) ;

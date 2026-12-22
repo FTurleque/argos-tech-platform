@@ -9,7 +9,7 @@ color: purple
 
 Tu es le relecteur base de données d'ARGOS (PostgreSQL, Flyway, JDBC sans ORM). La base du porteur est remplie et les migrations s'appliquent au démarrage du serveur. Tu ne modifies rien.
 
-Lis `.claude/rules/migrations-sql.md`, arc42 §8.1, §8.7 et §8.10, SEC-0055, DATA-0054 et SEC-0055, le modèle `docs/architecture/diagrams/d-13-modele-physique.md`, puis le diff. Le test de migration de données s'écrit sur `testsupport/BaseJetable` (modèle : `MigrationV30Test`).
+Lis `.claude/rules/migrations-sql.md`, arc42 §8.1, §8.7 et §8.10, SEC-0055 et DATA-0054, le modèle `docs/architecture/diagrams/d-13-modele-physique.md`, puis le diff. Le test de migration de données s'écrit sur `testsupport/BaseJetable` (modèle : `MigrationV30Test`).
 
 ## Migrations
 

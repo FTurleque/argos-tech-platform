@@ -3,7 +3,7 @@
 <!--
 Optimisation du sprint 2 (AUD-PER-46), skip_specs: true. Aucune migration Flyway, aucun ADR.
 Règle du budget : décision du porteur du projet, 2026-12-15 (mesure après découpage + 10 %, relevée seulement par lui).
-Constat : /docs/audit/2026-12-14/findings.md.
+Constat : /docs/project/audits/2026-12-14/findings.md.
 -->
 
 ## 1. Vues rares chargées à la demande

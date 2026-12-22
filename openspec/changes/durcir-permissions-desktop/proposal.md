@@ -6,7 +6,7 @@
 
 Le client desktop ne répond qu'aux demandes de permission de la page : `session.defaultSession.setPermissionRequestHandler(gestionnairePermissions)` n'accorde que `notifications` [EXISTANT — `argos-desktop/src/main.js:421-422`, `argos-desktop/src/fenetre.js:13`, `:94-96`, `:237-245`]. Aucune réponse n'est donnée aux vérifications de permission (`setPermissionCheckHandler`), qu'Electron accorde par défaut, et l'empaquetage ne déclare aucun fusible Electron : le binaire publié respecte `ELECTRON_RUN_AS_NODE`, `NODE_OPTIONS` et les arguments `--inspect` [EXISTANT — bloc `build` d'`argos-desktop/package.json:24-73` sans `electronFuses` ; aucune occurrence de `setPermissionCheckHandler` dans `argos-desktop/src`].
 
-Aucune faille n'est démontrée : la fenêtre est isolée (`contextIsolation`, `sandbox`, sans `nodeIntegration`), la navigation et les liens sont filtrés et seule l'IHM embarquée est chargée. Le constat ne vise que la défense en profondeur, si un contenu non maîtrisé était un jour chargé ou si l'installation locale était modifiée [EXISTANT — `/docs/audit/2026-12-14/findings.md`, AUD-SEC-45, sévérité Faible, sprint 2 de `/docs/audit/2026-12-14/sprints.md`].
+Aucune faille n'est démontrée : la fenêtre est isolée (`contextIsolation`, `sandbox`, sans `nodeIntegration`), la navigation et les liens sont filtrés et seule l'IHM embarquée est chargée. Le constat ne vise que la défense en profondeur, si un contenu non maîtrisé était un jour chargé ou si l'installation locale était modifiée [EXISTANT — `/docs/project/audits/2026-12-14/findings.md`, AUD-SEC-45, sévérité Faible, sprint 2 de `/docs/project/audits/2026-12-14/sprints.md`].
 
 ARCH-0061 retient une « surface d'attaque maîtrisée : aucune capacité native non nécessaire exposée à l'IHM » [EXIGENCE — ARCH-0061 (Accepté), critère 6 et Décision 4].
 
@@ -56,7 +56,7 @@ Non applicable — le comportement complète la capacité existante du client de
 
 | Élément | Statut | Source |
 |---|---|---|
-| Constat : ni gestionnaire de vérification, ni fusibles déclarés | [EXISTANT] | `/docs/audit/2026-12-14/findings.md`, AUD-SEC-45 |
+| Constat : ni gestionnaire de vérification, ni fusibles déclarés | [EXISTANT] | `/docs/project/audits/2026-12-14/findings.md`, AUD-SEC-45 |
 | Seules les demandes de permission sont traitées ; `notifications` seule accordée | [EXISTANT] | `argos-desktop/src/main.js:421-422` ; `argos-desktop/src/fenetre.js:13`, `:94-96`, `:237-245` ; tests `argos-desktop/test/fenetre.test.js:96-107`, `argos-desktop/test/main.test.js:133-140` |
 | Bloc `build` sans fusibles ; asar par défaut | [EXISTANT] | `argos-desktop/package.json:24-73` |
 | electron-builder 26.18.1 accepte `electronFuses` (`runAsNode`, `enableNodeOptionsEnvironmentVariable`, `enableNodeCliInspectArguments`) | [EXISTANT] | `argos-desktop/package-lock.json` (`app-builder-lib` 26.18.1, `@electron/fuses` 1.8.0) ; documentation d'electron-builder, interface `FuseOptionsV1` |
@@ -82,7 +82,7 @@ Non applicable — le comportement complète la capacité existante du client de
 - **Données et persistance** : aucune.
 - **Sécurité, confidentialité, droits** : aucune permission autre que les notifications n'est accordée à la page, même en vérification ; le binaire installé n'exécute plus de code Node.js arbitraire par `ELECTRON_RUN_AS_NODE` ou `NODE_OPTIONS`, ni n'ouvre d'inspecteur.
 - **Exploitation et observabilité** : un poste qui comptait sur `NODE_EXTRA_CA_CERTS` pour le client n'en a pas l'usage (aucun appel TLS par Node.js dans le client) ; nouvelle version à installer sur les postes.
-- **Documentation durable à mettre à jour** : fiche `notifications-poste` ; `.claude/rules/desktop-electron.md` ; `argos-desktop/README.md` ; arc42 §5.1, §8.11 ; `/docs/deploiement/synology-et-pc.md` (versions publiées, publication). Inventaire des diagrammes inchangé.
+- **Documentation durable à mettre à jour** : fiche `notifications-poste` ; `.claude/rules/desktop-electron.md` ; `argos-desktop/README.md` ; arc42 §5.1, §8.11 ; `/docs/user/deploiement/synology-et-pc.md` (versions publiées, publication). Inventaire des diagrammes inchangé.
 - **ADR** : ARCH-0061 (Acceptés) appliqués ; aucun nouvel ADR (durcissement local dans la Décision 4 d'ADR-0022).
 
 ## Conception requise

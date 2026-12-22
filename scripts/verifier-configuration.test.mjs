@@ -268,7 +268,7 @@ test('le guide cite une variable seulement entre accents graves', () => {
 
 test('une variable de production absente du guide est nommée avec le guide', () => {
   assert.deepEqual(ecartsGuide({ proprietes: PROPRIETES, compose: COMPOSE, guide: GUIDE }), [
-    'ARGOS_MEM_LIMIT : interpolée par compose.yaml, absente de docs/deploiement/synology-et-pc.md',
+    'ARGOS_MEM_LIMIT : interpolée par compose.yaml, absente de docs/user/deploiement/synology-et-pc.md',
   ]);
 });
 

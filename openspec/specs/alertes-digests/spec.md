@@ -95,7 +95,7 @@ Source : décision J5 du porteur du projet (2026-11-19) ; COR-09, COR-11. Statut
 
 ### Requirement: ALR-08 E-mail seulement vers une adresse vérifiée
 Le système DOIT (MUST) n'envoyer d'alerte, de résumé ou de rappel par e-mail qu'à l'adresse que le fournisseur d'identité déclare vérifiée pour le compte, tenue à jour à chaque connexion ; sans adresse vérifiée connue, il NE DOIT PAS (MUST NOT) envoyer d'e-mail et laisse l'élément visible dans Argos et sur le poste.
-Source : AUD-SEC-04 (/docs/audit/2026-11-21/findings.md) ; ALR-06 ; SEC-0057 (Accepté) ; comptes existants : décision du porteur, 2026-11-24. Statut : [EXIGENCE].
+Source : AUD-SEC-04 (/docs/project/audits/2026-11-21/findings.md) ; ALR-06 ; SEC-0057 (Accepté) ; comptes existants : décision du porteur, 2026-11-24. Statut : [EXIGENCE].
 
 #### Scenario: ALR-08-S1 Adresse non vérifiée
 - **GIVEN** un compte dont le jeton porte une adresse e-mail que le fournisseur ne déclare pas vérifiée

@@ -2,7 +2,7 @@
 
 Cette documentation constitue la **source d’architecture versionnée** du projet ARGOS.
 
-> Baselines de cadrage : [v2.4 — 27 septembre 2026](baseline-v2.4.md) et [v2.3](baseline-v2.3.md). Ce sont des documents datés ; les ADR acceptés qui les précisent ou les remplacent font foi, et arc42 décrit l’architecture livrée.
+> Baselines de cadrage : [v2.4 — 27 septembre 2026](../project/history/baseline-v2.4.md) et [v2.3](../project/history/baseline-v2.3.md). Ce sont des documents datés ; les ADR acceptés qui les précisent ou les remplacent font foi, et arc42 décrit l’architecture livrée.
 
 ## Synthèse
 
@@ -14,7 +14,7 @@ Choix structurants, tous fixés par des ADR acceptés :
 - monolithe modulaire avec un noyau commun du serveur (ARCH-0053) ;
 - modèle canonique pour découpler ARGOS des formats externes (BE-0058) ;
 - schéma versionné par des migrations Flyway appliquées au démarrage (DATA-0054) ;
-- Keycloak auto-hébergé comme fournisseur d’identité, autorisation fine dans ARGOS par RBAC et RLS (SEC-0057, SEC-0055, SEC-0057) ;
+- Keycloak auto-hébergé comme fournisseur d’identité, autorisation fine dans ARGOS par RBAC et RLS (SEC-0055, SEC-0057) ;
 - session OIDC de l’IHM en mémoire, desktop connecté par l’interface de bouclage (SEC-0057) ;
 - collecteur RSS/Atom et pages surveillées intégré au serveur (BE-0028) ;
 - passerelle IA servie par un modèle local Ollama, facultatif (BE-0029) ;
@@ -66,7 +66,7 @@ Un utilisateur hérite du socle de veille de son espace et peut ajouter des tech
 - [Registre des risques](risks/register.md) (registre unique)
 - [Inventaire des diagrammes](diagrams/README.md)
 - [Spécifications fonctionnelles et couverture des exigences](../specifications/README.md)
-- [Guide de déploiement](../deploiement/synology-et-pc.md) et [recette sur le poste installé](../deploiement/recette-poste.md)
+- [Guide de déploiement](../user/deploiement/synology-et-pc.md) et [recette sur le poste installé](../project/validation/recette-poste.md)
 
 ## Questions encore ouvertes
 

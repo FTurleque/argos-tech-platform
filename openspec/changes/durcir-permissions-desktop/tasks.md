@@ -1,7 +1,7 @@
 # Tâches : durcir les permissions et les fusibles du client desktop
 
 <!--
-Constat source : AUD-SEC-45 (/docs/audit/2026-12-14/findings.md), sprint 2. Aucune migration Flyway, aucun ADR.
+Constat source : AUD-SEC-45 (/docs/project/audits/2026-12-14/findings.md), sprint 2. Aucune migration Flyway, aucun ADR.
 Décision du porteur du projet du 2026-12-15 : publier une nouvelle version du client une fois le changement fusionné (groupe 4).
 -->
 
@@ -29,7 +29,7 @@ Décision du porteur du projet du 2026-12-15 : publier une nouvelle version du c
 
 - [ ] 4.1 Après la fusion des groupes 1 à 3, constater les changements de `argos-desktop/` et `argos-ui/` depuis l'étiquette `desktop-v0.4.0` et en déduire le numéro : `0.4.1` si seul ce changement les touche, sinon `0.5.0` [DÉCISION — porteur du projet, 2026-12-15, Q-1] ; puis, dans une pull request dédiée comme le commit `f78bd70a` pour la 0.4.0, porter ce numéro dans `argos-desktop/package.json` et `argos-desktop/package-lock.json` (`npm --prefix argos-desktop version <numéro> --no-git-tag-version`) — couvre D3 — vérification : constat et numéro consignés sous « Preuves » ; `npm --prefix argos-desktop run check` vert ; pull request fusionnée par `pr-autopilot`, CI verte
 - [ ] 4.2 Poser l'étiquette `desktop-v<numéro>` sur le commit de `main` qui porte la version et la pousser ; le mainteneur approuve le job `publication` dans l'environnement `publication-desktop` (action du porteur) — couvre NOT-09 (inchangée), NOT-11-S4, S5 (contrôle des fusibles exécuté par le job `construction` sur Windows et Linux) — vérification : exécution du workflow « Publication du client desktop » verte, release publiée comme dernière version avec installeurs, `latest*.yml`, `SHA256SUMS-*.txt` et attestation ; adresse de l'exécution consignée sous « Preuves »
-- [ ] 4.3 Consigner la publication comme le commit `ae084c49` : versions publiées de `/docs/deploiement/synology-et-pc.md` (« Client desktop »), règle de NOT-09 de la fiche `notifications-poste` (releases `desktop-v0.4.0` et nouvelle version, exécutions) — couvre D3 et l'écart de proposal.md — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [ ] 4.3 Consigner la publication comme le commit `ae084c49` : versions publiées de `/docs/user/deploiement/synology-et-pc.md` (« Client desktop »), règle de NOT-09 de la fiche `notifications-poste` (releases `desktop-v0.4.0` et nouvelle version, exécutions) — couvre D3 et l'écart de proposal.md — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [ ] 4.4 Recette sur un poste Windows, client installé depuis l'installeur publié (attestation vérifiée par `gh attestation verify`) : lancement avec `ELECTRON_RUN_AS_NODE=1` et un script en argument, avec `NODE_OPTIONS=--require <script>` qui écrit un fichier témoin, avec `--inspect=9229` ; aucun script exécuté, aucun fichier témoin, aucun port 9229 en écoute, client démarré normalement ; la version précédente installée annonce la nouvelle (NOT-08-S1) — couvre NOT-11-S6 — vérification : commandes et observations consignées sous « Preuves » (action sur le poste du porteur)
 
 ## 5. Vérifications d'intégration

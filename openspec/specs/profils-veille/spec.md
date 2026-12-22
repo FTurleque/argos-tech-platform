@@ -75,7 +75,7 @@ Source : ADR-0024 point 2 ; ARCH-0060 ; ABO-04 ; porteur, 2026-12-11 et 2026-12-
 
 ### Requirement: PRF-24 Socle commun des actualités
 Dans « Actualités » seulement, le système DOIT (MUST) joindre aux éléments du profil demandé (PRF-02) le socle commun à tous les profils : sources des sujets suivis par un abonnement `TEAM`, sources web personnelles et d'espace.
-Source : ARCH-0060 (Accepté) point 2 ; ARCH-0060 (Accepté) ; ABO-04 ; porteur, 2026-12-11 et 2026-12-12. Statut : [EXIGENCE].
+Source : ARCH-0060 (Accepté) point 7 ; ABO-04 ; porteur, 2026-12-11 et 2026-12-12. Statut : [EXIGENCE].
 
 #### Scenario: PRF-24-S1 Source web d'espace
 - **GIVEN** un utilisateur dont les profils actifs sont `developpeur` et `culture`, et une source web de son espace
@@ -84,7 +84,7 @@ Source : ARCH-0060 (Accepté) point 2 ; ARCH-0060 (Accepté) ; ABO-04 ; porteur,
 
 ### Requirement: PRF-03 Profils initiaux
 Le système DOIT (MUST) publier au catalogue les profils `developpeur`, qui rapproche les signaux des composants des projets, et `expert-metier`, qui rapproche les textes officiels des domaines et modules produits ; ces profils reprennent les règles de rapprochement proposées par BE-0058 et ADR-0018.
-Source : ARCH-0060 (Accepté) point 3 ; BE-0058 ; ADR-0018 (Remplacé par BE-0030). Statut : [EXIGENCE].
+Source : ARCH-0060 (Accepté) point 1 ; BE-0058 ; ADR-0018 (Remplacé par BE-0030). Statut : [EXIGENCE].
 
 #### Scenario: PRF-03-S1 Catalogue initial
 - **GIVEN** une installation d'Argos sans profil ajouté
@@ -99,7 +99,7 @@ Source : ARCH-0060 (Accepté) point 3 ; BE-0058 ; ADR-0018 (Remplacé par BE-003
 
 ### Requirement: PRF-04 Ajout d'un profil sans effet sur les autres
 Le système DOIT (MUST) permettre de publier un nouveau profil au catalogue sans modifier la veille restituée aux utilisateurs qui ne l'activent pas.
-Source : ARCH-0060 (Accepté) points 1 et 8. Statut : [EXIGENCE].
+Source : ARCH-0060 (Accepté) points 1 et 5. Statut : [EXIGENCE].
 
 #### Scenario: PRF-04-S1 Publication d'un profil de démonstration
 - **GIVEN** des utilisateurs dont les profils actifs sont `developpeur` ou `expert-metier`
@@ -109,7 +109,7 @@ Source : ARCH-0060 (Accepté) points 1 et 8. Statut : [EXIGENCE].
 
 ### Requirement: PRF-05 Aucun droit accordé par un profil
 Le système NE DOIT PAS (MUST NOT) donner accès, au titre d'un profil de veille, à un projet ou à une donnée interne situés hors du périmètre autorisé de l'utilisateur ; l'autorisation reste déterminée uniquement par ses rôles.
-Source : ARCH-0060 (Accepté) point 6 ; SEC-0055 ; exigence ABO-05. Statut : [EXIGENCE].
+Source : ARCH-0060 (Accepté) point 5 ; SEC-0055 ; exigence ABO-05. Statut : [EXIGENCE].
 
 #### Scenario: PRF-05-S1 Activation d'un profil sans droit sur les projets
 - **GIVEN** un utilisateur sans droit sur les projets de l'espace B
@@ -119,7 +119,7 @@ Source : ARCH-0060 (Accepté) point 6 ; SEC-0055 ; exigence ABO-05. Statut : [EX
 
 ### Requirement: PRF-06 Garde-fous d'un profil appliqués avant diffusion
 Le système DOIT (MUST) appliquer les garde-fous déclarés par un profil, comme une validation humaine obligatoire, avant de restituer un élément relevant de ce profil, dans toutes les mises en page et via le serveur MCP.
-Source : ARCH-0060 (Accepté) point 7 ; ADR-0018 (Remplacé par BE-0030). Statut : [EXIGENCE].
+Source : ARCH-0060 (Accepté) point 4 ; ADR-0018 (Remplacé par BE-0030). Statut : [EXIGENCE].
 
 #### Scenario: PRF-06-S1 Fiche réglementaire non validée
 - **GIVEN** une fiche d'analyse du profil `expert-metier` qui n'a pas encore été validée par un expert métier
@@ -163,7 +163,7 @@ Source : décisions K2 et K3 du porteur du projet (2026-11-19) ; arc42 §10.2 Q-
 
 ### Requirement: PRF-08 Limite de débit de « Ma veille »
 Le système DOIT (MUST) limiter par compte et par minute le nombre de restitutions de « Ma veille » ; au-delà de la limite configurée, il refuse la demande avec une erreur de limite qui indique quand réessayer, journalise le refus et n'affecte pas les autres comptes.
-Source : AUD-SEC-09 (/docs/audit/2026-11-21/findings.md) ; ACC-06 ; PRF-07 ; valeur : décision du porteur, 2026-11-24. Statut : [EXIGENCE].
+Source : AUD-SEC-09 (/docs/project/audits/2026-11-21/findings.md) ; ACC-06 ; PRF-07 ; valeur : décision du porteur, 2026-11-24. Statut : [EXIGENCE].
 
 #### Scenario: PRF-08-S1 Limite atteinte
 - **GIVEN** un compte qui a consulté « Ma veille » 60 fois dans la dernière minute, avec la limite par défaut
@@ -241,7 +241,7 @@ Source : AUD-PER-37 (audits du 2026-11-28 et du 2026-12-05) ; PRF-09 ; ARCH-0059
 
 ### Requirement: PRF-17 Page de « Ma veille » en un nombre fixe de lectures
 Le système DOIT (MUST) composer une page de « Ma veille » en un nombre de requêtes à la base qui ne dépend ni du nombre d'avis ni du nombre de fiches réglementaires de la page, ni du nombre d'impacts, de paquets ou de projets de chacun, sans changer les éléments restitués (PRF-02, PRF-10).
-Source : AUD-TST-39 (/docs/audit/2026-12-05/README.md) ; COR-13 ; PRF-07. Statut : [EXIGENCE].
+Source : AUD-TST-39 (/docs/project/audits/2026-12-05/README.md) ; COR-13 ; PRF-07. Statut : [EXIGENCE].
 
 #### Scenario: PRF-17-S1 Une page d'un élément et une page de plusieurs
 - **GIVEN** deux utilisateurs aux profils actifs `developpeur` et `expert-metier`, l'un avec une veille d'un avis impactant et d'une fiche validée, l'autre avec 30 avis impactants touchant chacun plusieurs projets et paquets et 20 fiches validées

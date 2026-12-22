@@ -54,7 +54,7 @@ Les skills OpenSpec (proposer, continuer, appliquer, vérifier, archiver) vienne
 
 Permissions accordées sans confirmation (`permissions.allow`) : `openspec`, `archgate check`, `archgate review-context`, `archgate adr list`, `archgate adr show`, `git status`, `git diff`, `git log`. Lecture refusée (`permissions.deny`) : `.env`, `.env.*` et `sauvegardes/`.
 
-Superviseur : `quiet_paths` désigne les fichiers dont la forme n'est pas écrite à la main (réponses enregistrées des sources, contrat OpenAPI figé) ; `log_subdir` fixe le dossier des rapports, `docs/rapport-supervisor`, ignoré par le `.gitignore` racine et exclu de `scripts/verifier-docs.mjs`.
+Superviseur : `quiet_paths` désigne les fichiers dont la forme n'est pas écrite à la main (réponses enregistrées des sources, contrat OpenAPI figé) ; `log_subdir` fixe le dossier des rapports, `docs/project/rapport-supervisor`, ignoré par le `.gitignore` racine et exclu de `scripts/verifier-docs.mjs`.
 
 `CLAUDE.md` s'ouvre par une consigne de l'outil `rtk` : la sortie des commandes est condensée, et `rtk proxy <commande>` rend la sortie brute quand le résultat condensé est inutilisable. Elle ne concerne que les postes où `rtk` est installé.
 

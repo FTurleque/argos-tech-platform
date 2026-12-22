@@ -13,5 +13,5 @@
     "argos-server/src/test/resources/fixtures/*",
     "argos-ui/src/api/openapi.json"
   ],
-  "log_subdir": "docs/rapport-supervisor"
+  "log_subdir": "docs/project/rapport-supervisor"
 }

@@ -7,7 +7,7 @@ Collecter les avis de vulnérabilité publiés par les sources externes, les nor
 
 ### Requirement: COL-01 Collecte des avis depuis la source principale
 Le système DOIT (MUST) collecter les avis de vulnérabilité publiés par OSV, source principale, et enregistrer chaque avis collecté sous la forme d'un signal de sécurité normalisé, indépendant du format OSV.
-Source : BE-0058 ; BE-0058 ; baseline v2.3 §4. Statut : [EXIGENCE].
+Source : BE-0058 ; baseline v2.3 §4. Statut : [EXIGENCE].
 
 #### Scenario: COL-01-S1 Nouvel avis collecté
 - **GIVEN** un avis OSV publié et inconnu d'ARGOS
@@ -329,7 +329,7 @@ Source : AUD-PER-31 ; critère de sortie du sprint 3 ; porteur, 2026-11-29, Q-3.
 
 ### Requirement: COL-13 Fichiers d'amorçage sur disque et supprimés
 Le système DOIT (MUST) écrire les archives téléchargées par une synchronisation dans l'emplacement disque configuré, les y garder jusqu'à la fin de la lecture et les supprimer alors, qu'elle réussisse ou échoue ; il DOIT (MUST) supprimer avant tout nouveau téléchargement une archive laissée par une synchronisation interrompue.
-Source : AUD-PER-30 (/docs/audit/2026-11-28/findings.md) ; EXP-18 ; porteur du projet, 2026-11-29, Q-3. Statut : [EXIGENCE].
+Source : AUD-PER-30 (/docs/project/audits/2026-11-28/findings.md) ; EXP-18 ; porteur du projet, 2026-11-29, Q-3. Statut : [EXIGENCE].
 
 #### Scenario: COL-13-S1 Amorçage réussi
 - **GIVEN** la source OSV sans curseur et trois écosystèmes au-delà du seuil de lecture par archive
@@ -351,7 +351,7 @@ Source : AUD-PER-30 (/docs/audit/2026-11-28/findings.md) ; EXP-18 ; porteur du p
 
 ### Requirement: COL-14 Traitement tenu pendant les lectures longues et écritures du seul propriétaire
 Le système DOIT (MUST) rafraîchir à intervalle configuré, plus court que l'expiration, un traitement de synchronisation pendant la lecture des index et le téléchargement des archives, et NE DOIT PAS (MUST NOT) avancer le curseur ni marquer réussi ou en échec un traitement qui n'est plus en cours ; le fil qui l'a perdu s'arrête sans le modifier.
-Source : AUD-PER-32 (/docs/audit/2026-11-28/findings.md) ; COL-05 ; COL-09 ; COL-12 ; porteur du projet, 2026-11-29, Q-4. Statut : [EXIGENCE].
+Source : AUD-PER-32 (/docs/project/audits/2026-11-28/findings.md) ; COL-05 ; COL-09 ; COL-12 ; porteur du projet, 2026-11-29, Q-4. Statut : [EXIGENCE].
 
 #### Scenario: COL-14-S1 Téléchargement plus long que l'expiration
 - **GIVEN** une expiration d'un traitement en cours de 30 minutes, un rafraîchissement toutes les 5 minutes et une synchronisation OSV dont le téléchargement d'archive dure plus de 30 minutes en recevant des octets

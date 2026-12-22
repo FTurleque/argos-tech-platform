@@ -14,16 +14,18 @@ S'applique à `docs/`, `openspec/` et à tout `README.md`. Références : [regis
 | Contenu | Emplacement |
 |---|---|
 | arc42 (12 sections) | `docs/architecture/arc42/` |
-| ADR | `docs/architecture/adr/{PRÉFIXE}-{NNNN}-{slug}.md`, modèle `gabarit/template.md` ; archives dans `adr/archive/` |
+| ADR en vigueur ou proposé | `docs/architecture/adr/{PRÉFIXE}-{NNNN}-{slug}.md`, trois gabarits dans `gabarit/` |
+| ADR remplacé, rejeté ou reclassé | `docs/project/history/adr/` |
 | Diagrammes d'architecture `D-nn` et leur inventaire | `docs/architecture/diagrams/` (`README.md`) |
-| Qualité, risques, baselines | `docs/architecture/quality/`, `docs/architecture/risks/`, `docs/architecture/baseline-v*.md` |
+| Qualité, risques, baselines | `docs/architecture/quality/`, `docs/architecture/risks/`, `docs/project/history/baseline-v*.md` |
 | Fiche durable d'une capacité, diagrammes métier `DF-*` | `docs/specifications/<capacité>.md`, modèle `_modele-fiche-capacite.md`, inventaire dans `docs/specifications/README.md` |
 | Exigences normatives | `openspec/specs/<capacité>/spec.md` |
 | Changement en cours (diagrammes `DC-*` dans son `design.md`) | `openspec/changes/<nom>/` |
-| Guide d'exploitation | `docs/deploiement/` |
-| Audit daté | `docs/audit/<AAAA-MM-JJ>/`, jamais réécrit après sa date |
+| Guide de l'utilisateur et de l'exploitant, lisible sans le dépôt | `docs/user/` ; déploiement dans `docs/user/deploiement/` |
+| Recette sur un environnement réel | `docs/project/validation/` |
+| Audit daté | `docs/project/audits/<AAAA-MM-JJ>/`, jamais réécrit après sa date |
 
-`docs/rapport-supervisor/` reçoit les rapports du superviseur : ignoré par Git, rien à y versionner.
+`docs/project/rapport-supervisor/` reçoit les rapports du superviseur : ignoré par Git, rien à y versionner.
 
 ## Rédaction
 
@@ -39,13 +41,13 @@ S'applique à `docs/`, `openspec/` et à tout `README.md`. Références : [regis
 ## ADR
 
 - Format et convention : GEN-0063 (règle Archgate compagnon, lue par `archgate check`). Un ADR ne s'écrit que pour une décision entre options réelles, durable et coûteuse à inverser (« Quand écrire un ADR », `adr/README.md`) ; sinon le contenu va dans OpenSpec, `.claude/rules/`, arc42 ou le commit.
-- Numéro : `node .claude/scripts/numeros-libres.mjs`, qui parcourt toutes les branches et worktrees ; un numéro réservé dans `adr/README.md` n'est pas libre. Un numéro est unique registre et archive compris, jamais réutilisé.
+- Numéro : `node .claude/scripts/numeros-libres.mjs`, qui parcourt toutes les branches et worktrees ; un numéro réservé dans `adr/README.md` n'est pas libre. Un numéro est unique parmi les ADR actifs et historiques, jamais réutilisé.
 - Nom de fichier `{PRÉFIXE}-{NNNN}-{slug}.md` ; préfixe du domaine : `ARCH` architecture, `BE` backend, `DATA` données, `GEN` général, `SEC` sécurité.
-- En-tête YAML exigé par Archgate : `id: {PRÉFIXE}-{NNNN}`, `title: "…"` (sans l'identifiant, égal au titre `#`), `domain`, `rules` (`true` avec un `{ID}-{slug}.rules.ts` à côté). Le statut n'est pas dans l'en-tête mais sur la ligne `- **Statut** :`.
-- Fiche d'identité : `# Titre`, puis `Statut`, `Date`, `Décideurs`, `Remplace`, `Remplacé par`. Sections du gabarit : `Context`, `Decision`, `Do's and Don'ts`, `Consequences`, `Compliance and Enforcement`, `References`.
-- Statuts : `Proposé`, `Accepté`, `Déprécié`, `Remplacé`, `Rejeté`. Un nouvel ADR reste `Proposé` jusqu'à l'accord du porteur ; il passe `Accepté`, ou son écart est consigné, à la fusion du changement qui l'applique.
+- En-tête YAML exigé par Archgate : `id: {PRÉFIXE}-{NNNN}`, `title: "…"` (sans l'identifiant, égal au titre `#`), `domain`, `rules` (`true` avec un `{ID}-{slug}.rules.ts` à côté). Le statut n'est pas dans l'en-tête.
+- Gabarit : le plus court qui explique le choix, `gabarit/adr-light.md`, `template.md` ou `adr-extended.md`. La section `Decision` s'ouvre sur `**Statut : proposée (AAAA-MM-JJ).** <responsables>` (règle Archgate `adr-states-its-status`). L'ADR porte le choix, ses raisons et ses obligations ; le mécanisme va dans arc42, une fiche ou le code, avec un lien.
+- Statuts : `proposée`, `acceptée`, `dépréciée` dans l'ADR ; `Proposé`, `Accepté`, `Déprécié`, `Remplacé`, `Rejeté` dans l'index, arc42 §9.1 et la fiche d'identité des ADR historiques. Un nouvel ADR reste proposé jusqu'à l'accord du porteur ; il passe accepté, ou son écart est consigné, à la fusion du changement qui l'applique.
 - Un ADR accepté ne change pas de décision : un nouvel ADR le remplace et les deux se citent (`Remplace` / `Remplacé par`). Seuls une clarification, un lien ou un changement de statut le touchent (le hook `garde-ecriture` demande confirmation).
-- Jamais de suppression ni de renumérotation d'un ADR versionné. Un ADR remplacé, rejeté ou reclassé se range dans `docs/architecture/adr/archive/` avec un bandeau d'archivage ; Archgate ne le lit plus, `scripts/verifier-docs.mjs` le contrôle toujours.
+- Jamais de suppression ni de renumérotation d'un ADR versionné. Un ADR remplacé, rejeté ou reclassé se range dans `docs/project/history/adr/` avec un bandeau d'archivage ; Archgate ne le lit plus, `scripts/verifier-docs.mjs` le contrôle toujours.
 - Toute création ou bascule de statut met à jour, dans le même commit, `adr/README.md` et le tableau de `arc42/09-decisions.md` (RI-1). Un ADR accepté n'écrit pas sa décision comme « Proposition » (RI-8).
 - Pour savoir s'il faut un ADR : skill `adr-author`.
 
@@ -68,4 +70,4 @@ S'applique à `docs/`, `openspec/` et à tout `README.md`. Références : [regis
 ## Vérifier
 
 - `node scripts/verifier-docs.mjs` : liens et ancres, chemins cités, blocs de code, « ; » des séquences, identifiants d'exigences, matrices de traçabilité, cohérence des statuts d'ADR, des migrations (§8.7), des tâches planifiées (§8.5), des versions et du registre. Ajouter `--rendu` quand un diagramme change et que `mmdc` est installé.
-- Hors de son périmètre : `docs/audit/`, `docs/rapport-supervisor/`, `openspec/changes/archive/` (blocs seulement) et tout `.claude/` ; les en-têtes d'ADR, les marqueurs `[...]` et les inventaires de diagrammes se relisent à la main.
+- Hors de son périmètre : les audits datés de `docs/project/audits/`, `docs/project/rapport-supervisor/`, `openspec/changes/archive/` (blocs seulement) et tout `.claude/` ; les en-têtes d'ADR, les marqueurs `[...]` et les inventaires de diagrammes se relisent à la main.
