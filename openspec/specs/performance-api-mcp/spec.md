@@ -55,7 +55,7 @@ Source : décision J8 du porteur du projet (2026-11-19) ; GEN-0062 ; critère de
 
 ### Requirement: PERF-03 Listes paginées au format commun
 Le système DOIT (MUST) renvoyer toute liste de l'API REST dont la taille croît avec les données collectées, importées ou journalisées sous forme de page : paramètres `page` (à partir de 0) et `size` (50 par défaut, de 1 à 200), réponse portant `items`, `page`, `size` et `total`, avec un tri stable.
-Source : /docs/audit/2026-11-21/sprints.md « Sprint 9 » (AUD-PER-10) ; arc42 §8.10 ; ARCH-0059. Statut : [EXIGENCE].
+Source : /docs/project/audits/2026-11-21/sprints.md « Sprint 9 » (AUD-PER-10) ; arc42 §8.10 ; ARCH-0059. Statut : [EXIGENCE].
 
 #### Scenario: PERF-03-S1 Page par défaut
 - **GIVEN** 120 événements d'exploitation pour une source
@@ -84,7 +84,7 @@ Source : /docs/audit/2026-11-21/sprints.md « Sprint 9 » (AUD-PER-10) ; arc42 �
 
 ### Requirement: PERF-04 Dettes de version et veille par abonnements paginées
 Le système DOIT (MUST) restituer les dettes de version d'un espace et la veille par abonnements de l'appelant (`GET /api/v1/me/watch`) par pages au format commun (PERF-03), triées de façon stable, sans changer les éléments restitués.
-Source : AUD-PER-33 (/docs/audit/2026-11-28/findings.md) ; sprint 4 ; ARCH-0059 ; pagination et rupture de contrat : DÉCISION — porteur du projet, 2026-11-29, Q-1. Statut : [EXIGENCE].
+Source : AUD-PER-33 (/docs/project/audits/2026-11-28/findings.md) ; sprint 4 ; ARCH-0059 ; pagination et rupture de contrat : DÉCISION — porteur du projet, 2026-11-29, Q-1. Statut : [EXIGENCE].
 
 #### Scenario: PERF-04-S1 Dettes d'un espace par pages
 - **GIVEN** un espace dont les projets portent 70 dettes de version
@@ -116,7 +116,7 @@ Source : AUD-PER-33 (/docs/audit/2026-11-28/findings.md) ; sprint 4 ; ARCH-0059 
 
 ### Requirement: PERF-05 Lectures d'impacts par projet bornées
 Le système DOIT (MUST) produire le décompte par niveau et les alertes MCP d'un projet sans lire plus de lignes d'impact que le résultat restitué ; un filtre `PROJECT` d'abonnement NE DOIT PAS (MUST NOT) retenir plus de signaux que les autres critères.
-Source : AUD-PER-33, réserve d'AUD-PER-10 (/docs/audit/2026-11-28/findings.md) ; sprint 4 ; ordre des alertes d'un projet : DÉCISION — porteur du projet, 2026-11-29, Q-2. Statut : [EXIGENCE].
+Source : AUD-PER-33, réserve d'AUD-PER-10 (/docs/project/audits/2026-11-28/findings.md) ; sprint 4 ; ordre des alertes d'un projet : DÉCISION — porteur du projet, 2026-11-29, Q-2. Statut : [EXIGENCE].
 
 #### Scenario: PERF-05-S1 Décompte par niveau inchangé
 - **GIVEN** un projet visible de l'appelant avec 1 000 impacts actifs répartis entre les niveaux `EXACT`, `PROBABLE` et `A_VERIFIER`, et des impacts `résolu` et `écarté`
@@ -167,7 +167,7 @@ Source : ADR-0040 ; DÉCISION — porteur du projet, 2026-12-01. Statut : [EXIGE
 
 ### Requirement: PERF-07 Invitations d'un espace paginées
 Le système DOIT (MUST) restituer les invitations d'un espace, lues par son administrateur, par pages au format commun (PERF-03), triées par date de création puis identifiant, sans changer les invitations restituées ni leurs états.
-Source : AUD-PER-41 (/docs/audit/2026-12-05/findings.md) ; ARCH-0059 (Accepté) ; ACC-05. Statut : [EXIGENCE].
+Source : AUD-PER-41 (/docs/project/audits/2026-12-05/findings.md) ; ARCH-0059 (Accepté) ; ACC-05. Statut : [EXIGENCE].
 
 #### Scenario: PERF-07-S1 Invitations par pages
 - **GIVEN** un espace qui porte 60 invitations, en attente, acceptées, révoquées ou expirées
@@ -192,7 +192,7 @@ Source : AUD-PER-41 (/docs/audit/2026-12-05/findings.md) ; ARCH-0059 (Accepté) 
 
 ### Requirement: PERF-08 Lectures de check_dependency indépendantes du nombre d'avis
 Le système DOIT (MUST) produire la réponse de `check_dependency` par un nombre de lectures de la base qui ne dépend pas du nombre d'avis touchant le paquet, enrichissements et indicateur d'exploitation compris.
-Source : AUD-PER-40 (/docs/audit/2026-12-05/findings.md) ; PERF-05 (même famille de règles). Statut : [EXIGENCE].
+Source : AUD-PER-40 (/docs/project/audits/2026-12-05/findings.md) ; PERF-05 (même famille de règles). Statut : [EXIGENCE].
 
 #### Scenario: PERF-08-S1 Paquet très touché
 - **GIVEN** un paquet touché par 5 avis, puis par 50 avis, chacun avec des enrichissements

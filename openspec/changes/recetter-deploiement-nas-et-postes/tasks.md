@@ -3,7 +3,7 @@
 <!--
 skip_specs: true. Aucune migration, aucun ADR, aucun code.
 Recettes regroupées sur décision du porteur du projet (2026-12-09) ; elles attendent le NAS et un second poste (Q-1).
-Procédures : /docs/deploiement/recette-poste.md ; guide : /docs/deploiement/synology-et-pc.md.
+Procédures : /docs/project/validation/recette-poste.md ; guide : /docs/user/deploiement/synology-et-pc.md.
 -->
 
 ## 1. NAS

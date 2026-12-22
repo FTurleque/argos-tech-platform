@@ -293,7 +293,7 @@ Dépendances de module (table §5.6) : aucune arête nouvelle. `api` → `catalo
 
 ### 5.4.5 Entités suivies (ADR-0045 — accepté)
 
-[EXIGENCE] Statut : [ADR-0045](../adr/archive/0045-entites-suivies-par-identifiant-externe.md) est `Accepté` et le changement `suivre-des-entites-cinema` est archivé (`2026-12-10-suivre-des-entites-cinema`) ; le code décrit ci-dessous existe (fiche [`entites-suivies`](../../specifications/entites-suivies.md), exigences ENT-01 à ENT-11, ABO-11, PRF-16). Une entité est désignée par un identifiant `<source>:<identifiant>` ; la suivre crée un abonnement personnel au filtre `ENTITE` avec ses options et active le profil `culture`. Les sources `mb-artiste` et `mb-label`, dont l'identifiant est un MBID de MusicBrainz, la collecte planifiée `entites-collecte-musique` (parutions, éditions, crédits, labels) et le thème « Musique » de « Actualités » avec la rubrique `parutions` du profil `culture` répondent à ENT-12 à ENT-18 ([EXIGENCE], changement archivé `2026-12-10-suivre-des-entites-musique`). Les répartitions du module `entites` et ses arêtes de dépendance figurent aux tableaux des sections 5.2 et 5.6 ; cette section précise les rôles qui ne s'y lisent pas.
+[EXIGENCE] Statut : [ADR-0045](../../project/history/adr/0045-entites-suivies-par-identifiant-externe.md) est `Accepté` et le changement `suivre-des-entites-cinema` est archivé (`2026-12-10-suivre-des-entites-cinema`) ; le code décrit ci-dessous existe (fiche [`entites-suivies`](../../specifications/entites-suivies.md), exigences ENT-01 à ENT-11, ABO-11, PRF-16). Une entité est désignée par un identifiant `<source>:<identifiant>` ; la suivre crée un abonnement personnel au filtre `ENTITE` avec ses options et active le profil `culture`. Les sources `mb-artiste` et `mb-label`, dont l'identifiant est un MBID de MusicBrainz, la collecte planifiée `entites-collecte-musique` (parutions, éditions, crédits, labels) et le thème « Musique » de « Actualités » avec la rubrique `parutions` du profil `culture` répondent à ENT-12 à ENT-18 ([EXIGENCE], changement archivé `2026-12-10-suivre-des-entites-musique`). Les répartitions du module `entites` et ses arêtes de dépendance figurent aux tableaux des sections 5.2 et 5.6 ; cette section précise les rôles qui ne s'y lisent pas.
 
 | Composant | Responsabilité | Ne doit pas | Code |
 |---|---|---|---|
@@ -309,9 +309,9 @@ Dépendances de module (table §5.6) : aucune arête nouvelle. `api` → `catalo
 
 Dépendances de module : voir §5.6 (`entites → catalog`, `entites → ingestion`, `entites → signal` pour la place d'analyse commune, `api → entites`). `entites` ne lit aucun abonnement hors des fonctions `SECURITY DEFINER` de V43 (entités à collecter, comptes qui suivent). Le contrat n'offre aucune route pour modifier les options d'un suivi : l'IHM supprime puis recrée le suivi (fiche `entites-suivies`, E-Q36).
 
-### 5.4.6 Baromètres du marché du travail (ARCH-0046 — proposé)
+### 5.4.6 Baromètres du marché du travail (ARCH-0046)
 
-[PROPOSITION] Statut : [ARCH-0046](../adr/ARCH-0046-profil-emploi-et-indicateurs-officiels.md) est `Proposé` et le changement `barometres-emploi` est actif ; le code décrit ci-dessous existe (fiche [`profil-emploi`](../../specifications/profil-emploi.md), exigences EMP-01 à EMP-09, ABO-12).
+Décision : [ARCH-0046](../adr/ARCH-0046-profil-emploi-et-indicateurs-officiels.md), acceptée. [PROPOSITION] Le changement `barometres-emploi` est actif ; le code décrit ci-dessous existe (fiche [`profil-emploi`](../../specifications/profil-emploi.md), exigences EMP-01 à EMP-09, ABO-12).
 
 | Composant | Responsabilité | Ne doit pas | Code |
 |---|---|---|---|

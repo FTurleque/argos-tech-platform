@@ -189,4 +189,4 @@ Le jeton d'accès du royaume de test expire vite : en redemander un si `/mcp` si
 | MCP-08 | MCP-08-S1, MCP-08-S2 | `isoler-erreurs-aux-frontieres` design.md D5 | 4.1, 4.2 | `mcp/ErreursOutilsMcpTest#mcp08S1PanneDAccesAuxDonnees`, `#mcp08S2ErreurImprevueDUnOutil` |
 | MCP-09 | MCP-09-S1 à MCP-09-S4 | `borner-listes-mcp-et-invitations` design.md D1, D2, DC-1 | 1.1, 1.2 | `mcp/VerificationDependanceBorneeTest#mcp09S1PaquetTouchePlusQueLaBorne`, `#mcp09S2PaquetSousLaBorne`, `#mcp09S3DependanceInconnue`, `#mcp09S4OrdreDUneReponseTronquee` ; `mcp/ContratOutilsMcpTest` |
 
-Tests dans [`argos-server/src/test/java/io/argos/mcp/`](/argos-server/src/test/java/io/argos/mcp/). Configuration d'un assistant : [guide de déploiement](../deploiement/synology-et-pc.md#connecter-un-assistant-ia-mcp).
+Tests dans [`argos-server/src/test/java/io/argos/mcp/`](/argos-server/src/test/java/io/argos/mcp/). Configuration d'un assistant : [guide de déploiement](../user/deploiement/synology-et-pc.md#connecter-un-assistant-ia-mcp).

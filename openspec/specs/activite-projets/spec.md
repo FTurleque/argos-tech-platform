@@ -73,7 +73,7 @@ Source : AUD-QUA-17 ; PIN-05. Statut : [EXIGENCE].
 
 ### Requirement: PIN-07 Activité lue pour les seuls propriétaires admis
 Le système NE DOIT PAS (MUST NOT) interroger une forge dotée d'un jeton du serveur pour collecter, en planifié ou immédiatement, l'activité d'un dépôt dont le propriétaire n'est pas admis par l'exploitant pour cette forge ; il DOIT (MUST) alors conserver les indicateurs existants du projet.
-Source : AUD-SEC-34 (/docs/audit/2026-11-28/findings.md) ; PIN-05 ; INV-15 ; porteur du projet, 2026-11-29, Q-1 à Q-3. Statut : [EXIGENCE].
+Source : AUD-SEC-34 (/docs/project/audits/2026-11-28/findings.md) ; PIN-05 ; INV-15 ; porteur du projet, 2026-11-29, Q-1 à Q-3. Statut : [EXIGENCE].
 
 #### Scenario: PIN-07-S1 Collecte immédiate d'un dépôt non admis
 - **GIVEN** un projet dont le dépôt principal a un propriétaire absent des propriétaires admis d'une forge dotée d'un jeton

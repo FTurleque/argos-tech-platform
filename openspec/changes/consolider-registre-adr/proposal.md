@@ -36,12 +36,12 @@ Aucune — gouvernance documentaire seulement (`skip_specs: true` dans `.openspe
 
 - `/docs/architecture/adr/` (index, gabarit, ADR, futur dossier `archive/`), `/docs/architecture/arc42/09-decisions.md`, `/.archgate/config.json`.
 - `/.claude/rules/documentation.md` (section ADR), `/.claude/hooks/garde-ecriture.mjs`, `/.claude/scripts/numeros-libres.mjs`, `/scripts/verifier-docs.mjs`, `/scripts/statuts-docs.mjs` et leurs tests.
-- Les mentions d'ADR dans les fichiers suivis (liens et identifiants), hors `docs/audit/` et `openspec/changes/archive/`.
+- Les mentions d'ADR dans les fichiers suivis (liens et identifiants), hors `docs/project/audits/` et `openspec/changes/archive/`.
 
 ### Exclu
 
 - Le numéro 0043, réservé à l'ADR sur l'inscription en libre-service, écrit dans le worktree `inscription-premiere-connexion.local` : il suit le format retenu quand sa branche arrive.
-- `docs/audit/` et `openspec/changes/archive/` : datés, jamais réécrits.
+- `docs/project/audits/` et `openspec/changes/archive/` : datés, jamais réécrits.
 - Les ADR des autres applications (lecture seule).
 
 ## Acteurs et parties prenantes
@@ -98,6 +98,6 @@ Toutes répondues ou vérifiées le 2026-12-19 ; les réponses du porteur sont d
 | Q-5 | Moment de la migration | Immédiatement, par vagues, selon le plan en quatre PR, la PR 1 d'abord | [DÉCISION — porteur du projet, 2026-12-19] |
 | Q-6 | SEC-0055 cite des tests d'isolation que les sources ne mentionnent pas : existent-ils ? | Oui : `RolesBaseTest`, `CouvertureRlsTest`, `ProprieteTablesTest`, `SubscriptionIsolationTest`, `SuiviIsolationTest` et `PreferencesIsolationTest` existent sous `argos-server/src/test/java/io/argos/` | [EXISTANT — vérifié le 2026-12-19] |
 | Q-7 | GEN-0026, décision 4 (accès par VPN) : acceptée ou proposée ? | Reste `Proposé` ; GEN-0026 reste `Accepté` pour le reste | [DÉCISION — porteur du projet, 2026-12-19] |
-| Q-8 | SEC-0057 : le mode d'inscription `ouverte` du code, que la décision ne prévoit pas | Seul un administrateur invite des utilisateurs, et une personne n'a qu'un compte : le mode `ouverte` n'est pas voulu ; son retrait du code et de ACC-02-S5 relève d'un changement OpenSpec à ouvrir | [DÉCISION — porteur du projet, 2026-12-19] |
+| Q-8 | SEC-0057 : le mode d'inscription `ouverte` du code, que la décision ne prévoit pas | Seul un administrateur invite des utilisateurs, et une personne n'a qu'un compte : le mode `ouverte` n'est pas voulu ; le changement [`retirer-inscription-ouverte`](/openspec/changes/retirer-inscription-ouverte/proposal.md) le retire du code, et ACC-02-S5 décrit un réglage `ouverte` sans effet | [DÉCISION — porteur du projet, 2026-12-19] |
 | Q-9 | DATA-0054 cite `D-16`, `D-18`, `D-19` et `Q-04` : références exactes ? | Le texte de DATA-0054 ne les cite plus ; `Q-04` désigne le scénario qualité « Ajout d'une source » d'arc42 §10 | [EXISTANT — vérifié le 2026-12-19] |
 | Q-10 | GEN-0062 : la revue de licence et de titularité (décision 3 d'ADR-0025) a-t-elle eu lieu ? | Close : elle n'est due qu'avant une vente d'ARGOS, condition écrite dans GEN-0062 | [DÉCISION — porteur du projet, 2026-12-19] |

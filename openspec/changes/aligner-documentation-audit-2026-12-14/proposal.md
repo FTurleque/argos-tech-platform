@@ -4,14 +4,14 @@
 
 ## Why — Pourquoi
 
-Quatre documents de référence ne décrivent pas le code au HEAD [EXISTANT — `/docs/audit/2026-12-14/findings.md`, AUD-DOC-54 (Moyenne), AUD-DOC-55, AUD-DOC-56, AUD-DOC-57 (Faibles) ; sprint 3 de `/docs/audit/2026-12-14/sprints.md`] :
+Quatre documents de référence ne décrivent pas le code au HEAD [EXISTANT — `/docs/project/audits/2026-12-14/findings.md`, AUD-DOC-54 (Moyenne), AUD-DOC-55, AUD-DOC-56, AUD-DOC-57 (Faibles) ; sprint 3 de `/docs/project/audits/2026-12-14/sprints.md`] :
 
 - les inventaires d'interfaces sortantes (arc42 §1.5, §3.1, §3.3, §3.5, diagrammes D-11 et D-12) omettent France Travail, client OAuth2 qui porte un identifiant et un secret, et, selon les documents, MusicBrainz et TMDB ; D-12 ne montre aucune frontière pour France Travail (AUD-DOC-54) ;
 - arc42 §5.4.6 donne ARCH-0046 « Proposé » alors que son fichier, l'index et arc42 §9 le disent Accepté, et l'ADR garde « acceptation de l'ADR à venir » ; le contrôle des statuts ne voit pas ces formes (AUD-DOC-55) ;
 - le README racine, le README d'architecture et arc42 §1.1 annoncent 20 spécifications principales, et le README omet les capacités récentes et les services externes facultatifs (AUD-DOC-56) ;
 - le guide de déploiement dit que le modèle de configuration ne porte pas encore les variables de TMDB, de MusicBrainz et de France Travail, alors qu'il les porte (AUD-DOC-57).
 
-Le sprint 3 se livre après les sprints 1 et 2 : la documentation décrit le code de fin de sprint, dont le socle commun des sources externes et l'exigence https de TMDB et MusicBrainz [EXISTANT — `/docs/audit/2026-12-14/sprints.md`, « Sprint 3 — Pourquoi ici » ; PROPOSITION — changement `mutualiser-clients-sources-externes`, ENT-19].
+Le sprint 3 se livre après les sprints 1 et 2 : la documentation décrit le code de fin de sprint, dont le socle commun des sources externes et l'exigence https de TMDB et MusicBrainz [EXISTANT — `/docs/project/audits/2026-12-14/sprints.md`, « Sprint 3 — Pourquoi ici » ; PROPOSITION — changement `mutualiser-clients-sources-externes`, ENT-19].
 
 ## What Changes — Changements
 
@@ -39,7 +39,7 @@ Aucune — documentation et contrôles documentaires seulement (`skip_specs: tru
 - `/docs/architecture/arc42/01-introduction-objectifs.md` (§1.1, §1.5), `/docs/architecture/arc42/03-contexte-perimetre.md` (§3.1, §3.3, §3.4, §3.5), `/docs/architecture/arc42/05-vue-blocs.md` (§5.4.6), `/docs/architecture/arc42/08-concepts-transverses.md` (§8.3, « Appels sortants », liste des clients si elle reste au HEAD).
 - `/docs/architecture/diagrams/d-11-deploiement-cible.md`, `/docs/architecture/diagrams/d-12-frontieres-confiance.md`.
 - `/docs/architecture/adr/ARCH-0046-profil-emploi-et-indicateurs-officiels.md` (ligne « Décideurs »).
-- `README.md`, `/docs/architecture/README.md`, `/docs/deploiement/synology-et-pc.md`.
+- `README.md`, `/docs/architecture/README.md`, `/docs/user/deploiement/synology-et-pc.md`.
 - `scripts/statuts-docs.mjs` et `scripts/statuts-docs.test.mjs` ; `scripts/inventaires-docs.mjs`, `scripts/inventaires-docs.test.mjs` et l'appel dans `scripts/verifier-docs.mjs`.
 
 ### Exclu
@@ -74,12 +74,12 @@ Aucune — documentation et contrôles documentaires seulement (`skip_specs: tru
 | Acceptation d'ARCH-0046 le 2026-12-09, à la fusion du lot 4 de `barometres-emploi` | [EXISTANT] | commit `1557585f` (« ARCH-0046 accepté à la fusion du lot 4 ») |
 | RI-7 ne lit que la parenthèse, la virgule ou l'espace après l'identifiant | [EXISTANT] | `scripts/statuts-docs.mjs:1-20` (`STATUT_CITE`, « Limites ») |
 | « 20 spécifications principales » ; 22 dossiers sous `openspec/specs/` ; le registre en tient le nombre, contrôlé par RI-6 | [EXISTANT] | `README.md:16` ; `/docs/architecture/README.md:9` ; `openspec/specs/` ; `/docs/specifications/README.md` (« Inventaire OpenSpec ») ; `scripts/inventaires-docs.mjs:1-10` |
-| Parenthèses « ne la porte pas encore » / « ne le porte pas encore » / « ne les porte pas encore » | [EXISTANT] | `/docs/deploiement/synology-et-pc.md:542`, `:550`, `:567` |
+| Parenthèses « ne la porte pas encore » / « ne le porte pas encore » / « ne les porte pas encore » | [EXISTANT] | `/docs/user/deploiement/synology-et-pc.md:542`, `:550`, `:567` |
 | Le modèle porte les variables des trois sources | [EXISTANT] | constat AUD-DOC-57 (`.env.example:151`, `:153`, `:156-161`), non relu ici : le fichier n'est pas ouvert |
 
 ## Écarts constatés
 
-- **Variables MusicBrainz nommées par le guide, non transmises** : `/docs/deploiement/synology-et-pc.md:550` cite `ARGOS_ENTITES_MUSICBRAINZ_CADENCE` et `ARGOS_CONSERVATION_CACHE_MUSICBRAINZ` ; `compose.yaml:262-277` ne transmet au conteneur `argos` que `ARGOS_ENTITES_TMDB_CLE`, `ARGOS_ENTITES_MUSICBRAINZ_CONTACT` et les variables de France Travail. Les propriétés `argos.entites.musicbrainz.cadence` (`6h`) et `argos.conservation.cache-musicbrainz` (`P30D`) existent (`argos-server/src/main/resources/application.properties:483`, `:367`), mais une valeur écrite dans `.env` n'atteint pas le serveur. Le guide cite les propriétés du serveur au lieu de ces variables ; `compose.yaml` et `.env.example` ne changent pas [DÉCISION — porteur du projet, 2026-12-15, Q-1].
+- **Variables MusicBrainz nommées par le guide, non transmises** : `/docs/user/deploiement/synology-et-pc.md:550` cite `ARGOS_ENTITES_MUSICBRAINZ_CADENCE` et `ARGOS_CONSERVATION_CACHE_MUSICBRAINZ` ; `compose.yaml:262-277` ne transmet au conteneur `argos` que `ARGOS_ENTITES_TMDB_CLE`, `ARGOS_ENTITES_MUSICBRAINZ_CONTACT` et les variables de France Travail. Les propriétés `argos.entites.musicbrainz.cadence` (`6h`) et `argos.conservation.cache-musicbrainz` (`P30D`) existent (`argos-server/src/main/resources/application.properties:483`, `:367`), mais une valeur écrite dans `.env` n'atteint pas le serveur. Le guide cite les propriétés du serveur au lieu de ces variables ; `compose.yaml` et `.env.example` ne changent pas [DÉCISION — porteur du projet, 2026-12-15, Q-1].
 - **Statut de TMDB dans §3.3** : la ligne TMDB porte `[EXIGENCE]` (changement archivé), les autres sources livrées `[EXISTANT]` ; le code et ses tests existent (`ClientTmdbTest`, D-12 B13). La ligne est alignée sur `[EXISTANT]` avec les deux nouvelles.
 - **France Travail sans recette réelle** : l'interface est décrite telle que le client l'appelle ; son contrat réel n'est pas relevé (G-Q68). La ligne §3.3 et la frontière B15 le disent.
 
@@ -92,7 +92,7 @@ Aucune — documentation et contrôles documentaires seulement (`skip_specs: tru
 - **Exploitation et observabilité** : le guide renvoie au modèle de configuration.
 - **Documentation durable à mettre à jour** : celle du périmètre ; inventaire des diagrammes (`/docs/architecture/diagrams/README.md`) : description de D-12 complétée si elle cite les frontières.
 - **ADR** : ARCH-0046 (Accepté) : clarification de la ligne « Décideurs », sans changement de décision ; aucun nouvel ADR.
-- **Dépendances entre changements** : après `mutualiser-clients-sources-externes` (sprint 1) et les changements du sprint 2 ; voisin de la branche `claude/heimdall-fournisseur-63097b`, qui modifie aussi `/docs/deploiement/synology-et-pc.md`, arc42 §3.3 et §5, D-12 (ligne B8) et le registre.
+- **Dépendances entre changements** : après `mutualiser-clients-sources-externes` (sprint 1) et les changements du sprint 2 ; voisin de la branche `claude/heimdall-fournisseur-63097b`, qui modifie aussi `/docs/user/deploiement/synology-et-pc.md`, arc42 §3.3 et §5, D-12 (ligne B8) et le registre.
 
 ## Conception requise
 

@@ -13,9 +13,21 @@ test("le statut d'un fichier d'ADR est le premier mot de sa ligne Statut", () =>
   assert.equal(statutDeFichierAdr('sans ligne de statut'), null);
 });
 
+test("le statut d'un ADR au gabarit se lit au féminin en tête de la décision", () => {
+  assert.equal(statutDeFichierAdr('## Decision\n\n**Statut : acceptée (2026-12-19).** Porteur du projet.\n'), 'Accepté');
+  assert.equal(statutDeFichierAdr('## Decision\n\n**Statut : proposée (2026-12-15).**\n'), 'Proposé');
+  assert.equal(statutDeFichierAdr('## Decision\n\n**Statut : inconnue (2026-12-15).**\n'), null);
+});
+
+test("un ADR historique n'est comparé qu'à l'index de l'historique", () => {
+  const entrees = [['ADR-0001', 'Remplacé']];
+  assert.deepEqual(ecartsStatutsAdr({ fichiers: entrees, index: entrees }), []);
+  assert.deepEqual(ecartsStatutsAdr({ fichiers: entrees, index: [] }), ["ADR-0001 absent de l'index des ADR"]);
+});
+
 test("l'identifiant d'un ADR se lit dans le nom de son fichier, avec ou sans préfixe de domaine", () => {
   assert.equal(identifiantDeFichierAdr('SEC-0055-isolation.md'), 'SEC-0055');
-  assert.equal(identifiantDeFichierAdr('archive/0016-workspace-rbac-rls.md'), 'ADR-0016');
+  assert.equal(identifiantDeFichierAdr('docs/project/history/adr/0016-workspace-rbac-rls.md'), 'ADR-0016');
   assert.equal(identifiantDeFichierAdr('README.md'), null);
 });
 

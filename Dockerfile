@@ -2,7 +2,7 @@
 # Image unique d'Argos : IHM Vue.js 3 + API Quarkus (GEN-0026).
 # Construite pour x86-64 : Synology DS1522+ (AMD Ryzen R1600) et PC.
 # Images de base épinglées par tag, sans empreinte (digest) : décision H2 du porteur du projet,
-# 2026-11-19 (docs/deploiement/synology-et-pc.md, « Images de base »).
+# 2026-11-19 (docs/user/deploiement/synology-et-pc.md, « Images de base »).
 
 # 1. IHM : servie par le même serveur, donc appels API relatifs (VITE_ARGOS_API_URL vide).
 FROM node:22-slim AS ui

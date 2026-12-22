@@ -41,7 +41,7 @@ Résultat [PROPOSITION] : 7 ADR gardés, 31 consolidés en 10 ADR, 6 archivés, 
 
 ## Options de format, chiffrées
 
-Mesures du 2026-12-18 [EXISTANT — `git ls-files`, motif `ADR-00nn` ou nom de fichier d'ADR, hors `docs/audit/`, `openspec/changes/archive/` et le dossier des ADR]. « Code et outillage » désigne `argos-server/src`, `argos-ui/src`, `argos-desktop`, `e2e`, `scripts/*.mjs`, `.claude/hooks` et `.github`, tests compris.
+Mesures du 2026-12-18 [EXISTANT — `git ls-files`, motif `ADR-00nn` ou nom de fichier d'ADR, hors `docs/project/audits/`, `openspec/changes/archive/` et le dossier des ADR]. « Code et outillage » désigne `argos-server/src`, `argos-ui/src`, `argos-desktop`, `e2e`, `scripts/*.mjs`, `.claude/hooks` et `.github`, tests compris.
 
 ### Coût commun à toutes les options (la réduction du registre)
 

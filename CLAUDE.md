@@ -13,7 +13,7 @@ output was clearly expected, contradicting its exit code, or garbled.
 
 Plateforme de veille technologique et projet : `argos-server` (monolithe modulaire Quarkus, Java 17, PostgreSQL avec RLS, API REST et MCP en lecture seule), `argos-ui` (Vue.js 3, TypeScript), `argos-desktop` (Electron), `e2e` (Playwright), `scripts` (contrôles Node). Projet personnel, en français.
 
-Sources de vérité : exigences dans `openspec/specs/` et `docs/specifications/`, architecture dans `docs/architecture/` (arc42, ADR), commandes dans `README.md` et `.github/workflows/integration-continue.yml`. Configuration de Claude : `.claude/README.md`.
+Sources de vérité : exigences dans `openspec/specs/` et `docs/specifications/`, architecture dans `docs/architecture/` (arc42, ADR), sommaire dans `docs/README.md`, commandes dans `README.md` et `.github/workflows/integration-continue.yml`. Configuration de Claude : `.claude/README.md`.
 
 ## Commandes
 

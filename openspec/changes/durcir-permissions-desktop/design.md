@@ -175,7 +175,7 @@ Non applicable — réponse synchrone en mémoire ; aucune cible chiffrée.
 
 - `/docs/specifications/notifications-poste.md` : règle, droits d'accès, traçabilité NOT-11, versions publiées.
 - `.claude/rules/desktop-electron.md` (« Frontière de sécurité », « Publication »), `argos-desktop/README.md`.
-- arc42 §5.1 « Client desktop Electron » et §8.11 « Publication du client desktop » ; `/docs/deploiement/synology-et-pc.md` (publication, versions publiées).
+- arc42 §5.1 « Client desktop Electron » et §8.11 « Publication du client desktop » ; `/docs/user/deploiement/synology-et-pc.md` (publication, versions publiées).
 - Inventaire des diagrammes : inchangé (DC-1 reste dans ce changement).
 
 ## Questions ouvertes

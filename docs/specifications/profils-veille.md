@@ -32,7 +32,7 @@ Un profil n'est pas un rôle : il ne donne aucun droit (SEC-0055, PRF-05).
 | Administrateur d'espace | propose des profils par défaut à son équipe | [DÉCISION] — ARCH-0060 (Accepté), point 2 ; non réalisé : seuls les profils par défaut de la plateforme existent (`argos.preferences.profils-par-defaut`) |
 | Administrateur plateforme | publie un profil au catalogue | [EXISTANT] — par configuration (`argos.catalogue.profils.manifestes`), `api/catalogue/ProfilDemonstrationTest` |
 | Expert métier | valide les éléments soumis à garde-fou | [EXISTANT] — BE-0030 (remplace ADR-0018) ; `api/veille/VeilleProfilsTest#prf06S2FicheValidee` |
-| DPO | revoit tout profil concernant des personnes | [DÉCISION] — ARCH-0060 (Accepté), point 8, qui l'énonce pour les packs `artiste`, `comedien` et `politique` |
+| DPO | revoit tout profil concernant des personnes | [DÉCISION] — ARCH-0060 (Accepté), « Do » : revoir avec le DPO un profil qui concerne des personnes |
 
 ## Périmètre et exclusions
 

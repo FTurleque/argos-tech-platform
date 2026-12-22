@@ -22,7 +22,7 @@ Les exigences SUJ-01 à SUJ-14 portent le statut [EXIGENCE] dans la spec de réf
 | Acteur | Interaction | Statut |
 |---|---|---|
 | Utilisateur connecté | parcourt le catalogue, suit et ne suit plus des sujets | [EXISTANT] — `argos-server/src/main/java/io/argos/api/SujetsResource.java` (`@Authenticated`) ; `SujetsResourceTest` ; exigence [EXIGENCE] (SUJ-02 à SUJ-04) |
-| Exploitant | rédige, vérifie et publie les fiches (D-1) | [EXISTANT] — fiches versionnées dans `argos-server/src/main/resources/catalog/sujets/`, liste publiée par `argos.catalogue.sujets.fiches` (`argos-server/src/main/resources/application.properties:385`) ; procédure : [guide d'exploitation](../deploiement/fiches-de-sujets.md) |
+| Exploitant | rédige, vérifie et publie les fiches (D-1) | [EXISTANT] — fiches versionnées dans `argos-server/src/main/resources/catalog/sujets/`, liste publiée par `argos.catalogue.sujets.fiches` (`argos-server/src/main/resources/application.properties:385`) ; procédure : [guide d'exploitation](../user/deploiement/fiches-de-sujets.md) |
 | Administrateur d'espace | ses abonnements d'équipe au filtre `SUJET` rendent le sujet « Inclus » pour les membres | [EXISTANT] — `SujetsResourceTest#suj05S1SujetInclusParLEquipe` ; ABO-03, ABO-06 |
 
 ## Périmètre et exclusions
@@ -61,7 +61,7 @@ Les énoncés normatifs sont ceux de la [spec de référence](/openspec/specs/ca
 
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
-| Fiches chargées et validées au démarrage, démarrage refusé sur une fiche invalide | SUJ-01 | D-1, D-7 ; ARCH-0060 (Accepté) ; ARCH-0060 (Accepté) | [EXISTANT] — `ValidateurSujetsTest` (S1 à S5), `CatalogueSujetsTest` ; exigence [EXIGENCE] |
+| Fiches chargées et validées au démarrage, démarrage refusé sur une fiche invalide | SUJ-01 | D-1, D-7 ; ARCH-0060 (Accepté) | [EXISTANT] — `ValidateurSujetsTest` (S1 à S5), `CatalogueSujetsTest` ; exigence [EXIGENCE] |
 | Catalogue paginé, filtrable, état de suivi de l'appelant ; vignette identique dans les quatre mises en page, dans « Gérer ma veille » | SUJ-02 | demande du 2026-11-29 et 2026-12-11 ; ARCH-0059 (Accepté) ; AFF-02 | [EXISTANT] — `SujetsResourceTest`, `SujetsRequetesConstantesTest` (nombre d'instructions SQL indépendant du nombre de sujets), `gerer-veille.spec.ts`, `mises-en-page-sujets.test.mjs` ; exigence [EXIGENCE], modifiée par `2026-12-12-refondre-navigation-et-pages` (archivé) |
 | Vignettes réparties selon ce qu'apporte leur suivi : catalogue des sujets dans « Gérer ma veille », thèmes des sources web, entités et baromètres dans « Gérer l'actualité » ; aucune vignette dans les deux pages | SUJ-13 | porteur, 2026-12-11 ; PRF-21 ; SUJ-12 | [EXIGENCE] — `2026-12-12-refondre-navigation-et-pages` (archivé) (`GererVeilleView.vue`, `GererActualiteView.vue` ; `gerer-veille.spec.ts` S1, S2, `gerer-actualite.spec.ts` S3) ; SUJ-13-S1 : mention au niveau de la page, non de la vignette (voir « Écarts constatés ») |
 | Suivre crée un abonnement personnel unique par compte et par sujet, active le profil | SUJ-03 | demande du 2026-11-29 ; ABO-04 ; PRF-01 | [EXISTANT] — `SujetsResourceTest`, `UniciteSuiviSujetTest` (verrou consultatif de transaction sur le couple compte et sujet, sans index partiel) ; exigence [EXIGENCE] |
@@ -184,7 +184,7 @@ La fiche est relue à chaque restitution : une fiche corrigée s'applique à tou
 |---|---|---|---|
 | Q-1 | Distributions du JDK de `openjdk` au-delà de `eclipse-temurin` et `openjdk-builds-from-oracle` | répondue le 2026-12-10 : aucune autre ; la fiche garde ces deux produits [DÉCISION] | porteur du projet |
 | Q-2 | Conditions de réutilisation et mode de collecte de chaque source éditoriale candidate | répondue le 2026-12-09 ([réserve](/openspec/changes/archive/2026-12-11-suivre-des-sujets/catalogue-reserve.md)) ; seule la source de `quarkus` est active (SUJ-12, Q-23) | exploitant |
-| Q-3 | Comment une source de catalogue (blog, flux) est-elle collectée et identifiée dans `criteres.sources` ? | répondue le 2026-12-10 : les sources éditoriales d'un sujet sont tenues dans un catalogue à part et collectées une fois pour l'instance (SUJ-12, [ADR-0050](../architecture/adr/archive/0050-sources-editoriales-des-sujets.md)) [DÉCISION] | porteur du projet |
+| Q-3 | Comment une source de catalogue (blog, flux) est-elle collectée et identifiée dans `criteres.sources` ? | répondue le 2026-12-10 : les sources éditoriales d'un sujet sont tenues dans un catalogue à part et collectées une fois pour l'instance (SUJ-12, [ADR-0050](../project/history/adr/0050-sources-editoriales-des-sujets.md)) [DÉCISION] | porteur du projet |
 | Q-4 | Portée des critères `technologies` de `java`, `python`, `node-js` (écosystème entier) | répondue le 2026-12-10 : les trois fiches ne déclarent aucun critère `technologies`, seulement des produits du calendrier et des paquets précis [DÉCISION] | porteur du projet |
 | Q-5 | Rubrique d'un signal pour la règle de sélection : aujourd'hui sa source | à confirmer à la collecte des sources partagées | porteur du projet |
 | Q-6 | Libellé du motif d'un abonnement | `TYPE=valeur` en attendant | porteur du projet |

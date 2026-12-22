@@ -14,7 +14,7 @@
 set -eu
 
 RACINE_DONNEES=/var/lib/postgresql
-GUIDE='docs/deploiement/synology-et-pc.md, section « Monter de version majeure de PostgreSQL »'
+GUIDE='docs/user/deploiement/synology-et-pc.md, section « Monter de version majeure de PostgreSQL »'
 VERSION_IMAGE="${PG_MAJOR:?PG_MAJOR absent : image postgres officielle attendue}"
 DONNEES_IMAGE="${PGDATA:?PGDATA absent : image postgres officielle attendue}"
 

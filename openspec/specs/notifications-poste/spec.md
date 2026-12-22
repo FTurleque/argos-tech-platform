@@ -116,7 +116,7 @@ Source : AUD-DOC-41 (audit du 2026-12-05) ; décisions du porteur du projet, 202
 
 ### Requirement: NOT-07 Adresse du serveur et émetteur du poste
 Le client desktop DOIT (MUST) appeler le serveur et l'émetteur réglés pour le poste, sans dépendre d'une adresse fixée au build de l'interface embarquée, et conserver ce réglage après l'installation d'une mise à jour publiée.
-Source : AUD-DEP-29, AUD-DOC-04 (`/docs/audit/2026-11-28/findings.md`) ; sprint 2 ; ARCH-0061 (Accepté) décision 3, partiellement remplacée par ARCH-0061 (Accepté) [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D1]. Statut : [EXIGENCE].
+Source : AUD-DEP-29, AUD-DOC-04 (`/docs/project/audits/2026-11-28/findings.md`) ; sprint 2 ; ARCH-0061 (Accepté) décision 6 [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D1]. Statut : [EXIGENCE].
 
 #### Scenario: NOT-07-S1 Client emballé pour un serveur distant
 - **GIVEN** un client desktop emballé avec l'adresse d'un serveur distant et son émetteur public
@@ -143,7 +143,7 @@ Source : AUD-DEP-29, AUD-DOC-04 (`/docs/audit/2026-11-28/findings.md`) ; sprint 
 
 ### Requirement: NOT-08 Nouvelle version annoncée, jamais installée automatiquement
 Le client desktop NE DOIT PAS (MUST NOT) télécharger ni installer automatiquement une nouvelle version ; il DOIT (MUST) l'annoncer et renvoyer à la page de la release, où l'installeur est vérifiable par attestation de provenance.
-Source : AUD-SEC-33, AUD-DEP-15 (`/docs/audit/2026-11-28/findings.md`) ; sprint 2 ; [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D3] ; ARCH-0061 (Accepté) remplace la partie mise à jour d'ARCH-0061 (Accepté). Statut : [EXIGENCE].
+Source : AUD-SEC-33, AUD-DEP-15 (`/docs/project/audits/2026-11-28/findings.md`) ; sprint 2 ; [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D3] ; ARCH-0061 (Accepté) remplace la partie mise à jour d'ARCH-0061 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: NOT-08-S1 Nouvelle version disponible
 - **GIVEN** une version plus récente publiée comme dernière version
@@ -165,7 +165,7 @@ Source : AUD-SEC-33, AUD-DEP-15 (`/docs/audit/2026-11-28/findings.md`) ; sprint 
 
 ### Requirement: NOT-09 Version proposée seulement si issue de main, vérifiée et approuvée
 Une version du client desktop NE DOIT PAS (MUST NOT) être proposée aux postes si son commit n'est pas sur la branche principale, si les tests du client et de l'interface ou l'audit des dépendances au seuil de la CI échouent, ou sans approbation du mainteneur.
-Source : AUD-DEP-30, fusionne AUD-TST-28 (`/docs/audit/2026-11-28/findings.md`) ; sprint 2 ; [DÉCISION — porteur du projet, 2026-11-29, Q-3 ; design.md, D5]. Statut : [EXIGENCE].
+Source : AUD-DEP-30, fusionne AUD-TST-28 (`/docs/project/audits/2026-11-28/findings.md`) ; sprint 2 ; [DÉCISION — porteur du projet, 2026-11-29, Q-3 ; design.md, D5]. Statut : [EXIGENCE].
 
 #### Scenario: NOT-09-S1 Étiquette posée hors de la branche principale
 - **GIVEN** une étiquette de version posée sur un commit absent de la branche principale

@@ -6,7 +6,7 @@ paths:
 
 # Client desktop Electron (argos-desktop)
 
-S'applique au client Electron qui embarque l'IHM (`argos-ui/dist`) et à sa publication. Références : ARCH-0061 (client Electron), SEC-0057 (connexion par bouclage), ARCH-0061 (GitHub Releases), ARCH-0061 (adresses à l'exécution), ARCH-0061 (annonce de version), [arc42 §5.1](../../docs/architecture/arc42/05-vue-blocs.md), §8.16. Relecture : agent `relecteur-ihm-desktop`.
+S'applique au client Electron qui embarque l'IHM (`argos-ui/dist`) et à sa publication. Références : ARCH-0061 (client Electron, publication, adresses à l'exécution, annonce de version), SEC-0057 (connexion par bouclage), [arc42 §5.1](../../docs/architecture/arc42/05-vue-blocs.md), §8.16. Relecture : agent `relecteur-ihm-desktop`.
 
 ## Rôle
 

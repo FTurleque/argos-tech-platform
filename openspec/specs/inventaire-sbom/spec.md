@@ -29,7 +29,7 @@ Source : BE-0058 ; baseline v2.3 §4 ; décisions du 2026-11-16 (Q-7) et D6 du 2
 
 ### Requirement: INV-02 Dépendances transitives
 Le système DOIT (MUST) inclure dans l'inventaire les dépendances transitives déclarées par la SBOM et permettre de distinguer une dépendance directe d'une dépendance transitive.
-Source : BE-0058 (critère 2) ; baseline v2.3 §4 et §6 critère 2. Statut : [EXIGENCE].
+Source : BE-0058 (critère 3) ; baseline v2.3 §4 et §6 critère 2. Statut : [EXIGENCE].
 
 #### Scenario: INV-02-S1 Dépendance transitive consultable
 - **GIVEN** une SBOM importée dans laquelle le composant B n'est atteint que par le composant direct A
@@ -39,7 +39,7 @@ Source : BE-0058 (critère 2) ; baseline v2.3 §4 et §6 critère 2. Statut : [E
 
 ### Requirement: INV-03 Âge de l'inventaire visible
 Le système DOIT (MUST) afficher pour chaque projet l'âge de la SBOM à l'origine de son inventaire, signaler une SBOM obsolète, c'est-à-dire générée depuis plus de 30 jours, et signaler un projet suivi qui ne dispose d'aucune SBOM.
-Source : BE-0058 (conséquences neutres) ; baseline v2.3 §6 critère 2 ; décision du 2026-11-16 (question Q-3). Statut : [EXIGENCE].
+Source : BE-0058 (décision 3) ; baseline v2.3 §6 critère 2 ; décision du 2026-11-16 (question Q-3). Statut : [EXIGENCE].
 
 #### Scenario: INV-03-S1 Projet avec SBOM
 - **GIVEN** un projet dont l'inventaire provient d'une SBOM produite à une date connue
@@ -295,7 +295,7 @@ Source : AUD-QUA-01 ; INV-08 ; décision du porteur du projet, 2026-11-26. Statu
 
 ### Requirement: INV-14 Document inchangé conservé et écriture par lot
 Le système DOIT (MUST) conserver sans écriture l'inventaire d'un dépôt lorsque le document lu sur sa forge (SBOM ou manifestes) est identique à celui de son dernier import réussi. Un import DOIT (MUST) écrire ses composants en un nombre d'instructions indépendant de leur nombre, et NE DOIT PAS (MUST NOT) réécrire un composant inchangé.
-Source : /docs/audit/2026-11-21/findings.md, AUD-PER-19 et AUD-PER-20 (actions). Statut : [EXIGENCE].
+Source : /docs/project/audits/2026-11-21/findings.md, AUD-PER-19 et AUD-PER-20 (actions). Statut : [EXIGENCE].
 
 #### Scenario: INV-14-S1 Passage nocturne sans changement
 - **GIVEN** un dépôt importé dont la SBOM n'a pas changé sur la forge
@@ -322,7 +322,7 @@ Source : /docs/audit/2026-11-21/findings.md, AUD-PER-19 et AUD-PER-20 (actions).
 
 ### Requirement: INV-18 Refus d'un document trop riche avant son analyse complète
 Le système DOIT (MUST) refuser une SBOM ou un `package.json` qui dépasse le plafond de composants d'INV-17 dès que la lecture atteint le composant de trop. Le reste du document NE DOIT PAS (MUST NOT) être analysé : la mémoire d'un refus reste bornée par la taille maximale du document.
-Source : AUD-PER-38 (/docs/audit/2026-11-30/findings.md) ; INV-17. Statut : [EXIGENCE].
+Source : AUD-PER-38 (/docs/project/audits/2026-11-30/findings.md) ; INV-17. Statut : [EXIGENCE].
 
 #### Scenario: INV-18-S1 SBOM au-delà du plafond refusée sans lecture complète
 - **GIVEN** un plafond de 10 000 composants
@@ -352,7 +352,7 @@ Source : AUD-PER-38 (/docs/audit/2026-11-30/findings.md) ; INV-17. Statut : [EXI
 
 ### Requirement: INV-16 Débit des imports manuels limité par compte
 Le système DOIT (MUST) limiter, par compte et sur une fenêtre glissante d'une minute, les imports manuels de SBOM et de manifestes par le débit configuré qui limite aussi la relance d'import des forges, un même compteur couvrant les deux ; au-delà, il NE DOIT PAS (MUST NOT) analyser ni importer le document.
-Source : AUD-SEC-35 (/docs/audit/2026-11-28/findings.md) ; sprints.md « Sprint 1 » ; porteur du projet, 2026-11-29, Q-1. Statut : [EXIGENCE].
+Source : AUD-SEC-35 (/docs/project/audits/2026-11-28/findings.md) ; sprints.md « Sprint 1 » ; porteur du projet, 2026-11-29, Q-1. Statut : [EXIGENCE].
 
 #### Scenario: INV-16-S1 Débit dépassé
 - **GIVEN** un débit réglé à 6 par minute et un contributeur qui a fait 6 imports manuels dans la minute
@@ -377,7 +377,7 @@ Source : AUD-SEC-35 (/docs/audit/2026-11-28/findings.md) ; sprints.md « Sprint 
 
 ### Requirement: INV-17 Plafond de composants et de profondeur des documents importés
 Le système DOIT (MUST) refuser, pour tout import manuel ou depuis une forge, un document dont le nombre de composants ou la profondeur d'imbrication dépasse le plafond configuré ; l'import est `REJECTED` avec son motif et l'inventaire en place est conservé.
-Source : AUD-SEC-35 (/docs/audit/2026-11-28/findings.md) ; INV-05 ; INV-11 ; porteur du projet, 2026-11-29, Q-2 et Q-3. Statut : [EXIGENCE].
+Source : AUD-SEC-35 (/docs/project/audits/2026-11-28/findings.md) ; INV-05 ; INV-11 ; porteur du projet, 2026-11-29, Q-2 et Q-3. Statut : [EXIGENCE].
 
 #### Scenario: INV-17-S1 SBOM au-delà du plafond de composants
 - **GIVEN** un projet doté d'un inventaire et un plafond de 10 000 composants
@@ -408,7 +408,7 @@ Source : AUD-SEC-35 (/docs/audit/2026-11-28/findings.md) ; INV-05 ; INV-11 ; por
 
 ### Requirement: INV-15 Dépôts limités aux propriétaires admis
 Pour une forge dotée d'un jeton du serveur, le système DOIT (MUST) refuser le rattachement d'un dépôt dont le propriétaire n'est pas admis par l'exploitant pour cette forge, et NE DOIT PAS (MUST NOT) interroger la forge pour importer un dépôt rattaché non admis, qui reste rattaché.
-Source : AUD-SEC-34 (/docs/audit/2026-11-28/findings.md) ; sprints.md « Sprint 1 » ; porteur du projet, 2026-11-29, Q-1 à Q-3. Statut : [EXIGENCE].
+Source : AUD-SEC-34 (/docs/project/audits/2026-11-28/findings.md) ; sprints.md « Sprint 1 » ; porteur du projet, 2026-11-29, Q-1 à Q-3. Statut : [EXIGENCE].
 
 #### Scenario: INV-15-S1 Propriétaire admis
 - **GIVEN** un administrateur de l'espace E, un jeton GitHub configuré et l'organisation GitHub `org` parmi les propriétaires admis de GitHub

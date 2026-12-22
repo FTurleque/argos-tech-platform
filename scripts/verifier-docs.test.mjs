@@ -124,12 +124,12 @@ test("dans un tableau, le changement d'une ligne ne s'applique pas à la ligne s
   assert.deepEqual(ecartsTachesCitees(texte, lireTaches).map((ecart) => [ecart.ligne, ecart.niveau]), [[2, 'avertissement']]);
 });
 
-test("statuts recopiés : un ADR rangé dans archive/ reste contrôlé", () => {
+test("statuts recopiés : un ADR historique reste contrôlé", () => {
   const depot = mkdtempSync(join(tmpdir(), 'argos-adr-archive-'));
   try {
     const adr = join(depot, 'docs', 'architecture', 'adr');
-    const archive = join(adr, 'archive');
-    for (const dossier of [archive, join(depot, 'openspec', 'changes', 'archive'), join(depot, 'openspec', 'specs'), join(depot, 'scripts')]) mkdirSync(dossier, { recursive: true });
+    const archive = join(depot, 'docs', 'project', 'history', 'adr');
+    for (const dossier of [adr, archive, join(depot, 'openspec', 'changes', 'archive'), join(depot, 'openspec', 'specs'), join(depot, 'scripts')]) mkdirSync(dossier, { recursive: true });
     copierControle(depot);
     writeFileSync(join(archive, '0007-exemple.md'), '# ADR-0007\n\n- **Statut** : Rejeté\n');
     writeFileSync(join(depot, 'docs', 'note.md'), '# Note\n\nADR-0007 (Proposé)\n');

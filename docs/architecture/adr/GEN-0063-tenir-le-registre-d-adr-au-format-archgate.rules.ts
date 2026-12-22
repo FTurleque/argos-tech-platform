@@ -4,14 +4,16 @@
 // des documents (scripts/verifier-docs.mjs) ne lit ni l'en-tête, ni les sections des ADR.
 // - Décision § 2 : fichier {PRÉFIXE}-{NNNN}-{slug}.md, id {PRÉFIXE}-{NNNN}, préfixe du domaine, numéro unique,
 //   titre # égal au title.
-// - Décision § 3 : sections Decision et Do's and Don'ts (avertissement).
+// - Décision § 3 : statut du gabarit dans Decision ; sections Decision et Do's and Don'ts (avertissement).
 // - Décision § 1 : .archgate/adrs/ ne contient que son README.
 // - Revue : chaque ADR figure dans l'index README.md.
 
 const REGISTRY = "docs/architecture/adr";
+const HISTORY = "docs/project/history/adr";
 const INDEX = `${REGISTRY}/README.md`;
 const CONFIG = ".archgate/config.json";
 const ADR_FILE = /^([A-Z]+)-(\d{4})-[^/]+\.md$/;
+const STATUS_LINE = /^\*\*Statut : (?:proposée|acceptée|dépréciée) \(\d{4}-\d{2}-\d{2}\)/;
 const BRIDGE_DIRECTORY = ".archgate/adrs";
 const BRIDGE_ALLOWED = new Set([`${BRIDGE_DIRECTORY}/README.md`, `${BRIDGE_DIRECTORY}/.gitkeep`]);
 const REQUIRED_SECTIONS = ["Decision", "Do's and Don'ts"];
@@ -25,7 +27,7 @@ const BUILT_IN_PREFIXES: Record<string, string> = {
 };
 
 async function registryAdrs(ctx: RuleContext): Promise<string[]> {
-  // Le registre seul : ni archive/ ni gabarit/, qu'Archgate ne lit pas.
+  // Le registre seul : ni les ADR historiques, ni gabarit/, qu'Archgate ne lit pas.
   return (await ctx.glob(`${REGISTRY}/*.md`))
     .filter((file) => ADR_FILE.test(file.split("/").pop() as string))
     .sort(byText);
@@ -102,11 +104,11 @@ export default {
     },
 
     "adr-number-is-unique": {
-      description: "Un numéro à quatre chiffres ne désigne qu'un ADR, registre et archive compris (décision § 2)",
+      description: "Un numéro à quatre chiffres ne désigne qu'un ADR, ADR historiques compris (décision § 2)",
       severity: "error",
       async check(ctx) {
         const owners = new Map<string, string[]>();
-        const files = [...(await ctx.glob(`${REGISTRY}/*.md`)), ...(await ctx.glob(`${REGISTRY}/archive/*.md`))];
+        const files = [...(await ctx.glob(`${REGISTRY}/*.md`)), ...(await ctx.glob(`${HISTORY}/*.md`))];
         for (const file of files) {
           const number = /^(?:[A-Z]+-)?(\d{4})-/.exec(file.split("/").pop() as string)?.[1];
           if (number) owners.set(number, [...(owners.get(number) ?? []), file]);
@@ -134,7 +136,7 @@ export default {
             ctx.report.violation({
               message: `L'ADR ${name} n'a pas de lien dans l'index ${INDEX}.`,
               file,
-              fix: `Ajouter une ligne - [${name.split("-").slice(0, 2).join("-")} — titre](${name}) — **statut** à la section « ADR actifs » de ${INDEX}.`,
+              fix: `Ajouter une ligne - [${name.split("-").slice(0, 2).join("-")} — titre](${name}) — **statut** à la section « Décisions en vigueur » de ${INDEX}.`,
             });
           }
         }
@@ -157,6 +159,24 @@ export default {
               fix: `Écrire le titre # ${fields.title}.`,
             });
           }
+        }
+      },
+    },
+
+    "adr-states-its-status": {
+      description: "La section Decision de chaque ADR s'ouvre sur « **Statut : acceptée (AAAA-MM-JJ) » (décision § 3)",
+      severity: "error",
+      async check(ctx) {
+        for (const file of await registryAdrs(ctx)) {
+          const lines = (await ctx.readFile(file)).split(/\r?\n/);
+          const start = lines.indexOf("## Decision");
+          const opening = start < 0 ? undefined : lines.slice(start + 1).find((line) => line.trim() !== "");
+          if (opening !== undefined && STATUS_LINE.test(opening)) continue;
+          ctx.report.violation({
+            message: "La section ## Decision ne s'ouvre pas sur le statut du gabarit.",
+            file,
+            fix: "Écrire « **Statut : proposée (AAAA-MM-JJ).** » et les responsables sous ## Decision ; le statut acceptée vient du porteur.",
+          });
         }
       },
     },

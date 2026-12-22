@@ -2,14 +2,14 @@
 
 <!--
 Sprint 3 de l'audit du 2026-12-14 (AUD-DOC-54 à AUD-DOC-57), skip_specs: true. Aucune migration Flyway, aucun ADR nouveau.
-À livrer après les sprints 1 (`mutualiser-clients-sources-externes`) et 2. Constats : /docs/audit/2026-12-14/findings.md.
+À livrer après les sprints 1 (`mutualiser-clients-sources-externes`) et 2. Constats : /docs/project/audits/2026-12-14/findings.md.
 `.env.example` n'est ni lu ni écrit : seul le porteur du projet l'écrit, et la cadence et le cache MusicBrainz ne s'y règlent pas [DÉCISION — porteur du projet, 2026-12-15, Q-1].
 -->
 
 ## 1. Préparation
 
 - [ ] 1.1 Vérifier que `mutualiser-clients-sources-externes` et les changements du sprint 2 sont fusionnés, partir d'`origin/main` à jour, puis relire au HEAD chaque emplacement du tableau « Textes cibles » de design.md et le code qu'il décrit (clients `ingestion.tmdb`, `ingestion.musicbrainz`, `ingestion.francetravail`, socle commun, ENT-19, état de `barometres-emploi`) — couvre AUD-DOC-54 à 57 — vérification : écarts entre design.md et le HEAD consignés sous « Preuves » avant toute écriture
-- [ ] 1.2 Vérifier l'état de la branche `claude/heimdall-fournisseur-63097b` (fusionnée ou non) et, si elle l'est, rebaser et reprendre HEIMDALL dans les inventaires (tâche 3.5) ; sinon, signaler dans la pull request les fichiers communs (`/docs/deploiement/synology-et-pc.md`, arc42 §3.3 et §5, D-12, registre) — vérification : mention sous « Preuves »
+- [ ] 1.2 Vérifier l'état de la branche `claude/heimdall-fournisseur-63097b` (fusionnée ou non) et, si elle l'est, rebaser et reprendre HEIMDALL dans les inventaires (tâche 3.5) ; sinon, signaler dans la pull request les fichiers communs (`/docs/user/deploiement/synology-et-pc.md`, arc42 §3.3 et §5, D-12, registre) — vérification : mention sous « Preuves »
 
 ## 2. Contrôles documentaires (test d'abord)
 
@@ -30,8 +30,8 @@ Sprint 3 de l'audit du 2026-12-14 (AUD-DOC-54 à AUD-DOC-57), skip_specs: true. 
 ## 4. ARCH-0046, décompte des spécifications, guide de déploiement
 
 - [ ] 4.1 arc42 §5.4.6 (`05-vue-blocs.md:309`, `:311`) : ARCH-0046 cité `Accepté`, statut `[EXISTANT]`, état réel de `barometres-emploi` ; ARCH-0046 ligne « Décideurs » (`:12`) : acceptation du 2026-12-09 à la fusion du lot 4 (commit `1557585f`), clarification sans changement de décision (le hook `garde-ecriture` demande confirmation) — couvre AUD-DOC-55 — vérification : `node scripts/verifier-docs.mjs` sans erreur (RI-1, RI-7 élargi)
-- [ ] 4.2 `/docs/deploiement/synology-et-pc.md:542`, `:550`, `:567` : renvoi au modèle (design.md D5) ; phrase de `:550` : la cadence et le cache MusicBrainz se règlent par les propriétés du serveur `argos.entites.musicbrainz.cadence` et `argos.conservation.cache-musicbrainz`, sans variable `.env` ; `compose.yaml` et `.env.example` inchangés [DÉCISION — porteur du projet, 2026-12-15, Q-1] — couvre AUD-DOC-57 — vérification : `git grep -n "porte pas encore" docs/deploiement` vide ; `git grep -n -E "ARGOS_ENTITES_MUSICBRAINZ_CADENCE|ARGOS_CONSERVATION_CACHE_MUSICBRAINZ" docs/deploiement` vide ; `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 4.3 `README.md:15-17` et `:19-27`, `/docs/architecture/README.md:9`, arc42 §1.1 (`01-introduction-objectifs.md:15`) : renvoi au registre (design.md D3), capacités récentes et services externes facultatifs dans le README — couvre AUD-DOC-56 — vérification : `git grep -n -E "[0-9]+ spécifications principales" -- "*.md" ":!docs/audit" ":!openspec/changes/archive"` vide ; `node scripts/verifier-docs.mjs` sans erreur
+- [ ] 4.2 `/docs/user/deploiement/synology-et-pc.md:542`, `:550`, `:567` : renvoi au modèle (design.md D5) ; phrase de `:550` : la cadence et le cache MusicBrainz se règlent par les propriétés du serveur `argos.entites.musicbrainz.cadence` et `argos.conservation.cache-musicbrainz`, sans variable `.env` ; `compose.yaml` et `.env.example` inchangés [DÉCISION — porteur du projet, 2026-12-15, Q-1] — couvre AUD-DOC-57 — vérification : `git grep -n "porte pas encore" docs/user/deploiement` vide ; `git grep -n -E "ARGOS_ENTITES_MUSICBRAINZ_CADENCE|ARGOS_CONSERVATION_CACHE_MUSICBRAINZ" docs/user/deploiement` vide ; `node scripts/verifier-docs.mjs` sans erreur
+- [ ] 4.3 `README.md:15-17` et `:19-27`, `/docs/architecture/README.md:9`, arc42 §1.1 (`01-introduction-objectifs.md:15`) : renvoi au registre (design.md D3), capacités récentes et services externes facultatifs dans le README — couvre AUD-DOC-56 — vérification : `git grep -n -E "[0-9]+ spécifications principales" -- "*.md" ":!docs/project/audits" ":!openspec/changes/archive"` vide ; `node scripts/verifier-docs.mjs` sans erreur
 
 ## 5. Vérifications d'intégration
 

@@ -25,7 +25,7 @@ sauvegardes/
 /.rtk/
 
 # Rapports du superviseur de code (plugin code-supervisor, supervisor.config.json)
-/docs/rapport-supervisor/
+/docs/project/rapport-supervisor/
 
 # Fichiers de projet IntelliJ IDEA
 /.idea/
