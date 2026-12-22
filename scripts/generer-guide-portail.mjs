@@ -10,7 +10,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { CHARGEMENT_GUIDE, INTRODUCTION_GUIDE, LIBELLES_RESERVE, REPARTITION_GUIDE, RUBRIQUES_GUIDE } from '../argos-ui/src/contenu/guide.ts';
+import {
+  CHARGEMENT_GUIDE,
+  INTRODUCTION_GUIDE,
+  LIBELLES_RESERVE,
+  REPARTITION_GUIDE,
+  RUBRIQUES_GUIDE,
+} from '../argos-ui/src/contenu/guide.ts';
 
 export const CHEMIN_GUIDE = fileURLToPath(new URL('../docs/user/portail.md', import.meta.url));
 const CAPTURES = '../../argos-ui/src/assets/guide';
