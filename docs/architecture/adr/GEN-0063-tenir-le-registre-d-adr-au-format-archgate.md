@@ -71,7 +71,7 @@ Périmètre : registre, ADR historiques et `.archgate/`. Hors périmètre : exig
 
 ## References
 
-- Changement OpenSpec : [`consolider-registre-adr`](/openspec/changes/consolider-registre-adr/proposal.md)
+- Changement OpenSpec : [`consolider-registre-adr`](/openspec/changes/archive/2026-12-22-consolider-registre-adr/proposal.md)
 - Vues arc42 : [§9 Décisions](../arc42/09-decisions.md)
 - Étude ou PR : documentation d'Archgate, `reference/adr-schema` et `guides/writing-rules`
 - Remplace : — · Remplacé par : —
