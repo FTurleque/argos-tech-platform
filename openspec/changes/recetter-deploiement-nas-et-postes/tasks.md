@@ -3,6 +3,7 @@
 <!--
 skip_specs: true. Aucune migration, aucun ADR, aucun code.
 Recettes regroupées sur décision du porteur du projet (2026-12-09) ; elles attendent le NAS et un second poste (Q-1).
+Les tâches 2.2 et 2.3 suivent `corriger-dependance-livree-desktop` (AUD-DEP-40) : elles portent sur la version finale du client.
 Procédures : /docs/project/validation/recette-poste.md ; guide : /docs/user/deploiement/synology-et-pc.md.
 -->
 
