@@ -19,8 +19,8 @@ Source : SEC-0057 ; GEN-0062 (Accepté). Statut : [EXIGENCE].
 - **THEN** la réponse indique le nom et la version du serveur, sans donnée d'utilisateur
 
 ### Requirement: ACC-02 Création du compte à la première connexion
-Le système DOIT (MUST) créer le compte d'un utilisateur à sa première connexion OIDC réussie quand son inscription est admise par le mode d'inscription configuré (`invitation` par défaut, ou `ouverte`) ou qu'il est l'administrateur plateforme initial, sans lui donner accès à aucun espace existant.
-Source : GEN-0062 (Accepté) ; ADR-0016 ; décision du porteur du projet (2026-12-05) ; scénarios S3 à S5 : AUD-DOC-41, décision du porteur du projet, 2026-12-05. Statut : [EXIGENCE].
+Le système DOIT (MUST) créer le compte d'un utilisateur à sa première connexion OIDC réussie seulement s'il est l'administrateur plateforme initial ou s'il a une invitation en attente et non expirée à son adresse vérifiée, sans lui donner accès à aucun espace existant ; aucun réglage ne dispense d'invitation.
+Source : GEN-0062 (Accepté) ; ADR-0016 ; porteur du projet, 2026-12-05 et 2026-12-19. Statut : [EXIGENCE].
 
 #### Scenario: ACC-02-S1 Première connexion
 - **GIVEN** une personne sans compte Argos dont l'inscription est admise
@@ -35,8 +35,7 @@ Source : GEN-0062 (Accepté) ; ADR-0016 ; décision du porteur du projet (2026-1
 - **AND** aucun compte n'est créé
 
 #### Scenario: ACC-02-S3 Première connexion sans invitation
-- **GIVEN** le mode d'inscription `invitation`, réglage par défaut
-- **AND** une personne sans compte Argos ni invitation en attente et non expirée adressée à son adresse vérifiée, qui n'est pas l'administrateur plateforme initial
+- **GIVEN** une personne sans compte Argos ni invitation en attente et non expirée adressée à son adresse vérifiée, qui n'est pas l'administrateur plateforme initial
 - **WHEN** elle se connecte avec succès auprès du fournisseur d'identité puis appelle l'API
 - **THEN** la requête est refusée en 403 avec le code `INSCRIPTION_SUR_INVITATION`
 - **AND** aucun compte n'est créé
@@ -48,11 +47,11 @@ Source : GEN-0062 (Accepté) ; ADR-0016 ; décision du porteur du projet (2026-1
 - **AND** elle n'est membre d'aucun espace existant
 
 #### Scenario: ACC-02-S5 Inscription ouverte
-- **GIVEN** le mode d'inscription `ouverte`
+- **GIVEN** une instance où l'exploitant a posé `argos.comptes.inscription=ouverte`
 - **AND** une personne sans compte Argos ni invitation, qui n'est pas l'administrateur plateforme initial
-- **WHEN** elle se connecte avec succès auprès du fournisseur d'identité
-- **THEN** un compte Argos est créé à son nom, sans l'administration de la plateforme
-- **AND** elle n'est membre d'aucun espace existant
+- **WHEN** elle se connecte avec succès auprès du fournisseur d'identité puis appelle l'API
+- **THEN** la requête est refusée en 403 avec le code `INSCRIPTION_SUR_INVITATION`
+- **AND** aucun compte n'est créé
 
 ### Requirement: ACC-03 Espaces et rôles
 Le système DOIT (MUST) permettre à un utilisateur de créer un espace dont il devient administrateur, et n'autoriser la gestion des rôles d'un espace qu'à ses administrateurs.
@@ -557,3 +556,19 @@ Source : décision du porteur, 2026-12-16 ; ACC-12. Statut : [EXIGENCE].
 - **GIVEN** un serveur qui sert l'IHM
 - **WHEN** un navigateur demande `theme-initial.js` ou `licences-polices.txt`, dont le nom ne change pas avec le contenu
 - **THEN** la réponse porte `Cache-Control: no-cache`
+
+### Requirement: ACC-27 Un compte par sujet OIDC
+Le système NE DOIT PAS (MUST NOT) créer un second compte pour un sujet OIDC qui en a déjà un : une personne authentifiée n'a qu'un compte, retrouvé à chacune de ses connexions.
+Source : décision du porteur du projet, 2026-12-19 ; `compte.sujet_oidc` unique (`V2__comptes_et_acces.sql`). Statut : [EXIGENCE].
+
+#### Scenario: ACC-27-S1 Reconnexion
+- **GIVEN** une personne qui a déjà un compte Argos
+- **WHEN** elle se connecte de nouveau avec succès auprès du fournisseur d'identité
+- **THEN** son compte existant est renvoyé
+- **AND** aucun second compte n'est créé
+
+#### Scenario: ACC-27-S2 Second compte pour le même sujet
+- **GIVEN** une personne qui a déjà un compte Argos
+- **WHEN** l'enregistrement d'un second compte pour le même sujet OIDC est tenté
+- **THEN** la base refuse l'enregistrement
+- **AND** le compte existant est inchangé

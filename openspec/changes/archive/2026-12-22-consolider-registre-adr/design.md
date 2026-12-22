@@ -35,7 +35,7 @@ Aucune exigence OpenSpec (`skip_specs: true`).
 
 ## Filtre appliqué
 
-Trois questions, comme dans minos : quel choix entre options réelles est fixé ; contraint-il durablement plusieurs modules, une surface publique, un modèle de sécurité ou la livraison ; l'inverser casserait-il des données, des contrats, des garanties ou une part importante du code. Un ADR remplacé, une proposition que rien ne porte, une exigence, un mécanisme décrit ou une convention d'outillage de la documentation n'en est pas un. Le tableau ADR par ADR est dans [`classement-adr.md`](/openspec/changes/consolider-registre-adr/classement-adr.md).
+Trois questions, comme dans minos : quel choix entre options réelles est fixé ; contraint-il durablement plusieurs modules, une surface publique, un modèle de sécurité ou la livraison ; l'inverser casserait-il des données, des contrats, des garanties ou une part importante du code. Un ADR remplacé, une proposition que rien ne porte, une exigence, un mécanisme décrit ou une convention d'outillage de la documentation n'en est pas un. Le tableau ADR par ADR est dans [`classement-adr.md`](/openspec/changes/archive/2026-12-22-consolider-registre-adr/classement-adr.md).
 
 Résultat [PROPOSITION] : 7 ADR gardés, 31 consolidés en 10 ADR, 6 archivés, 7 reclassés (51 au total), plus un ADR du registre : 18 actifs.
 
@@ -91,7 +91,7 @@ Décision [DÉCISION — porteur du projet, 2026-12-19] : **O2**, avec l'ADR du 
 
 [DÉCISION — porteur du projet, 2026-12-19] Chaque ADR consolidé prend un numéro neuf, unique dans tout le registre, à partir du premier numéro libre ; les ADR consolidés partent dans `archive/` avec le bandeau « remplacé par ». Les numéros 0053 à 0063 sont réservés dans l'index des ADR : 0053 à 0062 pour C1 à C10, 0063 pour l'ADR du registre (R). Le numéro 0043 reste réservé. Les sept ADR gardés gardent leur numéro et prennent le préfixe de leur domaine.
 
-Le domaine de chaque ADR et la table de correspondance figurent dans [`classement-adr.md`](/openspec/changes/consolider-registre-adr/classement-adr.md).
+Le domaine de chaque ADR et la table de correspondance figurent dans [`classement-adr.md`](/openspec/changes/archive/2026-12-22-consolider-registre-adr/classement-adr.md).
 
 ## Plan de migration (étape 2)
 

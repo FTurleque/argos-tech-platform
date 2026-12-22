@@ -36,8 +36,8 @@
 
 ## 6. Vérifications d'intégration
 
-- [ ] 6.1 Valider le changement — vérification : `openspec validate consolider-registre-adr --strict` réussit
-- [ ] 6.2 Contrôles de chaque PR — vérification : `archgate check`, `archgate adr list`, `node scripts/verifier-docs.mjs`, `openspec validate --all --strict`, `node scripts/verifier-nommage.mjs` (après `git add`)
+- [x] 6.1 Valider le changement — vérification : `openspec validate consolider-registre-adr --strict` réussit
+- [x] 6.2 Contrôles de chaque PR — vérification : `archgate check`, `archgate adr list`, `node scripts/verifier-docs.mjs`, `openspec validate --all --strict`, `node scripts/verifier-nommage.mjs` (après `git add`)
 
 ## Matrice de traçabilité
 
@@ -45,9 +45,9 @@ Aucune exigence : changement de gouvernance documentaire sans delta de spec (`sk
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| Non applicable — `skip_specs: true` | Non applicable | design.md « Plan de migration » | 2.1 à 5.2 | contrôles de 6.2 | à exécuter à chaque PR |
+| Non applicable — `skip_specs: true` | Non applicable | design.md « Plan de migration » | 2.1 à 5.2 | contrôles de 6.2 | verts le 2026-12-22 sur `main` |
 
 ## Workflow follow-up
 
 - Archiver le changement uniquement sur demande explicite du porteur, après la PR 4 (openspec archive consolider-registre-adr).
-- Après archivage, remplacer dans les documents les liens vers /openspec/changes/consolider-registre-adr/ par le dossier d'archive, puis exécuter node scripts/verifier-docs.mjs.
+- Après archivage, remplacer dans les documents les liens vers /openspec/changes/archive/2026-12-22-consolider-registre-adr/ par le dossier d'archive, puis exécuter node scripts/verifier-docs.mjs.
