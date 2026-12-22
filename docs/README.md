@@ -11,4 +11,4 @@ La documentation est rangée par lecteur. Chaque page n'a qu'une place.
 | connaître le comportement attendu d'une capacité | [Spécifications fonctionnelles](specifications/README.md) |
 | suivre le projet : recette, audits, historique | [Suivi du projet](project/README.md) |
 
-Les commandes de construction et de test sont dans le [README du dépôt](../README.md).
+Les commandes de construction et de test sont dans le [README du dépôt](../README.md#vérifications-locales).
