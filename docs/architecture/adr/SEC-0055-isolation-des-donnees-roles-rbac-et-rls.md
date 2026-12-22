@@ -30,11 +30,11 @@ Les traitements de plateforme (collecte, import, corrélation, alertes) écriven
 
 ## Decision
 
-**Statut : acceptée (2026-12-19).** Porteur du projet ; consolide ADR-0016 (2026-11-24) et ADR-0035 (2026-11-29).
+**Statut : acceptée (2026-12-19).** Porteur du projet ; consolide ADR-0016 (2026-11-24) et ADR-0035 (2026-11-29). Absence d'accès implicite de l'administrateur de la plateforme (point 1) : décision du porteur du 2026-12-22.
 
 L'application contrôle l'espace et le rôle, la base les recontrôle par la RLS, et chaque application a ses propres comptes dans l'instance partagée. Deux contrôles indépendants couvrent l'oubli d'un seul.
 
-1. **Rôles.** Lecteur, contributeur et administrateur dans un espace ; administrateur de la plateforme. Chaque service vérifie l'espace.
+1. **Rôles.** Lecteur, contributeur et administrateur dans un espace ; administrateur de la plateforme, sans accès implicite aux espaces. Chaque service vérifie l'espace.
 2. **RLS.** Toute table cloisonnée porte ses politiques. Une transaction d'utilisateur bascule sur le rôle `argos_app` et transmet son contexte.
 3. **Superutilisateur.** Il sert à l'initialisation, à la sauvegarde et à la restauration, depuis l'intérieur du conteneur.
 4. **Keycloak.** Son compte est propriétaire de la seule base `keycloak`.
