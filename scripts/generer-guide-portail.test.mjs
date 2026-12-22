@@ -31,3 +31,8 @@ test('la répartition précède la première page du menu « S’abonner »', ()
 test('le texte de l’IHM reste littéral en Markdown', () => {
   assert.equal(litteral('*gras* _x_ [lien] #1 `code`'), '\\*gras\\* \\_x\\_ \\[lien\\] \\#1 \\`code\\`');
 });
+
+test('un titre de rubrique reste littéral en Markdown', () => {
+  const [premiere] = RUBRIQUES_GUIDE;
+  assert.ok(guideEnMarkdown([{ ...premiere, menu: 'Veille *test*' }]).includes(String.raw`## Veille \*test\*`));
+});

@@ -32,7 +32,7 @@ function etapes(liste) {
 }
 
 function section(titre, paragraphes, suite = []) {
-  return [`## ${titre}`, ...paragraphes.map(litteral), ...suite].join('\n\n');
+  return [`## ${litteral(titre)}`, ...paragraphes.map(litteral), ...suite].join('\n\n');
 }
 
 function rubriqueEnMarkdown(rubrique) {
