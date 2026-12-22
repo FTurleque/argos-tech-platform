@@ -80,7 +80,8 @@ export function profilsProposes(
   return profilsOrdonnes([...new Set([...actifs, abonnement.profil])], catalogue)
 }
 
-/** Signalement d'un abonnement dont le profil est inactif : conservé, il n'apparaît plus jusqu'à sa réactivation. */
+/** Signalement d'un abonnement dont le profil est inactif : conservé, il n'apparaît plus et n'alerte plus (ALR-11)
+ * jusqu'à sa réactivation. */
 export function mentionProfilInactif(
   abonnement: Abonnement,
   actifs: readonly string[] | null,
@@ -88,8 +89,8 @@ export function mentionProfilInactif(
 ): string | null {
   if (actifs === null || !abonnement.profil || actifs.includes(abonnement.profil)) return null
   return (
-    `Masqué : le profil « ${libelleProfil(abonnement.profil, catalogue)} » n’est pas actif. L’abonnement est conservé ; ` +
-    'ses éléments reviennent dans « Ma veille » quand vous réactivez ce profil ou choisissez un profil actif.'
+    `Masqué : le profil « ${libelleProfil(abonnement.profil, catalogue)} » n’est pas actif. L’abonnement est conservé, ` +
+    'sans alerte ni résumé ; il reprend quand vous réactivez ce profil ou choisissez un profil actif.'
   )
 }
 

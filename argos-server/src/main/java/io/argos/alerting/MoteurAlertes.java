@@ -41,7 +41,6 @@ import io.argos.impact.ImpactQueries;
 import io.argos.execution.ExecuteurBorne;
 import io.argos.impact.ImpactsRecorded;
 import io.argos.impact.MatchRules;
-import io.argos.workspace.subscription.SubscriptionService;
 
 /**
  * Évaluation des règles d'alerte sur les impacts publiés par {@code impact-engine} (DC-1), en un nombre de requêtes
@@ -51,7 +50,8 @@ import io.argos.workspace.subscription.SubscriptionService;
  *       abonnements actifs et leurs alertes immédiates existantes sont lus en une transaction ; chaque destinataire ne
  *       voit que les impacts des espaces dont il est membre (lecture technique filtrée par appartenance, décision du
  *       porteur du projet du 2026-11-26, ACC-04), jamais un impact écarté ou résolu (ALR-07) ;</li>
- *   <li>ses abonnements actifs donnent ses règles (ABO-03, ABO-04) ;</li>
+ *   <li>ses abonnements actifs, hors abonnements personnels d'un profil inactif, donnent ses règles (ABO-03, ABO-04,
+ *       ALR-11) ;</li>
  *   <li>une règle immédiate dont la gravité minimale est atteinte et qui concerne au moins un impact
  *       exact ou probable produit une alerte sur son canal (ALR-01) ; un impact « à vérifier » n'en
  *       produit jamais (ALR-02) ;</li>
@@ -85,7 +85,7 @@ public class MoteurAlertes {
     ImpactQueries impacts;
 
     @Inject
-    SubscriptionService abonnements;
+    AbonnementsDesProfils abonnements;
 
     @Inject
     Instance<ResumeIa> resumeIa;
@@ -106,10 +106,11 @@ public class MoteurAlertes {
 
     /**
      * Données d'une évaluation, lues en une transaction : membres et leurs espaces, impacts actifs du signal dans les
-     * espaces touchés, abonnements actifs et canaux des alertes immédiates existantes de chaque membre.
+     * espaces touchés, abonnements actifs répartis selon leur profil et canaux des alertes immédiates existantes de chaque
+     * membre.
      */
     private record Lecture(List<Destinataires.Membre> membres, List<ImpactQueries.ImpactView> impacts,
-            Map<UUID, List<SubscriptionService.Subscription>> abonnements, Map<UUID, Set<String>> alertesExistantes) {
+            Map<UUID, AbonnementsDesProfils.Repartition> abonnements, Map<UUID, Set<String>> alertesExistantes) {
 
         static Lecture vide() {
             return new Lecture(List.of(), List.of(), Map.of(), Map.of());
@@ -160,12 +161,10 @@ public class MoteurAlertes {
     public Bilan evaluer(ImpactsRecorded evenement, Instant maintenant) {
         Set<UUID> espaces = evenement.impacts().stream().map(ImpactsRecorded.Item::espaceId)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-        Map<UUID, String> paquets = new LinkedHashMap<>();
-        evenement.impacts().forEach(impact -> paquets.put(impact.impactId(), impact.packageKey()));
         Lecture lecture = QuarkusTransaction.requiringNew().call(() -> lire(evenement.signalId(), espaces));
         List<Plan> plans = new ArrayList<>();
         for (Destinataires.Membre membre : lecture.membres()) {
-            plan(evenement, membre, lecture, paquets).ifPresent(plans::add);
+            plan(evenement, membre, lecture).ifPresent(plans::add);
         }
         ResumeObtenu resume = nouvelleAlerte(plans, lecture) ? resumeIa(evenement, espaces) : ResumeObtenu.sans("SANS_OBJET");
         List<AlerteAEcrire> alertes = new ArrayList<>();
@@ -193,7 +192,7 @@ public class MoteurAlertes {
         });
         // Tous les espaces des destinataires : une alerte cite chaque projet de leurs espaces touché par le signal.
         return new Lecture(membres, impacts.actifsDuSignal(signalId, espacesDesMembres),
-                abonnements.activesDesComptes(espacesParCompte), alertesExistantes(signalId, espacesParCompte.keySet()));
+                abonnements.repartir(espacesParCompte), alertesExistantes(signalId, espacesParCompte.keySet()));
     }
 
     /** Canaux des alertes immédiates (hors annulées) du signal pour chacun des comptes. */
@@ -237,19 +236,17 @@ public class MoteurAlertes {
         return plan.resumes().stream().map(cle -> new ElementAEcrire(compte, cle.frequence(), cle.canal())).toList();
     }
 
-    private Optional<Plan> plan(ImpactsRecorded evenement, Destinataires.Membre membre, Lecture lecture,
-            Map<UUID, String> paquets) {
+    private Optional<Plan> plan(ImpactsRecorded evenement, Destinataires.Membre membre, Lecture lecture) {
         List<ImpactQueries.ImpactView> visibles = lecture.impacts().stream()
                 .filter(impact -> membre.espaces().contains(impact.espaceId())).toList();
         if (visibles.isEmpty()) {
             return Optional.empty();
         }
         Destinataires.Destinataire destinataire = membre.destinataire();
-        List<RegleAlerte> regles = lecture.abonnements().getOrDefault(destinataire.compteId(), List.of()).stream()
-                .map(RegleAlerte::depuis).flatMap(Optional::stream).toList();
+        List<RegleAlerte> regles = RegleAlerte.toutes(lecture.abonnements().get(destinataire.compteId()).appliques());
         Plan plan = new Plan(destinataire, new LinkedHashMap<>(), new LinkedHashSet<>());
         for (RegleAlerte regle : regles) {
-            repartir(plan, regle, concernes(regle, visibles, evenement, paquets), evenement.signalSeverity());
+            repartir(plan, regle, concernes(regle, visibles, evenement), evenement.signalSeverity());
         }
         if (plan.immediates().isEmpty() && plan.resumes().isEmpty()) {
             return Optional.empty();
@@ -259,9 +256,9 @@ public class MoteurAlertes {
 
     /** Impacts visibles que la règle concerne. */
     private static List<ImpactQueries.ImpactView> concernes(RegleAlerte regle, List<ImpactQueries.ImpactView> visibles,
-            ImpactsRecorded evenement, Map<UUID, String> paquets) {
+            ImpactsRecorded evenement) {
         return visibles.stream()
-                .filter(impact -> regle.concerne(impact.projectId().toString(), cle(impact, paquets), evenement.signalSource()))
+                .filter(impact -> regle.concerne(impact, evenement.signalSource()))
                 .toList();
     }
 
@@ -283,16 +280,6 @@ public class MoteurAlertes {
     private static boolean declencheImmediate(RegleAlerte regle, List<ImpactQueries.ImpactView> concernes, String gravite) {
         return regle.immediate() && regle.seuilAtteint(gravite)
                 && concernes.stream().anyMatch(impact -> impact.level() != MatchRules.Level.A_VERIFIER);
-    }
-
-    /** Clé du paquet d'un impact : celle de l'événement, sinon dérivée du PURL du composant. */
-    private static String cle(ImpactQueries.ImpactView impact, Map<UUID, String> paquets) {
-        String cle = paquets.get(impact.id());
-        if (cle != null || impact.componentPurl() == null) {
-            return cle;
-        }
-        int arobase = impact.componentPurl().lastIndexOf('@');
-        return arobase > 4 ? impact.componentPurl().substring(0, arobase) : impact.componentPurl();
     }
 
     /** Signal cité par un élément d'alerte ou de résumé : identifiant, titre, gravité et source. */

@@ -18,7 +18,7 @@ import io.argos.workspace.preference.PreferencesService;
  * l'événement {@link CompteCree} émis par le module {@code workspace} et enregistre le profil dans
  * les préférences du compte, s'il est publié au catalogue et si le compte n'a encore aucun profil.
  *
- * <p>Cette activation vit dans {@code api} : seules {@code api} et {@code mcp} lisent les
+ * <p>Cette activation vit dans {@code api} : seuls {@code api}, {@code mcp} et {@code alerting} lisent les
  * préférences, qui ne participent à aucune décision d'autorisation (PreferencesIsolationTest).
  */
 @ApplicationScoped

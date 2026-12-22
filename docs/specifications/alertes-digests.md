@@ -5,12 +5,13 @@
 | Préfixe d'exigences | `ALR` |
 | Spec de référence | [`/openspec/specs/alertes-digests/spec.md`](/openspec/specs/alertes-digests/spec.md) |
 | Changements archivés | [`2026-11-16-diffuser-alertes-et-digests`](/openspec/changes/archive/2026-11-16-diffuser-alertes-et-digests/proposal.md) ; [`durcir-autorisations-et-debits`](/openspec/changes/archive/2026-11-25-durcir-autorisations-et-debits/proposal.md) (ALR-08) ; [`2026-11-26-alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/proposal.md) (ALR-09) ; [`2026-11-20-automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/specs/alertes-digests/spec.md) (ALR-07) ; [`2026-11-27-accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/proposal.md) (ALR-10) |
+| Changement actif | [`limiter-alertes-aux-profils-actifs`](/openspec/changes/limiter-alertes-aux-profils-actifs/proposal.md) (ALR-11, ALR-12) |
 | Statut de la capacité | livrée ; implémentation et tests dans `argos-server` |
 | Composants (arc42 §5) | `alerting`, `workspace`, `impact-engine` |
 
 ## Objectif
 
-[EXIGENCE — ALR-01 à ALR-10, `diffuser-alertes-et-digests` et changements suivants] Prévenir chaque utilisateur des éléments qui le concernent, immédiatement quand c'est grave et établi, sinon dans un résumé, sans bruit inutile.
+[EXIGENCE — ALR-01 à ALR-12, `diffuser-alertes-et-digests` et changements suivants] Prévenir chaque utilisateur des éléments qui le concernent, immédiatement quand c'est grave et établi, sinon dans un résumé, sans bruit inutile.
 
 ## Acteurs
 
@@ -56,7 +57,7 @@ Configuration par variables d'environnement (aucun secret versionné) :
 | Entrée / sortie | Contenu | Validation ou contrainte | Statut |
 |---|---|---|---|
 | Impact | signal (titre, gravité, source), projet, espace, niveau, paquet | niveau `EXACT`, `PROBABLE` ou `A_VERIFIER` | [EXISTANT] — `ImpactsRecorded` |
-| Règle | abonnement actif : canal, fréquence, critères `PROJECT`, `PACKAGE`, `SOURCE`, `TECHNOLOGY`, `SEVERITY` | canal `EMAIL` ou `DESKTOP` ; fréquence `IMMEDIATE`, `DAILY` ou `WEEKLY` ; gravité `LOW`, `MODERATE`, `MEDIUM`, `HIGH` ou `CRITICAL` | [EXISTANT] — `RegleAlerte` |
+| Règle | abonnement actif, hors abonnement `PERSONAL` d'un profil inactif (ALR-11) : canal, fréquence, critères `PROJECT`, `PACKAGE`, `SOURCE`, `TECHNOLOGY`, `SEVERITY` | canal `EMAIL` ou `DESKTOP` ; fréquence `IMMEDIATE`, `DAILY` ou `WEEKLY` ; gravité `LOW`, `MODERATE`, `MEDIUM`, `HIGH` ou `CRITICAL` | [EXISTANT] — `RegleAlerte` |
 | Alerte | titre, gravité, projets autorisés du destinataire, sources, lien vers l'élément, résumé IA éventuel et son état | données autorisées du destinataire seulement (ALR-06) | [EXISTANT] — table `alerte` (V8) |
 | Résumé | éléments non alertés de la période, avec projets, sources et liens | aucun résumé vide (ALR-04-S2) | [EXISTANT] — table `alerte`, éléments `resume_element` |
 | Contrat desktop | `GET /api/v1/alertes?canal=&etat=`, `GET /api/v1/alertes/{id}`, `POST /api/v1/alertes/{id}/remise` | alertes de l'appelant seulement | [EXISTANT] — `AlertesResource` |
@@ -74,7 +75,9 @@ Configuration par variables d'environnement (aucun secret versionné) :
 | Aucune alerte immédiate ni mention dans un résumé pour un impact `écarté` ou `résolu` ; un impact rouvert redevient éligible ; un abonnement suspendu ne produit aucune notification (ABO-07) | ALR-07 | décisions J5 et J7 du porteur du projet, 2026-11-19 | [EXIGENCE] — ALR-07 ; changement [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/specs/alertes-digests/spec.md) |
 | Chaque lien d'une alerte, d'un résumé ou d'un rappel est l'adresse publique de la plateforme suivie d'un gabarit de l'historique « hash » de l'IHM vers une vue existante : `/#/signaux/{id}` (signal), `/#/espaces/{id}/radar` (radar de l'espace), `/#/profils/artiste/opportunites/{id}` (opportunité), `/#/espaces/{id}?partie=reglementaire&fiche={fiche}` (fiche réglementaire, REG-14) ; aucun lien ne vise un chemin que l'IHM ne sert pas | ALR-09 | AUD-ARC-22 ; ALR-06 ; décision D5 de `alimenter-inventaire-et-completer-ihm` (gabarits `LiensIhm`, historique « hash » de `argos-ui/src/router.ts`) ; l'adresse publique est une donnée d'instance (SEC-0057, Accepté) | [EXIGENCE] — ALR-09 ; [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/proposal.md) ; vérifiée par `alerting/LiensIhmTest`, `alerting/AlertesTest`, `argos-ui/tests/liens-alertes.test.mjs` |
 | E-mail (alerte, résumé, rappel) seulement vers l'adresse que le fournisseur d'identité déclare vérifiée, enregistrée normalisée à la création du compte et tenue à jour à chaque connexion ; sans adresse vérifiée connue, aucun e-mail et l'élément reste visible dans Argos et sur le poste | ALR-08 | AUD-SEC-04 ; ALR-06 ; SEC-0057 (Accepté) ; décision du porteur, 2026-11-24 (comptes existants) | [EXIGENCE] — `durcir-autorisations-et-debits` (archivé) ; `alerting/AdresseVerifieeTest` |
-| L'évaluation des règles d'un signal lit en une transaction les membres des espaces touchés et leurs espaces, les impacts actifs du signal, leurs abonnements actifs et leurs alertes immédiates existantes (lecture technique filtrée par appartenance : chaque destinataire ne voit que les impacts de ses espaces), puis écrit alertes et éléments de résumé par lot : un nombre de requêtes indépendant du nombre de membres et de canaux ; les alertes créées restent en attente et la tâche planifiée d'envoi les diffuse | ALR-10 | AUD-PER-04 ; décision du porteur du projet, 2026-11-26 | [EXIGENCE] — ALR-10 ; `2026-11-27-accelerer-requetes-chaudes` |
+| L'évaluation des règles d'un signal lit en une transaction les membres des espaces touchés et leurs espaces, les impacts actifs du signal, leurs abonnements actifs, leurs profils actifs et leurs alertes immédiates existantes (lecture technique filtrée par appartenance : chaque destinataire ne voit que les impacts de ses espaces), puis écrit alertes et éléments de résumé par lot : un nombre de requêtes indépendant du nombre de membres et de canaux ; les alertes créées restent en attente et la tâche planifiée d'envoi les diffuse | ALR-10 | AUD-PER-04 ; décision du porteur du projet, 2026-11-26 | [EXIGENCE] — ALR-10 ; `2026-11-27-accelerer-requetes-chaudes` |
+| Aucune alerte immédiate ni élément de résumé au titre d'un abonnement `PERSONAL` dont le profil est inactif ; réactiver le profil les rétablit, sans rejouer la période ; un abonnement `TEAM` s'applique quel que soit le profil. Les profils sont ceux que l'API applique : enregistrés et publiés, sinon ceux par défaut | ALR-11 | ARCH-0060 (Accepté) ; ABO-14, ABO-15 ; [DÉCISION] du porteur, 2026-12-22 | [PROPOSITION — `limiter-alertes-aux-profils-actifs`] ; implémentée (`AbonnementsDesProfils`) |
+| À la composition d'un résumé, un élément en attente que seuls retiennent des abonnements d'un profil inactif est retiré | ALR-12 | ARCH-0060 (Accepté) ; ALR-04 ; [DÉCISION] du porteur, 2026-12-22 | [PROPOSITION — `limiter-alertes-aux-profils-actifs`] ; implémentée (`ResumesPeriodiques`) |
 | Conservation (`argos.conservation.alertes`, 180 jours) : les résumés envoyés ou annulés sont supprimés avec leurs éléments, qui ne sont pas renvoyés, et les alertes immédiates annulées ; les alertes immédiates envoyées, les rappels et les annonces restent ; un avis cité dans un résumé supprimé peut reparaître dans un résumé après un nouvel événement | EXP-26, ALR-03 | AUD-PER-35 ; décisions du porteur du projet, 2026-11-29 | [EXIGENCE] — EXP-26 de la capacité `exploitation-plateforme` ; [`completer-conservation-donnees`](/openspec/changes/archive/2026-12-02-completer-conservation-donnees/proposal.md), `alerting/ConservationAlertesTest` ; les résumés annulés, les rappels et les annonces : [EXISTANT] — `ConservationAlertes` |
 
 ## Droits d'accès et restrictions
@@ -98,11 +101,11 @@ Une alerte ne cite que les projets que le destinataire est autorisé à voir (AC
 - **Question** : un élément part-il en alerte immédiate ou dans le résumé ?
 - **Type** : organigramme
 - **Portée** : comportement implémenté
-- **Exigences** : ALR-01, ALR-02, ALR-03, ALR-04
+- **Exigences** : ALR-01, ALR-02, ALR-03, ALR-04, ALR-11
 
 ```mermaid
 flowchart TD
-    A["Nouvel impact visible<br/>par l'utilisateur"] --> R{"Une de ses règles<br/>concerne l'impact ?"}
+    A["Nouvel impact visible<br/>par l'utilisateur"] --> R{"Une de ses règles, hors<br/>profil inactif, concerne<br/>l'impact ?"}
     R -- "non" --> Z["Rien"]
     R -- "oui" --> B{"Règle immédiate, gravité<br/>minimale atteinte et impact<br/>exact ou probable ?"}
     B -- "non" --> F["Fil de veille<br/>et prochain résumé"]
@@ -115,7 +118,7 @@ Seuls les impacts établis qui satisfont une règle immédiate déclenchent une 
 
 ## Critères d'acceptation
 
-Scénarios ALR-01-S1 à ALR-06-S2 du changement ; QS-10 (résilience sans IA) ; ALR-09-S1 à ALR-09-S3 du changement [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/specs/alertes-digests/spec.md) [EXIGENCE].
+Scénarios ALR-01-S1 à ALR-06-S2 du changement ; QS-10 (résilience sans IA) ; ALR-09-S1 à ALR-09-S3 du changement [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/specs/alertes-digests/spec.md) [EXIGENCE] ; ALR-11-S1 à ALR-12-S2 du changement [`limiter-alertes-aux-profils-actifs`](/openspec/changes/limiter-alertes-aux-profils-actifs/specs/alertes-digests/spec.md) [PROPOSITION].
 
 ## Interprétations introduites par un changement
 
@@ -168,5 +171,7 @@ Interprétations du changement `diffuser-alertes-et-digests` : la spec de réfé
 | ALR-08 | ALR-08-S1 à ALR-08-S4 | `durcir-autorisations-et-debits` D2 | 2.1, 2.2 | `alerting/AdresseVerifieeTest` (adresse non vérifiée, vérifiée, modifiée, migration puis reconnexion) ; le nom de la méthode d'ALR-08-S4, `alr08S4CompteExistantAvantLaMigration`, diffère de l'intitulé du scénario et n'est pas renommé [DÉCISION — porteur du projet, 2026-12-08] |
 | ALR-09 | ALR-09-S1 à ALR-09-S3 | `alimenter-inventaire-et-completer-ihm` D5 | 4.1 à 4.3 | `alerting/LiensIhmTest` (`alr09S1LienDUnSignal`, `alr09S2LiensDuRadarEtDesOpportunites`), `alerting/AlertesTest`, `argos-ui/tests/liens-alertes.test.mjs` (ALR-09-S3), `argos-ui/tests/vues/signal.spec.ts` |
 | ALR-10 | ALR-10-S1 à ALR-10-S3 | `2026-11-27-accelerer-requetes-chaudes` D4, D5, DC-2 | 3.1 | `chain/RequetesConstantesTest#alr09S1EvaluationEnNombreFixeDeRequetes` (S1 ; le nom de la méthode porte le préfixe `alr09`, sa Javadoc cite ALR-10-S1 : écart de nommage consigné) ; S2 : passage de `envoi.traiterEnAttente` dans l'outil `publier` d'`alerting/AlertesTest` et d'`alerting/AlertesImpactsTraitesTest` (aucune méthode ne porte S2 dans son nom) ; S3 : `alerting/AlertesTest#cloisonnementLesProjetsCitesSontCeuxDesEspacesDuDestinataire` |
+| ALR-11 | ALR-11-S1 à ALR-11-S5 | `limiter-alertes-aux-profils-actifs` D1, D2 ; DF-ALR-1 | 1.1, 1.2 | `alerting/AlertesProfilsActifsTest` (méthodes `alr11S1…` à `alr11S5…`) |
+| ALR-12 | ALR-12-S1, ALR-12-S2 | `limiter-alertes-aux-profils-actifs` D3 | 1.1, 1.2 | `alerting/AlertesProfilsActifsTest` (méthodes `alr12S1…`, `alr12S2…`) |
 
 Tests : `argos-server/src/test/java/io/argos/alerting/`. Matrice détaillée : [`tasks.md`](/openspec/changes/archive/2026-11-16-diffuser-alertes-et-digests/tasks.md#matrice-de-traçabilité).

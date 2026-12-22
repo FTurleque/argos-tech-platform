@@ -223,6 +223,7 @@ describe('AbonnementsView : profil inactif ou inconnu (ABO-14)', () => {
     const lignes = wrapper.findAll('.abonnement')
 
     expect(lignes[0].get('[data-profil-inactif]').text()).toContain('Masqué : le profil « EMPLOI » n’est pas actif.')
+    expect(lignes[0].get('[data-profil-inactif]').text()).toContain('sans alerte ni résumé')
     expect(lignes[0].findAll('option').map((option) => option.text())).toEqual(['CULTURE', 'EMPLOI'])
     expect(lignes[1].find('[data-profil-inactif]').exists()).toBe(false)
   })

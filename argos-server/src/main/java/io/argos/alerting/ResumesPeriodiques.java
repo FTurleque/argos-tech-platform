@@ -29,6 +29,7 @@ import io.argos.impact.ImpactQueries;
 import io.argos.observabilite.BilanPassage;
 import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
+import io.argos.workspace.subscription.SubscriptionService;
 
 /**
  * Résumés quotidiens et hebdomadaires (ALR-04) : quotidien à 08:00, hebdomadaire le lundi à 08:00,
@@ -37,7 +38,8 @@ import io.argos.observabilite.TacheObservee;
  * <p>Un résumé reprend, pour un destinataire et un canal, les éléments en attente de cette fréquence,
  * hors ceux qui lui ont été alertés immédiatement. Les projets cités sont relus sous le contexte du
  * destinataire au moment de la composition : un élément qu'il ne peut plus voir, ou dont tous les
- * impacts ont été écartés ou résolus depuis (ALR-07-S2), est retiré. Sans
+ * impacts ont été écartés ou résolus depuis (ALR-07-S2), est retiré, de même qu'un élément que seuls retiennent des
+ * abonnements dont le profil est devenu inactif (ALR-12). Sans
  * élément restant, aucun résumé n'est envoyé (ALR-04-S2). Un élément entre une seule fois dans un
  * résumé d'une fréquence et d'un canal donnés.
  */
@@ -60,6 +62,9 @@ public class ResumesPeriodiques {
 
     @Inject
     ImpactQueries impacts;
+
+    @Inject
+    AbonnementsDesProfils abonnements;
 
     @Inject
     EnvoiAlertes envoi;
@@ -118,7 +123,7 @@ public class ResumesPeriodiques {
         if (elements.isEmpty()) {
             return Optional.empty();
         }
-        TriElements tri = trierSelonVisibilite(compte, elements);
+        TriElements tri = trier(boite, frequence, elements);
         return QuarkusTransaction.requiringNew().call(() -> enregistrerResume(boite, frequence, echeance, tri));
     }
 
@@ -150,22 +155,54 @@ public class ResumesPeriodiques {
     }
 
     /**
-     * Éléments répartis selon ce que le destinataire voit au moment de la composition : contenus des éléments
-     * retenus, signaux retenus et signaux retirés (plus aucun impact visible ouvert ou confirmé, ALR-07-S2).
+     * Éléments répartis selon ce que le destinataire voit et suit au moment de la composition : contenus des éléments
+     * retenus, signaux retenus et signaux retirés (plus aucun impact visible ouvert ou confirmé, ALR-07-S2, ou profil
+     * devenu inactif, ALR-12).
      */
     private record TriElements(List<ContenuAlerte.Element> contenus, List<UUID> retenus, List<UUID> retires) {
     }
 
-    private TriElements trierSelonVisibilite(UUID compte, List<Element> elements) {
+    /**
+     * Règles d'un destinataire pour un résumé (canal et fréquence) : celles qui s'appliquent et celles que l'inactivité de
+     * leur profil masque.
+     */
+    private record ReglesDuResume(List<RegleAlerte> appliquees, List<RegleAlerte> masquees) {
+
+        static ReglesDuResume depuis(AbonnementsDesProfils.Repartition repartition, String canal, String frequence) {
+            return new ReglesDuResume(duResume(repartition.appliques(), canal, frequence),
+                    duResume(repartition.masques(), canal, frequence));
+        }
+
+        private static List<RegleAlerte> duResume(List<SubscriptionService.Subscription> abonnements, String canal,
+                String frequence) {
+            return RegleAlerte.toutes(abonnements).stream()
+                    .filter(regle -> regle.canal().equals(canal) && regle.frequenceResume().equals(frequence)).toList();
+        }
+
+        /** Vrai si l'élément est retenu par une règle masquée et par aucune règle appliquée (ALR-12). */
+        boolean masquent(Element element, List<ImpactQueries.ImpactView> vues) {
+            return concernent(masquees, element, vues) && !concernent(appliquees, element, vues);
+        }
+
+        private static boolean concernent(List<RegleAlerte> regles, Element element, List<ImpactQueries.ImpactView> vues) {
+            return regles.stream().anyMatch(regle -> vues.stream()
+                    .anyMatch(vue -> regle.concerne(vue, element.source())));
+        }
+    }
+
+    private TriElements trier(Boite boite, String frequence, List<Element> elements) {
+        UUID compte = boite.compte();
         Set<UUID> espaces = QuarkusTransaction.requiringNew().call(() -> destinataires.espacesDe(compte));
         Map<UUID, List<ImpactQueries.ImpactView>> visibles = QuarkusTransaction.requiringNew()
                 .call(() -> impacts.forSignals(elements.stream().map(Element::signalId).toList(), compte, espaces))
                 .stream().collect(Collectors.groupingBy(ImpactQueries.ImpactView::signalId, LinkedHashMap::new,
                         Collectors.toList()));
+        ReglesDuResume regles = ReglesDuResume.depuis(QuarkusTransaction.requiringNew()
+                .call(() -> abonnements.repartir(Map.of(compte, espaces)).get(compte)), boite.canal(), frequence);
         TriElements tri = new TriElements(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
         for (Element element : elements) {
             List<ImpactQueries.ImpactView> vues = visibles.get(element.signalId());
-            if (vues == null) {
+            if (vues == null || regles.masquent(element, vues)) {
                 tri.retires().add(element.signalId());
                 continue;
             }
