@@ -19,6 +19,7 @@ Cherchez le message ou le symptôme, puis suivez la colonne de droite.
 | un abonnement ne donne rien | il est suspendu, ou « Masqué » parce que son profil n'est plus actif : voyez « Mes abonnements » |
 | un élément attendu manque dans « Ma veille » | il peut être dans « Actualités », ou relever d'un autre profil que celui affiché |
 | « Résumé non disponible pour le moment » | l'IA est désactivée, occupée ou a atteint son plafond du jour. Les faits restent complets |
+| plus d'alerte ni de résumé pour un abonnement | son profil est désactivé : réactivez-le dans « Profils ». Les abonnements sont conservés, mais un élément déjà retiré d'un résumé ne revient pas |
 | une source est « en erreur » | la page « Sources » donne son état. ARGOS réessaie seul |
 | un projet n'a aucun impact | contrôlez dans « Inventaire » que le dernier import a réussi et que ses composants ne sont pas tous écartés |
 | aucun e-mail | votre adresse doit être vérifiée par le fournisseur d'identité, et l'exploitant doit avoir réglé le relais ([E-mails et forges](deploiement/synology-et-pc.md#e-mails-et-forges)). Un résumé sans nouveauté n'est pas envoyé |

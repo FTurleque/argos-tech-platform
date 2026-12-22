@@ -119,7 +119,7 @@ Le catalogue des sujets, en vignettes, trois par ligne au plus, avec un onglet p
 
 *Menu « S’abonner »*
 
-La liste de vos abonnements, avec leurs critères et leur état : actif ou suspendu. Un abonnement à un sujet que le catalogue ne contient plus est signalé : il est conservé, mais ne retient plus aucun élément. Un abonnement personnel est rattaché à un profil et paraît avec lui ; si ce profil n’est plus actif, l’abonnement est conservé et signalé « Masqué » jusqu’à sa réactivation. Un abonnement d’équipe s’affiche sans action.
+La liste de vos abonnements, avec leurs critères et leur état : actif ou suspendu. Un abonnement à un sujet que le catalogue ne contient plus est signalé : il est conservé, mais ne retient plus aucun élément. Un abonnement personnel est rattaché à un profil et paraît avec lui ; si ce profil n’est plus actif, l’abonnement est conservé et signalé « Masqué », sans alerte ni résumé, jusqu’à sa réactivation. Un abonnement d’équipe s’affiche sans action.
 
 **Pas à pas**
 
@@ -224,7 +224,7 @@ Vos profils de veille : ils décident de ce qu’ARGOS surveille pour vous, sans
 **Pas à pas**
 
 1. Ouvrez l’icône de paramétrage, à droite de la barre, puis « Profils ».
-2. Choisissez un profil pour l’activer ou le désactiver : chaque choix est enregistré aussitôt ; un profil au moins reste actif. Avec plusieurs profils actifs, la liste des profils de la barre choisit celui qui s’affiche.
+2. Choisissez un profil pour l’activer ou le désactiver : chaque choix est enregistré aussitôt ; un profil au moins reste actif. Désactiver un profil arrête aussi les alertes et les résumés de ses abonnements personnels, conservés jusqu’à sa réactivation. Avec plusieurs profils actifs, la liste des profils de la barre choisit celui qui s’affiche.
 
 ![Page « Profils » : choix des profils de veille.](../../argos-ui/src/assets/guide/profils.webp)
 
