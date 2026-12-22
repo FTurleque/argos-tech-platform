@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import io.argos.impact.ImpactQueries;
 import io.argos.workspace.subscription.SubscriptionRequest;
 import io.argos.workspace.subscription.SubscriptionService;
 
@@ -87,6 +88,11 @@ public final class RegleAlerte {
         return depuis(abonnement.channel(), abonnement.frequency(), abonnement.filters());
     }
 
+    /** Règles des abonnements dont le canal et la fréquence sont diffusés. */
+    static List<RegleAlerte> toutes(List<SubscriptionService.Subscription> abonnements) {
+        return abonnements.stream().map(RegleAlerte::depuis).flatMap(Optional::stream).toList();
+    }
+
     static Optional<RegleAlerte> depuis(String canal, String frequence, List<SubscriptionRequest.Filter> filtres) {
         String canalNormalise = canal == null ? "" : canal.strip().toUpperCase(Locale.ROOT);
         String frequenceNormalisee = frequence == null ? "" : frequence.strip().toUpperCase(Locale.ROOT);
@@ -107,6 +113,11 @@ public final class RegleAlerte {
     /** Fréquence du résumé qui reçoit les éléments non alertés : quotidien pour une règle immédiate. */
     public String frequenceResume() {
         return immediate() ? DAILY : frequence;
+    }
+
+    /** Vrai si l'impact, porté par un signal de la source donnée, satisfait les critères de la règle. */
+    boolean concerne(ImpactQueries.ImpactView impact, String sourceSignal) {
+        return concerne(impact.projectId().toString(), impact.packageKey(), sourceSignal);
     }
 
     /** Vrai si l'impact (projet, paquet, source du signal) satisfait les critères de la règle. */

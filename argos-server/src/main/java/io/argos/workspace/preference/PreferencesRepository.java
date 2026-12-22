@@ -6,8 +6,10 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -37,6 +39,11 @@ public class PreferencesRepository {
     private static final String LIRE =
             "SELECT mise_en_page, profils_actifs, presentation_veille, contenu_veille, theme, profil_affiche"
                     + " FROM workspace_preference_utilisateur WHERE compte_id = ?";
+
+    private static final String LIRE_TOUS = """
+            SELECT compte_id, mise_en_page, profils_actifs, presentation_veille, contenu_veille, theme, profil_affiche
+            FROM workspace_preference_utilisateur WHERE compte_id = ANY (?)
+            """;
 
     /** Choix enregistré dans une colonne de la ligne du compte, et intitulé de l'erreur si la connexion échoue. */
     private enum Choix {
@@ -179,6 +186,22 @@ public class PreferencesRepository {
             ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(compte));
             return Jdbc.modifier(connexion, choix.sql + condition, Jdbc.parametres(compte, valeur));
         });
+    }
+
+    /**
+     * Préférences enregistrées de chacun des comptes, {@link PreferencesUtilisateur#aucune} pour un compte sans ligne.
+     * Lecture technique, hors rôle applicatif ; elle n'accorde aucun droit (PRF-05).
+     */
+    public Map<UUID, PreferencesUtilisateur> lireTous(Collection<UUID> comptes) {
+        Map<UUID, PreferencesUtilisateur> parCompte = new HashMap<>();
+        if (comptes.isEmpty()) {
+            return parCompte;
+        }
+        comptes.forEach(compte -> parCompte.put(compte, PreferencesUtilisateur.aucune(compte)));
+        jdbc.lister(LIRE_TOUS, Jdbc.parametres(new Jdbc.Tableau("uuid", comptes)),
+                resultat -> preferences(resultat.getObject("compte_id", UUID.class), resultat))
+                .forEach(enregistrees -> parCompte.put(enregistrees.compte(), enregistrees));
+        return parCompte;
     }
 
     /**

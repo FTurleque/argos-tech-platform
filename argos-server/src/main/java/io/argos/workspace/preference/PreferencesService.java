@@ -2,6 +2,7 @@ package io.argos.workspace.preference;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -98,6 +99,14 @@ public class PreferencesService {
             throw new AucunProfilActifException();
         }
         repository.enregistrerProfilsSiAucun(compte, profilsActifs);
+    }
+
+    /**
+     * Préférences enregistrées de plusieurs comptes en une requête (lecture technique pour les alertes, ALR-10) ; un compte
+     * qui n'a rien enregistré a {@link PreferencesUtilisateur#aucune}.
+     */
+    public Map<UUID, PreferencesUtilisateur> lireTous(Collection<UUID> comptes) {
+        return repository.lireTous(Objects.requireNonNull(comptes));
     }
 
     /** Parmi les comptes donnés, ceux qui ont activé le profil (lecture technique pour les alertes). */

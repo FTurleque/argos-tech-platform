@@ -19,6 +19,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 import io.argos.commun.ContexteBase;
@@ -45,6 +46,8 @@ public class ImpactQueries {
      * Impact et sa provenance (COR-03-S1), son état de traitement (COR-09) et, à la consultation d'un impact, son
      * historique (COR-12-S1) et les transitions que l'appelant peut demander (COR-10) ; ces deux derniers champs sont
      * absents des listes. {@code componentId} est nul si le composant a quitté l'inventaire.
+     * {@code packageKey} est la clé normalisée du paquet, celle que publie {@link ImpactsRecorded} ; elle sert aux règles
+     * d'alerte et n'est pas restituée.
      */
     public record ImpactView(UUID id, UUID signalId, String signalSource, String signalExternalId, String signalTitle,
             UUID signalVersionId, UUID projectId, String projectName, @JsonProperty("workspaceId") UUID espaceId,
@@ -52,14 +55,15 @@ public class ImpactQueries {
             String componentPurl, String componentVersion, Boolean transitive, MatchRules.Level level, String method,
             String inventoryOrigin, Instant inventoryDate, String provenance, Instant createdAt, Instant updatedAt,
             String etat, @JsonInclude(JsonInclude.Include.NON_NULL) List<TransitionView> historique,
-            @JsonInclude(JsonInclude.Include.NON_NULL) List<String> transitionsPossibles) {
+            @JsonInclude(JsonInclude.Include.NON_NULL) List<String> transitionsPossibles,
+            @JsonIgnore String packageKey) {
 
         /** Même impact, avec son historique. */
         public ImpactView avecHistorique(List<TransitionView> transitions) {
             return new ImpactView(id, signalId, signalSource, signalExternalId, signalTitle, signalVersionId, projectId,
                     projectName, espaceId, componentId, componentPurl, componentVersion, transitive, level, method,
                     inventoryOrigin, inventoryDate, provenance, createdAt, updatedAt, etat, List.copyOf(transitions),
-                    transitionsPossibles);
+                    transitionsPossibles, packageKey);
         }
 
         /** Même impact, avec les transitions que l'appelant peut demander (vide pour un lecteur). */
@@ -67,7 +71,7 @@ public class ImpactQueries {
             return new ImpactView(id, signalId, signalSource, signalExternalId, signalTitle, signalVersionId, projectId,
                     projectName, espaceId, componentId, componentPurl, componentVersion, transitive, level, method,
                     inventoryOrigin, inventoryDate, provenance, createdAt, updatedAt, etat, historique,
-                    List.copyOf(possibles));
+                    List.copyOf(possibles), packageKey);
         }
     }
 
@@ -102,7 +106,8 @@ public class ImpactQueries {
             SELECT i.id, i.signal_id, s.source, s.external_id, s.title, i.signal_version_id, i.project_id, p.name,
                    i.workspace_id, i.component_id, coalesce(c.purl, i.component_purl),
                    CASE WHEN c.id IS NULL THEN i.component_version ELSE c.version END, i.transitive, i.level, i.method,
-                   i.inventory_origin, i.inventory_date, i.provenance::text, i.created_at, i.updated_at, i.state
+                   i.inventory_origin, i.inventory_date, i.provenance::text, i.created_at, i.updated_at, i.state,
+                   i.package_key
             """;
 
     private static final String JOINTURES = """
@@ -316,6 +321,7 @@ public class ImpactQueries {
                 resultat.getString(8), resultat.getObject(9, UUID.class), resultat.getObject(10, UUID.class), resultat.getString(11),
                 resultat.getString(12), (Boolean) resultat.getObject(13), niveau(resultat.getString(14)), resultat.getString(15),
                 resultat.getString(16), Conversions.instant(resultat, 17), resultat.getString(18),
-                Conversions.instant(resultat, 19), Conversions.instant(resultat, 20), resultat.getString(21), null, null);
+                Conversions.instant(resultat, 19), Conversions.instant(resultat, 20), resultat.getString(21), null, null,
+                resultat.getString(22));
     }
 }

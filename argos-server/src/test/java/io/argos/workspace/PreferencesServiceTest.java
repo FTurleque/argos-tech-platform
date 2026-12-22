@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -95,5 +96,15 @@ class PreferencesServiceTest {
         assertEquals(Set.of(compte), preferences.comptesAvecProfil(List.of(compte, UUID.randomUUID()), "artiste"));
         assertEquals(Set.of(), preferences.comptesAvecProfil(List.of(compte), "reglementaire"));
         assertEquals(Set.of(), preferences.comptesAvecProfil(List.of(), "artiste"));
+    }
+
+    @Test
+    void preferencesDePlusieursComptesEnUneLecture() {
+        UUID sansChoix = UUID.randomUUID();
+        preferences.remplacerProfils(compte, Set.of("artiste"));
+
+        assertEquals(Map.of(compte, preferences.lire(compte), sansChoix, PreferencesUtilisateur.aucune(sansChoix)),
+                preferences.lireTous(List.of(compte, sansChoix)));
+        assertEquals(Map.of(), preferences.lireTous(List.of()));
     }
 }

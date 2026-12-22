@@ -118,7 +118,8 @@ public class SubscriptionResource {
     @Path("/{id}")
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Rattache un abonnement PERSONAL à un autre profil du catalogue (idempotent)")
-    @APIResponse(responseCode = "200", description = "Abonnement rattaché au profil ; il est masqué tant que ce profil est inactif")
+    @APIResponse(responseCode = "200", description = "Abonnement rattaché au profil ; il est masqué, sans alerte ni résumé,"
+            + " tant que ce profil est inactif")
     @APIResponse(responseCode = "400", description = "Profil absent du catalogue, ou abonnement TEAM, commun à tous les profils"
             + " (DONNEE_INVALIDE)", content = @Content(schema = @Schema(implementation = Erreur.class)))
     @APIResponse(responseCode = "401", description = "Non authentifié")

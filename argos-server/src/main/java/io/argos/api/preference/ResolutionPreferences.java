@@ -13,6 +13,7 @@ import io.argos.catalog.profil.ManifesteProfil;
 import io.argos.workspace.preference.ContenuVeille;
 import io.argos.workspace.preference.PreferencesUtilisateur;
 import io.argos.workspace.preference.PresentationVeille;
+import io.argos.workspace.preference.ProfilsApplicables;
 import io.argos.workspace.preference.ThemeAffichage;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
@@ -26,7 +27,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
  * profil actif du catalogue (PRF-22-S3).
  */
 @ApplicationScoped
-public class ResolutionPreferences {
+public class ResolutionPreferences implements ProfilsApplicables {
 
     static final String MESSAGE_MISE_EN_PAGE_RETIREE =
             "Votre mise en page « %s » n'est plus disponible : la mise en page « %s » s'applique.";
@@ -45,6 +46,11 @@ public class ResolutionPreferences {
             throw new IllegalStateException(
                     "argos.preferences.profils-par-defaut doit désigner au moins un profil publié : " + profilsParDefaut);
         }
+    }
+
+    @Override
+    public List<String> profilsApplicables(PreferencesUtilisateur enregistrees) {
+        return resoudre(enregistrees).profilsActifs();
     }
 
     public PreferencesEffectives resoudre(PreferencesUtilisateur enregistrees) {
