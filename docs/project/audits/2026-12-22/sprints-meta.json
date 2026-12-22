@@ -1,0 +1,41 @@
+[
+ {
+  "numero": 1,
+  "titre": "Échéance de lecture, poste desktop et recettes",
+  "constats": [
+   "AUD-PER-47",
+   "AUD-DEP-40",
+   "AUD-TST-41",
+   "AUD-DEP-38"
+  ],
+  "pourquoi": "Un serveur externe qui s'arrête après les en-têtes bloque une tâche planifiée sans alerte, et le client desktop garde une dépendance transitive vulnérable (electron-updater, semver) que la CI laisse passer. La recette du poste ne vaut que sur la version finale du client : elle passe donc après la mise à jour de cette dépendance. Les suites OpenSpec non cochées (campagne e2e, maquettes) se soldent dans le même sprint.",
+  "sortie": "Toute lecture du corps d'une réponse externe est bornée dans le temps et testée ; npm audit des dépendances de production du desktop ne signale rien de modéré ou plus ; les recettes R-7 (second poste), R-6 et R-6b (NAS) sont jouées et consignées ; les tâches ouvertes des changements decouper-fichiers-et-attente-e2e et charger-vues-ihm-a-la-demande sont cochées ou retirées.",
+  "charge": [
+   1.75,
+   6
+  ],
+  "partiels": []
+ },
+ {
+  "numero": 2,
+  "titre": "Documentation alignée sur le code au HEAD",
+  "constats": [
+   "AUD-DOC-54",
+   "AUD-DOC-56",
+   "AUD-DOC-57",
+   "AUD-DOC-58",
+   "AUD-DOC-60",
+   "AUD-DOC-61",
+   "AUD-DOC-62",
+   "AUD-DOC-63",
+   "AUD-DOC-67"
+  ],
+  "pourquoi": "La documentation se corrige en dernier : elle décrit le code tel qu'il est à la fin du sprint 1. Les constats se corrigent par lots de fichiers (arc42, guide de déploiement, README, .env.example, skills) et le changement aligner-documentation-audit-2026-12-14 en porte déjà une partie, sans tâche cochée. La documentation a été réorganisée par lecteur le 22/12 : les corrections se font sur les nouveaux chemins.",
+  "sortie": "La documentation utilisateur, développeur, projet et architecture décrit le code au HEAD de fin de sprint et ne se contredit pas : les inventaires d'interfaces sortantes citent France Travail, MusicBrainz, TMDB et HEIMDALL ; l'ADR-0007 a le même statut partout ; les chiffres de synthèse (migrations, spécifications) sont ceux du dépôt ; .env.example n'a aucun doublon ; les skills cités existent ou ne sont plus cités.",
+  "charge": [
+   2.25,
+   9
+  ],
+  "partiels": []
+ }
+]
