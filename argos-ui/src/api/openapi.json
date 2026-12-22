@@ -9163,7 +9163,7 @@
                 }
               }
             },
-            "description" : "Abonnement rattaché au profil ; il est masqué tant que ce profil est inactif"
+            "description" : "Abonnement rattaché au profil ; il est masqué, sans alerte ni résumé, tant que ce profil est inactif"
           },
           "400" : {
             "content" : {

@@ -8,10 +8,12 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import jakarta.inject.Inject;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -80,6 +82,18 @@ class BarometresHorsDigestsTest {
     void preparer() {
         baseDeTest.reset();
         espace = Api.nouvelEspace("alice", "Espace A");
+        // Profil emploi actif : seul le critère BAROMETRE, et non l'inactivité du profil (ALR-11), écarte le baromètre.
+        activer("developpeur", "emploi");
+    }
+
+    @AfterEach
+    void retablirLeProfilParDefaut() {
+        activer("developpeur");
+    }
+
+    private static void activer(String... profils) {
+        Api.enTantQue("alice").contentType(ContentType.JSON).body(Map.of("profilsActifs", List.of(profils)))
+                .when().put("/api/v1/preferences/profils").then().statusCode(200);
     }
 
     private void suivreUnProjetParCourrielHebdomadaire() {
