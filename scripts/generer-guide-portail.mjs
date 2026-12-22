@@ -24,7 +24,7 @@ const MENU_ABONNER = 'S’abonner';
 
 /** Texte seul de l'IHM rendu littéral en Markdown. */
 export function litteral(texte) {
-  return texte.replace(/[\\`*_[\]#]/g, '\\$&');
+  return texte.replace(/[\\`*_[\]#]/g, String.raw`\$&`);
 }
 
 function etapes(liste) {
