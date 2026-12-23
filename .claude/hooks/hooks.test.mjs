@@ -242,6 +242,12 @@ test('contrôles retenus selon les fichiers modifiés', () => {
   assert.deepEqual(noms([]), []);
   const rapide = controlesPour(['argos-server/src/main/java/A.java'], { rapide: true }).find((controle) => controle.nom === 'serveur');
   assert.match(rapide.commandes[0], /sans-docker clean test/);
+  // Dépendances livrées de l'IHM et du desktop : seuil plus strict que celui de l'arbre complet (arc42 §8.11).
+  const licencesNpm = controlesPour(['argos-desktop/package-lock.json']).find((controle) => controle.nom === 'licences-npm');
+  for (const paquet of ['argos-ui', 'argos-desktop']) {
+    assert.ok(licencesNpm.commandes.includes(`npm --prefix ${paquet} audit --omit=dev --audit-level=moderate`));
+    assert.ok(licencesNpm.commandes.includes(`npm --prefix ${paquet} audit --audit-level=high`));
+  }
   // Le hook d'après écriture importe le contrôle de nommage.
   assert.ok(noms(['scripts/nommage/outils.mjs']).includes('outils-claude'));
   assert.ok(noms(['scripts/verifier-nommage.mjs']).includes('outils-claude'));

@@ -4,35 +4,45 @@
 
 ## 1. Dépendance
 
-- [ ] 1.1 Relever l'échec avant correction : `npm audit --omit=dev --audit-level=moderate` dans `argos-desktop` — vérification : code non nul et avis GHSA-rfgr-cjwv-66j6 sous « Preuves »
-- [ ] 1.2 Ajouter la surcharge de design.md D1 et régénérer le verrou sans autre montée de version — vérification : `git diff argos-desktop/package-lock.json` limité à `semver` ; `npm ls semver` : 7.8.6 ou plus sous `electron-updater` ; la commande de 1.1 réussit
-- [ ] 1.3 Rejouer les tests et essayer la recherche de version dans une application emballée — couvre NOT-08 (inchangée) — vérification : `npm --prefix argos-desktop run check` et `node scripts/verifier-licences-npm.mjs --paquet argos-desktop` verts ; recherche de version aboutie sans erreur dans l'application emballée, constat daté sous « Preuves »
+- [x] 1.1 Relever l'échec avant correction : `npm audit --omit=dev --audit-level=moderate` dans `argos-desktop` — vérification : code non nul et avis GHSA-rfgr-cjwv-66j6 sous « Preuves »
+- [x] 1.2 Ajouter la surcharge de design.md D1 et régénérer le verrou sans autre montée de version — vérification : `git diff argos-desktop/package-lock.json` limité à `semver` ; `npm ls semver` : 7.8.6 ou plus sous `electron-updater` ; la commande de 1.1 réussit
+- [x] 1.3 Rejouer les tests et essayer la recherche de version dans une application emballée — couvre NOT-08 (inchangée) — vérification : `npm --prefix argos-desktop run check` et `node scripts/verifier-licences-npm.mjs --paquet argos-desktop` verts ; recherche de version aboutie sans erreur dans l'application emballée, constat daté sous « Preuves »
 
 ## 2. Seuil des dépendances livrées
 
-- [ ] 2.1 `integration-continue.yml` : variable et étapes de design.md D2 pour l'IHM et le desktop — vérification : étape en échec avec le verrou d'avant 1.2, verte avec le nouveau
-- [ ] 2.2 `publication-desktop.yml` : même variable, mêmes étapes — couvre INV-1 — vérification : valeurs identiques dans les deux fichiers (`git grep -n NPM_AUDIT_NIVEAU -- .github`)
+- [x] 2.1 `integration-continue.yml` : variable et étapes de design.md D2 pour l'IHM et le desktop — vérification : étape en échec avec le verrou d'avant 1.2, verte avec le nouveau
+- [x] 2.2 `publication-desktop.yml` : même variable, mêmes étapes — couvre INV-1 — vérification : valeurs identiques dans les deux fichiers (`git grep -n NPM_AUDIT_NIVEAU -- .github`)
 
 ## 3. Documentation
 
-- [ ] 3.1 arc42 §8.11, guide de déploiement (publication du desktop) et `.claude/rules/deploiement-configuration.md` : les deux seuils et leurs décisions (2026-11-24, 2026-12-22) — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [x] 3.1 arc42 §8.11, guide de déploiement (publication du desktop) et `.claude/rules/deploiement-configuration.md` : les deux seuils et leurs décisions (2026-11-24, 2026-12-22) — vérification : `node scripts/verifier-docs.mjs` sans erreur
 
 ## 4. Vérifications d'intégration
 
-- [ ] 4.1 Valider le changement — vérification : `openspec validate corriger-dependance-livree-desktop --strict` réussit
+- [x] 4.1 Valider le changement — vérification : `openspec validate corriger-dependance-livree-desktop --strict` réussit
 - [ ] 4.2 Contrôles des fichiers modifiés — vérification : `node .claude/scripts/verifier-changements.mjs` et `archgate check` sans erreur ; CI verte, installeur Linux compris
 
 ## Matrice de traçabilité
 
 | Constat | Exigence / scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| AUD-DEP-40 (dépendance) | aucune (`skip_specs`) | D1 | 1.1, 1.2 | `npm audit --omit=dev`, `npm ls semver` | à faire |
-| AUD-DEP-40 (comportement) | NOT-08 (inchangée) | D1 | 1.3 | `argos-desktop/test/mise-a-jour.test.js` ; application emballée | à faire |
-| AUD-DEP-40 (seuil) | aucune | D2, INV-1 | 2.1, 2.2 | étapes `npm audit` des deux workflows | à faire |
+| AUD-DEP-40 (dépendance) | aucune (`skip_specs`) | D1 | 1.1, 1.2 | `npm audit --omit=dev`, `npm ls semver` | faite (2026-12-23) |
+| AUD-DEP-40 (comportement) | NOT-08 (inchangée) | D1 | 1.3 | `argos-desktop/test/mise-a-jour.test.js` ; application emballée | faite (2026-12-23) |
+| AUD-DEP-40 (seuil) | aucune | D2, INV-1 | 2.1, 2.2 | étapes `npm audit` des deux workflows | faite en local (2026-12-23) ; CI sur la pull request |
 
 ## Preuves
 
-Aucune à ce jour.
+Relevées le 2026-12-23 sur un poste Windows 10 (Node.js 24.18.0, npm 11.16.0) ; la CI emploie Node.js 22.
+
+- **1.1** — `npm audit --omit=dev --audit-level=moderate` dans `argos-desktop`, verrou d'origine : code 1, 2 vulnérabilités modérées, `semver 7.0.0 - 7.8.5`, GHSA-rfgr-cjwv-66j6, sous `electron-updater` 6.8.12.
+- **1.2** — verrou : seule l'entrée `node_modules/electron-updater/node_modules/semver` (7.7.4) disparaît, `electron-updater` emploie `semver` 7.8.6 de la racine, sans autre montée. `npm ls semver --omit=dev` : 7.8.6. La commande de 1.1 : code 0, 0 vulnérabilité.
+- **1.3** — `npm --prefix argos-desktop run check` : 160 tests réussis ; `node scripts/verifier-licences-npm.mjs --paquet argos-desktop` : 16 dépendances livrées, code 0. Application construite par `electron-builder --win --dir --publish never` : `app.asar` contient `electron-updater` 6.8.12 et `semver` 7.8.6. Lancée avec un profil isolé (`--user-data-dir`), son journal porte `Checking for update`, puis `Update for version 0.4.0 is not available (latest version: 0.4.0, downgrade is disallowed)`, sans erreur : la version publiée est lue sur GitHub et comparée par `semver` 7.8.6.
+  - Limites : la cible `--dir` n'écrit pas `app-update.yml`, que seul l'installeur NSIS reçoit ; l'essai l'a créé à partir de `build.publish` d'`argos-desktop/package.json`. Aucune version plus récente que 0.4.0 n'est publiée : l'annonce n'est couverte que par `argos-desktop/test/mise-a-jour.test.js`.
+- **2.1** — commande de l'étape rejouée en local : code 1 avec le `package.json` et le verrou d'avant 1.2, code 0 avec les nouveaux et dans `argos-ui`. L'étape `high` réussit dans les trois cas : elle ne voit pas l'avis.
+- **2.2** — `git grep -n NPM_AUDIT_NIVEAU -- .github` : `high` et `moderate` dans les deux workflows.
+- **3.1** — `node scripts/verifier-docs.mjs` : code 0.
+- **4.1** — `openspec validate corriger-dependance-livree-desktop --strict` : valide.
+- **4.2 (partie locale)** — `node .claude/scripts/verifier-changements.mjs` : 0 commande en échec ; `archgate check` : code 0, mais aucune règle évaluée (`total: 0`), ce qui ne prouve pas une conformité ; aucun ADR n'est modifié. Restent à prouver sur la pull request : CI verte et installeur Linux.
 
 ## Workflow follow-up
 

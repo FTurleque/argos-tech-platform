@@ -104,9 +104,9 @@ Voir proposal.md, « Écarts constatés ».
 
 | Constat | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| AUD-DEP-40 (dépendance) | commande | `npm audit --omit=dev --audit-level=moderate` : échec avant, succès après ; `npm ls semver` | à faire |
-| AUD-DEP-40 (comportement) | unitaire, poste | `argos-desktop/test/mise-a-jour.test.js` ; recherche de version dans une application emballée | tests existants ; essai à faire |
-| AUD-DEP-40 (seuil) | intégration continue | étape rouge avec l'ancien verrou, verte avec le nouveau | à faire |
+| AUD-DEP-40 (dépendance) | commande | `npm audit --omit=dev --audit-level=moderate` : échec avant, succès après ; `npm ls semver` | faite |
+| AUD-DEP-40 (comportement) | unitaire, poste | `argos-desktop/test/mise-a-jour.test.js` ; recherche de version dans une application emballée | faite |
+| AUD-DEP-40 (seuil) | intégration continue | étape rouge avec l'ancien verrou, verte avec le nouveau | faite en local ; CI sur la pull request |
 
 ## Documentation durable impactée
 
