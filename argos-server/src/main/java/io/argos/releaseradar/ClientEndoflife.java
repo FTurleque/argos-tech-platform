@@ -7,6 +7,7 @@ import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -25,6 +26,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.commun.http.ClientsHttp;
 import io.argos.commun.http.LectureBornee;
+import io.argos.commun.http.LectureTropLongue;
 import io.argos.commun.http.ReponseTropVolumineuse;
 
 /**
@@ -87,8 +89,11 @@ public class ClientEndoflife {
         }
         URI uri = URI.create(base.replaceAll("/+$", "") + "/api/v1/products/"
                 + URLEncoder.encode(produit, StandardCharsets.UTF_8));
-        HttpRequest requete = ClientsHttp.requete(uri, delai).header("Accept", "application/json").build();
-        byte[] corps;
+        return lire(telecharger(ClientsHttp.requete(uri, delai).header("Accept", "application/json").build()));
+    }
+
+    /** Corps d'une réponse 200, lu sous la taille maximale et le délai configurés. */
+    private byte[] telecharger(HttpRequest requete) throws SourceIndisponible {
         try {
             HttpResponse<InputStream> reponse = client.send(requete, HttpResponse.BodyHandlers.ofInputStream());
             try (InputStream flux = reponse.body()) {
@@ -98,17 +103,18 @@ public class ClientEndoflife {
                 if (reponse.statusCode() != 200) {
                     throw new SourceIndisponible("réponse HTTP " + reponse.statusCode());
                 }
-                corps = LectureBornee.octets(flux, tailleMax);
+                return LectureBornee.octets(flux, tailleMax, delai);
             }
         } catch (ReponseTropVolumineuse depassement) {
             throw new SourceIndisponible("réponse trop volumineuse", depassement);
+        } catch (HttpTimeoutException | LectureTropLongue delaiDepasse) {
+            throw new SourceIndisponible("délai dépassé", delaiDepasse);
         } catch (IOException injoignable) {
             throw new SourceIndisponible("source injoignable : " + injoignable.getClass().getSimpleName(), injoignable);
         } catch (InterruptedException interruption) {
             Thread.currentThread().interrupt();
             throw new SourceIndisponible("synchronisation interrompue", interruption);
         }
-        return lire(corps);
     }
 
     /** Lecture tolérante de la réponse : un cycle mal formé est ignoré, pas la réponse entière. */

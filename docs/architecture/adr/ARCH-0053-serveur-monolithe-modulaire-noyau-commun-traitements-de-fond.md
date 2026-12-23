@@ -99,6 +99,7 @@ Tests de `argos-server/src/test/java/io/argos/architecture/`, chacun prouvé con
 - `ModuleBoundariesTest`, `ProprieteTablesTest` : modules, dépendances et propriété des tables (décision 1).
 - `NoyauCommunSourceTest`, `TransactionsJtaTest`, `AccesJdbcCommunTest` : contexte RLS et JDBC dans le seul noyau, transactions tenues par JTA partout (décision 2).
 - `AppelsReseauHorsTransactionTest`, `ObservateursEvenementsTest`, `ClientsHttpCommunsTest` : décisions 5, 6 et 7.
+- `LectureSousEcheanceTest` : corps reçu en flux et lu sous échéance (décision 7).
 - `HorlogeInjecteeTest` : aucune lecture directe de l'heure système.
 
 Autres tests : `ResilienceTest` (reprise après un arrêt brutal), `LancementSynchronisationTest` (202 et 409), `CorrelationDiffereeTest`, `LimiteurNvdTest`. `concurrentExecution = SKIP` n'est contrôlé que pour deux tâches, par `SynchronisationPlanifieeTest` et `ImportPlanifieCadenceTest`.

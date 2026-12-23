@@ -14,6 +14,7 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import io.argos.commun.http.ClientsHttp;
 import io.argos.ingestion.SourceFactice.Erreur;
@@ -29,6 +30,7 @@ import io.argos.testsupport.ServeurHttpSimule.Stub;
 class AppelBorneTest {
 
     private static final Duration DELAI = Duration.ofSeconds(5);
+    private static final Duration DELAI_COURT = Duration.ofMillis(400);
     private static final long TAILLE_MAX = 64;
 
     private ServeurHttpSimule serveur;
@@ -45,6 +47,10 @@ class AppelBorneTest {
 
     private static AppelBorne appel(long tailleMax) {
         return new AppelBorne("Factice", DELAI, tailleMax, SourceFactice.TRADUCTION);
+    }
+
+    private static AppelBorne appelPresse(long tailleMax) {
+        return new AppelBorne("Factice", DELAI_COURT, tailleMax, SourceFactice.TRADUCTION);
     }
 
     private AppelBorne.Reponse envoyer(AppelBorne appel, String chemin, Duration delai) {
@@ -95,6 +101,30 @@ class AppelBorneTest {
 
         assertEquals(Motif.DELAI, erreur.motif());
         assertEquals("Factice : délai dépassé", erreur.getMessage());
+    }
+
+    /** EXP-30-S1 : un serveur muet après ses en-têtes échoue comme un délai dépassé, au délai de la source. */
+    @Test
+    @Timeout(20)
+    void exp30S1UneSourceMuetteApresLesEnTetesEstAbandonnee() {
+        serveur.programmer("/muette", Stub.muet("{"));
+
+        Erreur erreur = echec(appelPresse(TAILLE_MAX), "/muette", DELAI);
+
+        assertEquals(Motif.DELAI, erreur.motif());
+        assertEquals("Factice : délai dépassé", erreur.getMessage());
+    }
+
+    /** EXP-30-S2 : un corps distillé octet par octet est abandonné au délai, compté depuis les en-têtes. */
+    @Test
+    @Timeout(20)
+    void exp30S2UneSourceQuiDistilleSonCorpsEstAbandonnee() {
+        int longueur = 200;
+        serveur.programmer("/distillee", Stub.distille("x".repeat(longueur)));
+
+        Erreur erreur = echec(appelPresse(longueur), "/distillee", DELAI);
+
+        assertEquals(Motif.DELAI, erreur.motif());
     }
 
     @Test

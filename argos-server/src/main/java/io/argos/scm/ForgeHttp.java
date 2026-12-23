@@ -7,6 +7,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
@@ -16,12 +17,13 @@ import java.util.Optional;
 
 import io.argos.commun.http.ClientsHttp;
 import io.argos.commun.http.LectureBornee;
+import io.argos.commun.http.LectureTropLongue;
 import io.argos.commun.http.ReponseTropVolumineuse;
 
 /**
  * Lecture HTTP commune aux adapters GitLab et GitHub : requêtes {@code GET} uniquement (lecture seule,
  * PIN-05), aucune redirection suivie (le jeton ne part jamais vers un autre hôte), taille de réponse
- * bornée pendant la lecture, détection des quotas épuisés. Le jeton n'apparaît dans aucun message.
+ * et durée de lecture bornées, détection des quotas épuisés. Le jeton n'apparaît dans aucun message.
  */
 final class ForgeHttp {
 
@@ -57,7 +59,7 @@ final class ForgeHttp {
      * Requête {@code GET} authentifiée par le jeton de la forge, s'il est configuré.
      *
      * @throws QuotaEpuise si la forge signale un quota d'API épuisé
-     * @throws ScmException pour une erreur réseau ou une réponse au-delà de {@code tailleMax}
+     * @throws ScmException pour une erreur réseau, un délai dépassé ou une réponse au-delà de {@code tailleMax}
      */
     Reponse get(URI uri, Optional<String> jeton, boolean github, String accept, long tailleMax) {
         HttpRequest.Builder requete = ClientsHttp.requete(uri, timeout);
@@ -71,22 +73,35 @@ final class ForgeHttp {
         }
         try {
             HttpResponse<InputStream> reponse = client.send(requete.build(), HttpResponse.BodyHandlers.ofInputStream());
-            byte[] corps;
-            try (InputStream flux = reponse.body()) {
-                corps = LectureBornee.octets(flux, tailleMax);
-            }
-            quota(reponse.statusCode(), reponse.headers(), corps, horloge.instant()).ifPresent(reprise -> {
-                throw new QuotaEpuise(uri.getHost(), reprise);
-            });
+            byte[] corps = lireCorps(reponse, tailleMax);
+            refuserQuotaEpuise(reponse, corps);
             return new Reponse(reponse.statusCode(), corps, reponse.headers());
         } catch (ReponseTropVolumineuse depassement) {
             throw new ScmException("réponse de " + uri.getHost() + " au-delà de la taille maximale", depassement);
+        } catch (HttpTimeoutException | LectureTropLongue erreur) {
+            throw new ScmException("délai dépassé pour " + uri.getHost(), erreur);
         } catch (IOException erreur) {
             throw new ScmException("erreur réseau vers " + uri.getHost(), erreur);
         } catch (InterruptedException erreur) {
             Thread.currentThread().interrupt();
             throw new ScmException("appel interrompu vers " + uri.getHost(), erreur);
         }
+    }
+
+    /** Corps lu sous la taille maximale et le délai ; un quota épuisé se reconnaît aux en-têtes même si le corps ne vient pas. */
+    private byte[] lireCorps(HttpResponse<InputStream> reponse, long tailleMax) throws IOException {
+        try (InputStream flux = reponse.body()) {
+            return LectureBornee.octets(flux, tailleMax, timeout);
+        } catch (LectureTropLongue muette) {
+            refuserQuotaEpuise(reponse, new byte[0]);
+            throw muette;
+        }
+    }
+
+    private void refuserQuotaEpuise(HttpResponse<InputStream> reponse, byte[] corps) {
+        quota(reponse.statusCode(), reponse.headers(), corps, horloge.instant()).ifPresent(reprise -> {
+            throw new QuotaEpuise(reponse.uri().getHost(), reprise);
+        });
     }
 
     /** Taille au-delà de laquelle le corps d'un 403 n'est pas examiné : un message d'erreur est court. */

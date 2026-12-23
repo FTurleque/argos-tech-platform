@@ -20,16 +20,28 @@ public class StubServer implements QuarkusTestResourceLifecycleManager {
      * Réponse programmée.
      *
      * @param retenue réponse envoyée seulement à la libération ou à la réinitialisation du serveur simulé
+     * @param rythme  envoi du corps après les en-têtes
      */
-    public record Stub(int status, String body, Map<String, String> headers, boolean retenue, byte[] octets) {
+    public record Stub(int status, String body, Map<String, String> headers, boolean retenue, byte[] octets,
+            ServeurHttpSimule.Rythme rythme) {
 
         public Stub(int status, String body, Map<String, String> headers) {
-            this(status, body, headers, false, null);
+            this(status, body, headers, false, null, ServeurHttpSimule.Rythme.ENTIER);
+        }
+
+        /** Corps envoyé d'un trait. */
+        public Stub(int status, String body, Map<String, String> headers, boolean retenue, byte[] octets) {
+            this(status, body, headers, retenue, octets, ServeurHttpSimule.Rythme.ENTIER);
+        }
+
+        /** Statut 200 et début de corps, puis silence jusqu'à {@link StubServer#liberer()} ou {@link StubServer#reset()}. */
+        public static Stub muet(String debutDeCorps) {
+            return new Stub(SUCCES, debutDeCorps, Map.of(), false, null, ServeurHttpSimule.Rythme.MUET);
         }
 
         /** Réponse binaire (archive), servie telle quelle. */
         public static Stub octets(byte[] corps) {
-            return new Stub(SUCCES, "", Map.of(), false, corps);
+            return new Stub(SUCCES, "", Map.of(), false, corps, ServeurHttpSimule.Rythme.ENTIER);
         }
 
         public static Stub succes(String body) {
@@ -42,11 +54,11 @@ public class StubServer implements QuarkusTestResourceLifecycleManager {
 
         /** Réponse retenue jusqu'à {@link StubServer#liberer()} ou {@link StubServer#reset()}. */
         public static Stub retenue(int status, String body, Map<String, String> headers) {
-            return new Stub(status, body, headers, true, null);
+            return new Stub(status, body, headers, true, null, ServeurHttpSimule.Rythme.ENTIER);
         }
 
         ServeurHttpSimule.Stub simule() {
-            return new ServeurHttpSimule.Stub(status, body, headers, retenue, octets);
+            return new ServeurHttpSimule.Stub(status, body, headers, retenue, octets, rythme);
         }
     }
 

@@ -1,6 +1,7 @@
 package io.argos.vulnintel;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -11,13 +12,15 @@ import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
+import io.argos.commun.http.LectureTropLongue;
 import io.argos.testsupport.ServeurHttpSimule;
 import io.argos.testsupport.ServeurHttpSimule.Stub;
 
 /**
  * Appels HTTP des sources d'enrichissement (COL-04) face à des réponses limites servies par un serveur simulé :
- * 404, erreur HTTP, JSON illisible, source injoignable.
+ * 404, erreur HTTP, JSON illisible, source injoignable, source muette après ses en-têtes.
  */
 class EnrichmentHttpTest {
 
@@ -52,6 +55,20 @@ class EnrichmentHttpTest {
         EnrichmentUnavailableException panne = assertThrows(EnrichmentUnavailableException.class,
                 () -> http.get(URI.create(serveur.base() + "/panne")));
         assertTrue(panne.getMessage().startsWith("HTTP 502"), panne.getMessage());
+    }
+
+    /** EXP-30-S1 : une source muette après ses en-têtes échoue comme un délai dépassé. */
+    @Test
+    @Timeout(20)
+    void exp30S1SourceMuetteEstUnDelaiDepasse() {
+        serveur.programmer("/muette", Stub.muet("{"));
+        EnrichmentHttp presse = new EnrichmentHttp(Duration.ofMillis(400), TAILLE_MAX);
+
+        EnrichmentUnavailableException echec = assertThrows(EnrichmentUnavailableException.class,
+                () -> presse.get(URI.create(serveur.base() + "/muette")));
+
+        assertEquals("délai dépassé pour localhost", echec.getMessage());
+        assertInstanceOf(LectureTropLongue.class, echec.getCause(), "arrêt pendant la lecture du corps");
     }
 
     @Test

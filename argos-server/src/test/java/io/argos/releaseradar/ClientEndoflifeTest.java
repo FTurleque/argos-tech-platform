@@ -17,9 +17,11 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import io.argos.testsupport.RadarFixtures;
 import io.argos.testsupport.RadarFixtures.Cycle;
+import io.argos.commun.http.LectureTropLongue;
 import io.argos.testsupport.ServeurHttpSimule;
 import io.argos.testsupport.ServeurHttpSimule.Stub;
 
@@ -84,6 +86,18 @@ class ClientEndoflifeTest {
         assertInstanceOf(IOException.class, erreur.getCause(), "cause conservée");
     }
 
+    /** EXP-30-S1 : une source muette après ses en-têtes échoue comme un délai dépassé. */
+    @Test
+    @Timeout(20)
+    void exp30S1SourceMuetteEstUnDelaiDepasse() {
+        serveur.programmer(PRODUITS + "muet", Stub.muet("{"));
+        ClientEndoflife client = client(serveur.base(), TAILLE_MAX, Duration.ofMillis(400));
+        ClientEndoflife.SourceIndisponible echec =
+                assertThrows(ClientEndoflife.SourceIndisponible.class, () -> client.cycles("muet"));
+        assertEquals("délai dépassé", echec.getMessage());
+        assertInstanceOf(LectureTropLongue.class, echec.getCause(), "arrêt pendant la lecture du corps");
+    }
+
     @Test
     void reponseIllisibleOuSansListeDeCyclesRefusee() {
         assertInstanceOf(IOException.class,
@@ -125,9 +139,13 @@ class ClientEndoflifeTest {
 
     /** Client hors conteneur, sur l'adresse de base et la taille maximale données. */
     private static ClientEndoflife client(String base, int tailleMax) {
+        return client(base, tailleMax, DELAI);
+    }
+
+    private static ClientEndoflife client(String base, int tailleMax, Duration delai) {
         ClientEndoflife client = new ClientEndoflife();
         client.base = base;
-        client.delai = DELAI;
+        client.delai = delai;
         client.tailleMax = tailleMax;
         client.initialiser();
         return client;

@@ -81,7 +81,7 @@ Le fil de la minuterie et le fil lecteur partagent l'état « lecture en attente
 
 ## Sécurité et isolation
 
-Une source compromise ou un mandataire défaillant ne retient plus un fil au-delà du délai. Aucun message d'erreur ne contient d'adresse complète ni de jeton.
+Une source compromise ou un mandataire défaillant ne retient pas un fil au-delà du délai pour un corps gardé en mémoire, ni par son silence pour un flux ou un fichier. Un flux ou un fichier distillé juste sous le délai n'est borné que par sa taille maximale (compromis de D2). Aucun message d'erreur ne contient d'adresse complète ni de jeton.
 
 ## Gestion des erreurs et reprise
 
@@ -132,7 +132,7 @@ Aucune migration ni réglage. Un appel peut durer au plus deux fois le délai (e
 - **Choix** : un test d'architecture, à côté de `ClientsHttpCommunsTest`, n'admet que `LectureOsv` (entrée d'une archive locale) comme appelant de `octets(flux, tailleMax)` hors de `LectureBornee`. Les formes sans délai de `lignes` et `copier` sont retirées.
 - **Justification** : la lacune ne se reproduit pas à la prochaine source.
 - **Alternatives écartées** : une règle écrite dans arc42 seulement — non contrôlée.
-- **Compromis** : une nouvelle lecture locale s'ajoute à la liste admise.
+- **Compromis** : une nouvelle lecture locale s'ajoute à la liste admise ; une lecture directe du flux (`readAllBytes`) échappe au contrôle et relève de la revue.
 - **ADR** : non.
 
 ### D4 — Dépassement classé comme un délai
@@ -141,7 +141,7 @@ Aucune migration ni réglage. Un appel peut durer au plus deux fois le délai (e
 - **Choix** : `LectureTropLongue` est interceptée avant `IOException`.
 - **Justification** : l'exploitant lit la vraie cause ; la reprise transitoire est conservée.
 - **Alternatives écartées** : « source injoignable » — trompeur, la source a répondu.
-- **Compromis** : aucun.
+- **Compromis** : chez `ArchivesJorf`, `ClientEndoflife`, `ForgeHttp` et `EnrichmentHttp`, un délai atteint à la connexion ou avant les en-têtes porte le même message « délai dépassé » que la lecture du corps, comme chez `HttpSourceClient`.
 - **ADR** : non.
 
 ## Risques
@@ -157,10 +157,10 @@ Voir proposal.md, « Écarts constatés ».
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| EXP-30-S1, S2 | unitaire, intégration HTTP locale | `LectureBorneeTest`, `AppelBorneTest`, `HttpSourceClientTest`, `ArchivesJorfTest`, `ClientEndoflifeTest`, `EnrichmentHttpTest`, test de `ForgeHttp` | à écrire |
-| EXP-30-S3, S4, S5 | unitaire | `LectureBorneeTest`, `HttpSourceClientTest` | à écrire |
-| EXP-30-S6 | intégration | collecte d'une source muette suivie d'un second passage | à écrire |
-| INV-1 | architecture | test de D3 et sa classe d'exemple fautive | à écrire |
+| EXP-30-S1, S2 | unitaire, intégration HTTP locale | `LectureBorneeTest`, `AppelBorneTest`, `HttpSourceClientTest`, `ArchivesJorfTest`, `ClientEndoflifeTest`, `EnrichmentHttpTest`, `ForgeHttpTest` | prouvé |
+| EXP-30-S3, S4, S5 | unitaire | `LectureBorneeTest`, `HttpSourceClientTest`, `OsvAdvisoryFeedTest` | prouvé |
+| EXP-30-S6 | intégration | `SynchronisationPlanifieeTest` | prouvé |
+| INV-1 | architecture | `LectureSousEcheanceTest` et ses classes d'exemple fautives | prouvé |
 
 ## Documentation durable impactée
 

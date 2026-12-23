@@ -6,6 +6,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
@@ -22,12 +23,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.commun.http.ClientsHttp;
 import io.argos.commun.http.LectureBornee;
+import io.argos.commun.http.LectureTropLongue;
 import io.argos.commun.http.ReponseTropVolumineuse;
 
 /**
  * Appels HTTP des sources d'enrichissement : seules les URL de base configurées sont appelées,
- * sans suivre de redirection (R-12), corps lu sous {@code argos.sources.taille-max-octets} (AUD-PER-11). Toute
- * réponse autre que 200 ou 404, ou trop volumineuse, rend la source indisponible pour ce cycle.
+ * sans suivre de redirection (R-12), corps lu sous {@code argos.sources.taille-max-octets} (AUD-PER-11) et
+ * {@code argos.sources.http-timeout} (EXP-30). Toute réponse autre que 200 ou 404, trop volumineuse ou
+ * trop lente, rend la source indisponible pour ce cycle.
  */
 @ApplicationScoped
 public class EnrichmentHttp {
@@ -64,11 +67,13 @@ public class EnrichmentHttp {
                 if (response.statusCode() != 200) {
                     throw new EnrichmentUnavailableException("HTTP " + response.statusCode() + " pour " + uri.getHost(), null);
                 }
-                return Optional.of(new String(LectureBornee.octets(corps, tailleMax), StandardCharsets.UTF_8));
+                return Optional.of(new String(LectureBornee.octets(corps, tailleMax, timeout), StandardCharsets.UTF_8));
             }
         } catch (ReponseTropVolumineuse depassement) {
             throw new EnrichmentUnavailableException("réponse de " + uri.getHost() + " au-delà de " + depassement.tailleMax()
                     + " octets", depassement);
+        } catch (HttpTimeoutException | LectureTropLongue error) {
+            throw new EnrichmentUnavailableException("délai dépassé pour " + uri.getHost(), error);
         } catch (IOException error) {
             throw new EnrichmentUnavailableException("erreur réseau pour " + uri.getHost(), error);
         } catch (InterruptedException error) {

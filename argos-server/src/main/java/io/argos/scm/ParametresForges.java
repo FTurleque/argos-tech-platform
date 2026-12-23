@@ -17,7 +17,7 @@ import io.quarkus.runtime.StartupEvent;
 /**
  * Accès configuré aux forges GitLab et GitHub, commun aux lecteurs de dépôts, d'activité et de demandes d'évolution.
  *
- * @param timeout délai de connexion et d'attente des en-têtes ({@code argos.sources.http-timeout})
+ * @param timeout délai de connexion, d'attente des en-têtes, puis de lecture du corps ({@code argos.sources.http-timeout})
  * @param gitlabUrl adresse de base de GitLab ({@code argos.scm.gitlab.url})
  * @param githubUrl adresse de base de l'API GitHub ({@code argos.scm.github.url})
  * @param gitlabToken jeton GitLab, absent s'il n'est pas configuré ({@code argos.scm.gitlab.token})
