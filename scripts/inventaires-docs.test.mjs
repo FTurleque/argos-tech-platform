@@ -319,6 +319,8 @@ test('RI-15 : une ligne D-13 absente ou sans plage est relevée', () => {
   const attendu = ['plage « V1 à V<n> » absente de la ligne D-13'];
   assert.deepEqual(ecartsPlageMigrations('| D-12 | frontières | V1 à V9 | x |', ['V9__b.sql']), attendu);
   assert.deepEqual(ecartsPlageMigrations('| D-13 | erDiagram | migrations du dépôt | x |', ['V9__b.sql']), attendu);
+  assert.deepEqual(ecartsPlageMigrations(INVENTAIRE_DIAGRAMMES, ['README.md']),
+    ['aucune migration lisible : plage de la ligne D-13 non contrôlée']);
 });
 
 const SKILLS = { locaux: ['ecrire-tests', 'point-api'], declares: ['pr-autopilot'], plugins: ['archgate'] };

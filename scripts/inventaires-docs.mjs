@@ -24,7 +24,9 @@
 // constante, ou qu'un @ConfigMapping porte, n'est vue que si application.properties la déclare. Les nœuds et les flux du
 // diagramme D-12 ne sont pas lus : seul son tableau l'est, sans vérifier que le nom est à la ligne de sa frontière.
 // RI-16 ne lit que « skill `nom` » et « skills `nom`, `nom` et `nom` » : un skill nommé autrement (`nom` seul, `/nom`) n'est
-// pas vu, et la présence d'un skill du poste ou d'un plugin n'est pas vérifiée.
+// pas vu, ni le champ `skills:` de l'en-tête d'un agent, ni ce qui suit « , et » ; tout nom entre accents graves joint à la
+// liste compte comme un skill, et la présence d'un skill du poste ou d'un plugin n'est pas vérifiée. RI-15 ne contrôle pas
+// les numéros que la ligne D-13 dit absents.
 
 // Le statut est le premier mot du texte, en gras ou non dans l'index.
 const STATUT = /^\*{0,2}(Proposé|Accepté|Remplacé|Déprécié|Rejeté)/;
@@ -331,6 +333,7 @@ export function ecartsPlageMigrations(texteInventaire, nomsDeFichiers) {
   const plage = /\bV1 à V(\d+)\b/.exec(ligne);
   if (!plage) return ['plage « V1 à V<n> » absente de la ligne D-13'];
   const versions = nomsDeFichiers.map((nom) => /^V(\d+)__.+\.sql$/.exec(nom)).filter(Boolean).map((nom) => Number(nom[1]));
+  if (versions.length === 0) return ['aucune migration lisible : plage de la ligne D-13 non contrôlée'];
   const derniere = Math.max(...versions);
   return Number(plage[1]) === derniere ? []
     : [`ligne D-13 : migrations « V1 à V${plage[1]} », la dernière du dépôt est V${derniere}`];

@@ -14,7 +14,9 @@
 // sont lus, et « ADR-0016 est proposé comme modèle » se lit comme un statut ; le statut d'un point d'ADR (« point 6
 // [Proposé] », « (point 6, Proposé) ») n'est pas celui de l'ADR et n'est pas contrôlé.
 // Dans un tableau, une ligne qui cite plusieurs ADR hors parenthèses n'est pas lue, la cellule de statut non plus quand elle
-// suit celle de l'ADR.
+// suit celle de l'ADR. Une cellule qui commence par un statut est attribuée au seul ADR de la ligne, même si elle qualifie
+// autre chose ; « [Proposé] », « Statut : Proposé », un ADR cité seulement entre parenthèses et un tableau indenté ne sont
+// pas lus.
 
 import { IDENTIFIANT_ADR as IDENTIFIANT_SEUL, sectionDe, statutDeFichierAdr } from './inventaires-docs.mjs';
 

@@ -54,7 +54,7 @@ S'applique aux instructions, règles, skills, agents, commandes, hooks et régla
 
 - Français, phrases courtes, à l'impératif ou à l'indicatif présent ; l'état présent, sans récit des changements.
 - Chemins, commandes et noms de tests exacts, vérifiés dans le dépôt avant d'être écrits.
-- `scripts/verifier-docs.mjs` ne lit pas `.claude/` : liens et chemins cités se vérifient à la main.
+- `scripts/verifier-docs.mjs` ne lit de `.claude/` que les skills cités (RI-16) : liens et chemins cités se vérifient à la main.
 
 ## Vérifier
 

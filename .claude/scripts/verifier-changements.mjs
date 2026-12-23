@@ -17,6 +17,9 @@ import { RACINE, branchePrincipale, git, lignesGit } from '../lib/depot.mjs';
 const MIGRATIONS = 'argos-server/src/main/resources/db/migration/';
 // Documentation, NOTICE et sources des versions qu'ils recopient.
 const SOURCES_DOCUMENTAIRES = /^(docs|openspec)\/|(^|\/)(README\.md|NOTICE|Dockerfile|package-lock\.json|pom\.xml|compose[.\w]*\.yaml)$/;
+// Configuration de Claude (skills cités), migrations et adresses sortantes que la documentation inventorie.
+const SOURCES_INVENTORIEES =
+  /^(CLAUDE\.md|\.claude\/(settings\.json|(agents|commands|rules|skills)\/.*)|argos-server\/src\/main\/resources\/(application\.properties|db\/migration\/.*))$/;
 const LIGNES_AFFICHEES = 80;
 const TAMPON_MAXIMAL = 256 * 1024 * 1024;
 
@@ -38,7 +41,7 @@ export const CONTROLES = [
     commandes: ['sh scripts/essai-sauvegarde-restauration.sh'] },
   { nom: 'royaume', concerne: (chemin) => chemin.startsWith('deploiement/keycloak/'),
     commandes: ['node scripts/verifier-royaume.mjs'] },
-  { nom: 'documentation', concerne: (chemin) => SOURCES_DOCUMENTAIRES.test(chemin),
+  { nom: 'documentation', concerne: (chemin) => SOURCES_DOCUMENTAIRES.test(chemin) || SOURCES_INVENTORIEES.test(chemin),
     commandes: ['node scripts/verifier-docs.mjs'] },
   { nom: 'openspec', concerne: (chemin) => chemin.startsWith('openspec/'),
     commandes: ['openspec validate --all --strict'] },
