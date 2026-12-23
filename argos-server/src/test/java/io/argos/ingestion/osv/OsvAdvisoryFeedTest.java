@@ -24,6 +24,7 @@ import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import io.argos.ingestion.AdvisoryFeed;
@@ -175,6 +176,21 @@ class OsvAdvisoryFeedTest {
         }
 
         assertTrue(serveur.received(ARCHIVE).isEmpty());
+    }
+
+    /** EXP-30-S4 : une archive dont la source se tait est supprimée, partielle, et les avis sont lus par l'API. */
+    @Test
+    @Timeout(30)
+    void exp30S4UneArchiveMuetteEstSupprimeeEtLesAvisSontLusParLApi() throws IOException {
+        http = new HttpSourceClient(Duration.ofSeconds(1), TAILLE_MAX);
+        serveur.programmer(ARCHIVE, Stub.muet("PK"));
+        serveur.programmer(API + "GHSA-A1", Stub.succes("{\"id\":\"GHSA-A1\"}"));
+
+        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), 1).lire(null, () -> { })) {
+            assertEquals(1, serveur.received(ARCHIVE).size(), "archive demandée");
+            assertEquals(Set.of(), archivesTemporaires(), "fichier partiel supprimé");
+            assertEquals("{\"id\":\"GHSA-A1\"}", lecture.avis(lecture.entrees().get(0)).content());
+        }
     }
 
     @Test

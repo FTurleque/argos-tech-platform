@@ -37,7 +37,7 @@ final class AccesForges {
         this.githubToken = renseigne(githubToken);
     }
 
-    /** Accès construit depuis la configuration : le délai borne la connexion et l'attente des en-têtes. */
+    /** Accès construit depuis la configuration : le délai borne la connexion, l'attente des en-têtes et la lecture. */
     static AccesForges configure(ParametresForges parametres, Clock horloge) {
         // Aucune redirection suivie : le jeton d'accès ne doit pas partir vers un autre hôte (ForgeHttp).
         return new AccesForges(new ForgeHttp(parametres.timeout(), horloge), parametres.gitlabUrl(), parametres.githubUrl(),

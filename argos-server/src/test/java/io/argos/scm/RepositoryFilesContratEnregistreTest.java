@@ -39,7 +39,7 @@ class RepositoryFilesContratEnregistreTest {
     private static final String ENREGISTREMENTS_GITLAB = "scm/enregistrees/gitlab/";
     private static final String JETON_GITLAB = "jeton-fictif-gitlab-argos";
     private static final String JETON_GITHUB = "jeton-fictif-github-argos";
-    /** Délai de connexion et d'attente des en-têtes, large : aucun test n'attend son expiration. */
+    /** Délai de connexion, d'attente des en-têtes et de lecture, large : aucun test n'attend son expiration. */
     private static final Duration DELAI = Duration.ofSeconds(5);
     private static final long TAILLE_DOCUMENT_MAX = 20_971_520;
     private static final long REPRISE_PRINCIPALE_SECONDES = 900;

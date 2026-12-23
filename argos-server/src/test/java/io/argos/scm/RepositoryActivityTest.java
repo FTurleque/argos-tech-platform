@@ -40,7 +40,7 @@ class RepositoryActivityTest {
 
     private static final Instant MAINTENANT = Instant.parse("2026-11-20T10:00:00Z");
     private static final Clock HORLOGE = Clock.fixed(MAINTENANT, ZoneOffset.UTC);
-    /** Délai de connexion et d'attente des en-têtes, large : aucun test n'attend son expiration. */
+    /** Délai de connexion, d'attente des en-têtes et de lecture, large : aucun test n'attend son expiration. */
     private static final Duration DELAI = Duration.ofSeconds(5);
     private static final long TAILLE_MAX = 5_242_880;
     private static final int PAGES_MAX = 10;

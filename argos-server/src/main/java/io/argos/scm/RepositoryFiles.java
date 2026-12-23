@@ -29,8 +29,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * {@link QuotaEpuise} ; un propriétaire hors de la liste admise ({@link ProprietairesAdmis}) lève
  * {@link ProprietaireNonAdmis} avant toute requête ; tout autre statut que 200, une redirection (jamais suivie) ou une réponse
  * au-delà de {@code argos.inventory.max-document-bytes} lève {@link ScmException}. Le délai
- * {@code argos.sources.http-timeout} borne l'établissement de la connexion et l'attente des en-têtes
- * de réponse ; la lecture du corps est bornée en taille, pas en durée. Les jetons, lus dans la
+ * {@code argos.sources.http-timeout} borne l'établissement de la connexion, l'attente des en-têtes
+ * de réponse, puis la lecture du corps, bornée aussi en taille. Les jetons, lus dans la
  * configuration, ne figurent dans aucun message.
  *
  * <p>Une {@link Lecture} regroupe les appels d'un même rafraîchissement : la vérification d'existence

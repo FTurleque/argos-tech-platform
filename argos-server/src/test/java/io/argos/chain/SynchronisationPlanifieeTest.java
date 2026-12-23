@@ -13,6 +13,7 @@ import jakarta.inject.Inject;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import io.argos.ingestion.SourceSynchronizer;
 import io.argos.signal.SynchronisationPlanifiee;
@@ -104,6 +105,25 @@ class SynchronisationPlanifieeTest {
         assertEquals("NOMINAL", baseDeTest.string("SELECT state FROM source WHERE id = 'OSV'"));
         assertEquals(0, baseDeTest.count("SELECT consecutive_failures FROM source WHERE id = 'OSV'"));
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM ops_event WHERE kind = 'SOURCE_RECOVERED'"));
+    }
+
+    /** EXP-30-S6 : une source muette après ses en-têtes ne retient pas l'échéance, et la suivante s'exécute. */
+    @Test
+    @Timeout(60)
+    void exp30S6SourceMuetteLibereLaTacheEtLEcheanceSuivanteSExecute() {
+        StubServer.programmer("/osv-export/Maven/modified_id.csv", Stub.muet("2026-11-18T10:00:00Z,GHSA-PL07\n"));
+
+        SynchronisationPlanifiee.Bilan muette = planification.synchroniserToutes(INSTANT_INITIAL);
+
+        assertEquals("FAILED", muette.rapports().get(0).state());
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM sync_run WHERE state = 'RUNNING'"), "aucun traitement en cours");
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM signal"), "aucune donnée de la réponse interrompue");
+
+        Fixtures.stubOsv("GHSA-PL07", "2026-11-18T10:00:00Z", avis("GHSA-PL07", "2026-11-18T10:00:00Z"));
+        SynchronisationPlanifiee.Bilan suivante = planification.synchroniserToutes(INSTANT_INITIAL.plus(Duration.ofHours(1)));
+
+        assertEquals("SUCCEEDED", suivante.rapports().get(0).state());
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM signal WHERE external_id = 'GHSA-PL07'"));
     }
 
     @Test
