@@ -107,6 +107,7 @@ Les signaux de sécurité sont globaux, non rattachés à un espace (SEC-0055, c
 - **Exigences** : COL-01, COL-03, COL-04, COL-05, COL-06, COL-12, COL-14, COL-15, COL-16, COL-17
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     participant Plan as API & Security
     participant Ing as source-ingestion

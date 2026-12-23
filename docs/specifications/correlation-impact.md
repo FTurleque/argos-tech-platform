@@ -142,6 +142,7 @@ Un impact est identifié par le triplet signal + projet + composant (COR-07). `S
 - **Exigences** : COR-01, COR-03, COR-04, COR-05, COR-07, COR-14, COR-16
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     participant Sig as signal
     participant Imp as impact-engine

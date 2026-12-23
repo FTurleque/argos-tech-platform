@@ -10,6 +10,8 @@
 | `mises-en-page/` | quatre présentations du même modèle |
 | `session/` | connexion OIDC, seul à appeler l'émetteur |
 
+Les liens entre ces dossiers sont dessinés en [D-30](../architecture/arc42/05-vue-blocs.md#d-30--couches-de-lihm).
+
 L'état est réactif et local au module ; il n'y a ni Pinia ni bibliothèque de traduction.
 
 ## Changer un écran
@@ -39,7 +41,7 @@ Raisons : [ARCH-0023](../architecture/adr/ARCH-0023-mises-en-page-selectionnable
 
 ## Client desktop
 
-Le client affiche l'IHM, notifie et tient les réglages du poste. Il n'a ni base, ni logique métier. Modules et commandes : [README du client](../../argos-desktop/README.md).
+Le client affiche l'IHM, notifie et tient les réglages du poste. Il n'a ni base, ni logique métier. Processus et canaux : [D-31](../architecture/arc42/05-vue-blocs.md#d-31--processus-du-client-desktop). Modules et commandes : [README du client](../../argos-desktop/README.md).
 
 La page et le processus principal ne se parlent que par les canaux de `argos-desktop/src/canaux.js`. Pour en ajouter un :
 

@@ -131,6 +131,7 @@ Aucune relation ne relie `Subscription` à `Role` : c'est la traduction structur
 - **Exigences** : ABO-03, ABO-04, ABO-05, COR-08
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     actor U as Utilisateur
     participant API as API & Security

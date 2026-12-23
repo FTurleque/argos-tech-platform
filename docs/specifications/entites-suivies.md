@@ -110,6 +110,7 @@ Les énoncés normatifs sont ceux de la [spec du changement](/openspec/specs/ent
 - **Exigences** : ENT-02, ENT-03, ABO-11
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     actor U as Utilisateur
     participant IHM as RechercheEntites

@@ -2,68 +2,101 @@
 
 Vue de déploiement de la cible retenue par [GEN-0026](../adr/GEN-0026-hebergement-synology.md) (Accepté, cible), au niveau des conteneurs réellement décrits par [`compose.yaml`](/compose.yaml) et des réglages de [`application.properties`](/argos-server/src/main/resources/application.properties). Elle détaille D-10 (arc42 [§7.3](../arc42/07-vue-deploiement.md#73-serveur-synology-gen-0026)) ; l'hébergement en ligne d'arc42 §7.4 n'a pas de diagramme tant qu'aucune décision ne le décrit.
 
+Trois vues, une par question :
+
+- [D-11.1](#d-111--accès-et-conteneurs) : par où entre une requête, et quels conteneurs tournent ;
+- [D-11.2](#d-112--flux-sortants) : ce que le serveur appelle à l'extérieur ;
+- [D-11.3](#d-113--volumes-sauvegarde-et-restauration) : où vivent les données, et comment elles se sauvegardent.
+
+## D-11.1 — Accès et conteneurs
+
 ```mermaid
 flowchart TB
     subgraph POSTES["«node» Postes des utilisateurs"]
-        NAV["«Person» Navigateur\nIHM Vue.js 3"]
-        DESK["«Application» Client desktop Electron\nargos-desktop (ARCH-0061)"]
-        ASSIST["«Software System» Assistant IA\nclient MCP (.mcp.json)"]
+        NAV["«Person»<br/>Navigateur"]
+        DESK["«Application»<br/>Client desktop Electron"]
+        ASSIST["«Software System»<br/>Assistant IA, client MCP"]
     end
 
     subgraph NAS["«node» Synology DS1522+ — DSM"]
-        VPN["«Component» VPN Server DSM\naccès distant par défaut"]
-        RP["«Component» Reverse proxy DSM\nHTTPS, certificat Let's Encrypt"]
-        SMTP["«Component» Relais SMTP DSM"]
+        VPN["«Component»<br/>VPN Server DSM"]
+        RP["«Component»<br/>Reverse proxy DSM"]
         subgraph CM["«node» Container Manager — projet compose « argos »"]
-            ARGOS["«Container» argos\nimage unique : IHM Vue.js 3 + API Quarkus + MCP\nJRE 17, utilisateur 1001, lecture seule · port 8080 lié à 127.0.0.1 par défaut\nmem_limit 1g · santé /q/health/ready"]
-            PG["«database» postgres:18 · bases argos et keycloak\nun compte par usage, aucun superutilisateur applicatif\nport 5432 lié à 127.0.0.1 · mem_limit 512m · max_connections 40\nutilisateur postgres, lecture seule"]
-            KCC["«Container» keycloak\nprofil « idp-local » seulement\nport 8180 lié à 127.0.0.1 · mem_limit 768m · pool de 10\nimage optimisée construite localement, lecture seule"]
-            OLL["«Container» ollama/ollama\nprofil « ia » seulement, aucun port publié\nréseau interne « ia » seul, sans accès à l'extérieur\nmem_limit 2560m · lecture seule"]
-            DLM["«Container» ollama-telechargement\nprofil « outils » seulement, ponctuel\nmême image et même volume qu'ollama, réseau dédié « telechargement »"]
-            AGE["«Container» age, outil de chiffrement\nprofil « outils » seulement, aucun réseau\nimage argos-age construite depuis deploiement/age"]
+            ARGOS["«Container» argos<br/>IHM, API et MCP"]
+            KCC["«Container» keycloak<br/>profil idp-local"]
+            OLL["«Container» ollama<br/>profil ia"]
+            PG["«database» postgres<br/>bases argos et keycloak"]
         end
-        VOLPG[("«volume» argos-pgdata")]
-        VOLOL[("«volume» argos-ollama")]
-        VOLSYNC[("«volume» argos-sync\narchives OSV de l'amorçage")]
-        SAUV[("«dossier» sauvegardes/ (0700)\npar base et par exécution, une archive chiffrée\nsql.gz.age et sa somme SHA-256,\n0600, 14 conservées par base")]
     end
-
-    KC["«Software System» Keycloak, royaume argos\nauto-hébergé (SEC-0057, accepté)\nexistant (ARGOS_OIDC_URL) ou conteneur keycloak"]
-    HB["«Software System» Copie hors site\nHyper Backup"]
-    CLE["«artifact» Clé privée age\ngardée hors du NAS"]
-    EXT["«Software System» Sources publiques\nOSV, NVD, KEV, EPSS, CERT-FR, endoflife.date,\nDILA (JORF), data.culture.gouv.fr, flux et pages surveillés,\nTMDB, MusicBrainz, France Travail (facultatifs)"]
-    HEIMDALL["«Software System» HEIMDALL, passerelle IA\nPROPOSITION, facultatif, désactivé par défaut\n(BE-0052, proposé)"]
-    FORGES["«Software System» GitLab / GitHub\nAPI REST en lecture seule"]
-    VERSIONS["«Software System» GitHub Releases\nversions du client desktop"]
 
     NAV -->|HTTPS| VPN
     DESK -->|HTTPS, REST| VPN
-    ASSIST -->|HTTPS, POST /mcp, jeton Bearer| VPN
+    ASSIST -->|HTTPS, POST /mcp| VPN
     VPN --> RP
-    RP -->|HTTP local, localhost:8080| ARGOS
-    ARGOS -->|JDBC, réseau du projet| PG
-    ARGOS -->|HTTP, réseau interne ia, ollama:11434| OLL
-    DLM -->|HTTPS, téléchargement du modèle| EXT
-    ARGOS -->|SMTP, STARTTLS| SMTP
-    ARGOS -->|"découverte OIDC et clés JWKS, à l'adresse ARGOS_OIDC_URL"| KC
-    DESK -->|"HTTPS, recherche d'une nouvelle version"| VERSIONS
-    NAV -->|HTTPS, connexion OIDC| KC
-    ARGOS -->|"HTTPS GET, POST pour le jeton de France Travail"| EXT
-    ARGOS -.->|"trois résumés, adresse configurée, jeton porteur"| HEIMDALL
-    ARGOS -->|HTTPS GET, jeton de lecture| FORGES
-    PG --- VOLPG
-    OLL --- VOLOL
-    DLM --- VOLOL
-    ARGOS --- VOLSYNC
-    KCC -->|JDBC, compte keycloak, base keycloak| PG
-    KCC -.->|profil idp-local| KC
-    PG -->|scripts/sauvegarder-base.sh : pg_dump argos et keycloak| AGE
-    AGE -->|chiffrement vers la clé publique| SAUV
-    SAUV -->|scripts/restaurer-base.sh : déchiffrement| AGE
-    AGE -->|rechargement avant le démarrage de Keycloak| PG
-    CLE -.->|restauration seulement| AGE
-    SAUV -->|copie planifiée DSM| HB
+    RP -->|"HTTP local, port 8080"| ARGOS
+    RP -->|"HTTP local, port 8180"| KCC
+    ARGOS -->|OIDC, clés JWKS| KCC
+    ARGOS -->|HTTP, réseau ia| OLL
+    ARGOS -->|JDBC| PG
+    KCC -->|JDBC| PG
 ```
+
+L'accès distant passe par le VPN par défaut ; le réseau local joint directement le reverse proxy. Keycloak est ici le conteneur du profil `idp-local` ; une instance existante, désignée par `ARGOS_OIDC_URL`, peut le remplacer.
+
+| Conteneur | Profil | Port publié | Plafond mémoire | Particularités |
+|---|---|---|---|---|
+| `argos` | toujours | 8080, lié à `127.0.0.1` par défaut | 1 Gio | image unique IHM, API et MCP ; JRE 17 ; utilisateur 1001 ; santé `/q/health/ready` |
+| `postgres` | toujours | 5432, lié à `127.0.0.1` | 512 Mio | `postgres:18` ; un compte par usage, aucun superutilisateur applicatif ; `max_connections` 40 |
+| `keycloak` | `idp-local` | 8180, lié à `127.0.0.1` | 768 Mio | image optimisée construite localement ; pool de 10 connexions |
+| `ollama` | `ia` | aucun | 2560 Mio | port 11434 sur le seul réseau interne `ia`, sans accès à l'extérieur |
+| `ollama-telechargement` | `outils` | aucun | 2560 Mio | ponctuel ; même image et même volume qu'`ollama` ; réseau dédié `telechargement` |
+| `age` | `outils` | aucun | — | ponctuel ; aucun réseau ; image `argos-age` construite depuis `deploiement/age` |
+
+## D-11.2 — Flux sortants
+
+```mermaid
+flowchart LR
+    subgraph NAS["«node» Synology DSM"]
+        ARGOS["«Container»<br/>argos"]
+        DLM["«Container»<br/>ollama-telechargement"]
+        SMTP["«Component»<br/>Relais SMTP DSM"]
+    end
+    DESK["«Application»<br/>Client desktop"]
+
+    EXT["«Software System»<br/>Sources publiques"]
+    FORGES["«Software System»<br/>GitLab et GitHub"]
+    HEIMDALL["«Software System»<br/>HEIMDALL<br/>PROPOSITION, facultatif"]
+    MODELES["«Software System»<br/>Registre de modèles Ollama"]
+    VERSIONS["«Software System»<br/>GitHub Releases"]
+
+    ARGOS -->|HTTPS| EXT
+    ARGOS -->|HTTPS GET, jeton de lecture| FORGES
+    ARGOS -.->|trois résumés, jeton porteur| HEIMDALL
+    ARGOS -->|SMTP, STARTTLS| SMTP
+    DLM -->|HTTPS, modèle| MODELES
+    DESK -->|HTTPS, nouvelle version| VERSIONS
+```
+
+Les sources publiques sont OSV, NVD, KEV, EPSS, CERT-FR, endoflife.date, DILA (JORF), data.culture.gouv.fr, les flux et pages surveillés, et, s'ils sont réglés, TMDB, MusicBrainz et France Travail. Argos n'y fait que des lectures ; seul le jeton de France Travail se demande par `POST`. Le contrôle appliqué à chaque flux est en [D-12](d-12-frontieres-confiance.md).
+
+## D-11.3 — Volumes, sauvegarde et restauration
+
+```mermaid
+flowchart TB
+    ARGOS["«Container»<br/>argos"] --- VOLSYNC[("«volume» argos-sync<br/>archives OSV")]
+    OLL["«Container»<br/>ollama"] --- VOLOL[("«volume» argos-ollama<br/>modèle")]
+    PG["«database»<br/>postgres"] --- VOLPG[("«volume» argos-pgdata<br/>bases")]
+
+    PG -->|"1. pg_dump argos et keycloak"| AGE["«Container»<br/>age, sans réseau"]
+    AGE -->|"2. chiffre vers la clé publique"| SAUV[("«dossier» sauvegardes/<br/>archives chiffrées")]
+    SAUV -->|"3. copie planifiée DSM"| HB["«Software System»<br/>Hyper Backup, hors site"]
+
+    SAUV -.->|"A. archive choisie"| AGE
+    CLE["«artifact» Clé privée age<br/>gardée hors du NAS"] -.->|"B. déchiffre"| AGE
+    AGE -.->|"C. recharge avant Keycloak"| PG
+```
+
+Les traits pleins (1 à 3) sont la sauvegarde, par `scripts/sauvegarder-base.sh`. Les pointillés (A à C) sont la restauration, par `scripts/restaurer-base.sh`. Chaque exécution écrit, par base, une archive `sql.gz.age` et sa somme SHA-256, en 0600 dans un dossier en 0700 ; 14 sont conservées par base.
 
 ## Lecture
 

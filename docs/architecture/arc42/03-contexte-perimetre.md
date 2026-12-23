@@ -68,53 +68,73 @@ ARGOS est un **Software System** autonome qui consomme des sources externes, con
 
 **Type : C4 Context. Portée : ARGOS et son environnement direct.**
 
+#### D-01.1 — Utilisateurs et services de la plateforme
+
+```mermaid
+flowchart TB
+    USER["«Person»<br/>Utilisateur"]
+    ADMIN["«Person»<br/>Administrateur"]
+    OPS["«Person»<br/>Exploitant"]
+    DEV["«Person»<br/>Développeur"]
+    IA["«Software System»<br/>Assistant IA<br/>client MCP"]
+
+    ARGOS["«Software System»<br/>ARGOS"]
+
+    IDP["«Software System»<br/>Keycloak"]
+    LLM["«Software System»<br/>Ollama, facultatif"]
+    HEIMDALL["«Software System»<br/>HEIMDALL<br/>PROPOSITION, facultatif"]
+    SMTP["«Software System»<br/>Relais SMTP"]
+
+    USER -->|consulte, HTTPS| ARGOS
+    ADMIN -->|configure, HTTPS| ARGOS
+    OPS -->|déploie et observe| ARGOS
+    DEV -->|interroge| IA
+    IA -->|lit, MCP| ARGOS
+    USER -->|se connecte, OIDC| IDP
+    ARGOS -->|valide les jetons| IDP
+    ARGOS -->|contexte filtré, HTTP| LLM
+    ARGOS -.->|trois résumés, si activé| HEIMDALL
+    ARGOS -->|alertes et résumés, SMTP| SMTP
+```
+
+L'utilisateur emploie le portail ou le client desktop. L'administrateur configure les espaces, les sources et les accès. HEIMDALL est une passerelle IA désactivée par défaut ([BE-0052](../adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md), Proposé).
+
+#### D-01.2 — Sources et services lus
+
 ```mermaid
 flowchart LR
-    USER["«Person»\nUtilisateur ARGOS\nConsulte veille, projets et impacts"]
-    ADMIN["«Person»\nAdministrateur\nConfigure espaces, sources et accès"]
-    OPS["«Person»\nExploitant\nDéploie et sauvegarde la plateforme"]
-    DEV["«Person»\nDéveloppeur\nInterroge Argos depuis son IDE"]
+    ARGOS["«Software System»<br/>ARGOS"]
 
-    ARGOS["«Software System»\nARGOS\nTechnology & Project Intelligence Platform"]
+    subgraph PROJETS["Sécurité et projets"]
+        FORGE["«Software System»<br/>GitHub et GitLab"]
+        AVIS["«Software System»<br/>OSV, NVD, KEV, EPSS, CERT-FR"]
+        EOL["«Software System»<br/>endoflife.date"]
+        VERSIONS["«Software System»<br/>GitHub Releases"]
+    end
+    subgraph VEILLE["Veille et profils"]
+        WEB["«Software System»<br/>Sites publiés"]
+        JORF["«Software System»<br/>DILA, archives JORF"]
+        CULTURE["«Software System»<br/>data.culture.gouv.fr"]
+    end
+    subgraph OPTION["Facultatif, selon la configuration"]
+        TMDB["«Software System»<br/>TMDB"]
+        MUSIQUE["«Software System»<br/>MusicBrainz"]
+        EMPLOI["«Software System»<br/>France Travail"]
+    end
 
-    IDP["«Software System»\nKeycloak\nAuthentifie les utilisateurs"]
-    LLM["«Software System»\nOllama\nModèle d'IA local, facultatif"]
-    HEIMDALL["«Software System»\nHEIMDALL\nPasserelle IA, facultative, désactivée par défaut\nPROPOSITION (BE-0052, proposé)"]
-    FORGE["«Software System»\nGitHub / GitLab\nDépôts, SBOM et activité"]
-    AVIS["«Software System»\nSources d'avis de sécurité\nOSV, NVD, KEV, EPSS, CERT-FR"]
-    EOL["«Software System»\nendoflife.date\nFins de support"]
-    JORF["«Software System»\nDILA\nArchives JORF"]
-    WEB["«Software System»\nSites publiés\nFlux RSS/Atom et pages"]
-    SMTP["«Software System»\nRelais SMTP\nDiffuse les e-mails"]
-    TMDB["«Software System»\nTMDB\nCinéma et séries, facultatif"]
-    MUSIQUE["«Software System»\nMusicBrainz\nArtistes, labels et parutions, facultatif"]
-    EMPLOI["«Software System»\nFrance Travail\nIndicateurs du marché du travail, facultatif"]
-    CULTURE["«Software System»\ndata.culture.gouv.fr\nOpportunités du profil artiste"]
-    VERSIONS["«Software System»\nGitHub Releases\nVersions du client desktop"]
-    IA["«Software System»\nAssistant IA\nClient MCP"]
-
-    USER -->|consulte via HTTPS, portail ou desktop| ARGOS
-    ADMIN -->|configure via HTTPS| ARGOS
-    OPS -->|déploie et observe| ARGOS
-    DEV -->|utilise| IA
-    IA -->|appelle les outils en lecture seule via MCP| ARGOS
-
-    USER -->|se connecte via OIDC| IDP
-    ARGOS -->|valide les jetons via OIDC| IDP
-    ARGOS -->|soumet un contexte filtré via HTTP| LLM
-    ARGOS -.->|"demande les trois résumés, si activé"| HEIMDALL
-    ARGOS -->|lit SBOM et activité via API REST| FORGE
-    ARGOS -->|collecte les avis via HTTPS| AVIS
-    ARGOS -->|lit le calendrier via HTTPS| EOL
-    ARGOS -->|télécharge les archives via HTTPS| JORF
-    ARGOS -->|récupère flux et pages via HTTP ou HTTPS| WEB
-    ARGOS -->|envoie alertes et résumés via SMTP| SMTP
-    ARGOS -->|"recherche les œuvres et leurs sorties via HTTPS"| TMDB
-    ARGOS -->|"recherche les artistes et leurs parutions via HTTPS"| MUSIQUE
-    ARGOS -->|"lit les indicateurs via OAuth2 et HTTPS"| EMPLOI
-    ARGOS -->|"lit les jeux de données d'opportunités"| CULTURE
-    ARGOS -->|le client desktop y cherche une nouvelle version via HTTPS| VERSIONS
+    ARGOS -->|SBOM et activité| FORGE
+    ARGOS -->|avis de sécurité| AVIS
+    ARGOS -->|fins de support| EOL
+    ARGOS -->|nouvelle version du desktop| VERSIONS
+    ARGOS -->|flux RSS, Atom et pages| WEB
+    ARGOS -->|textes officiels| JORF
+    ARGOS -->|opportunités d'artiste| CULTURE
+    ARGOS -->|cinéma et séries| TMDB
+    ARGOS -->|artistes et parutions| MUSIQUE
+    ARGOS -->|marché du travail| EMPLOI
 ```
+
+Tous ces appels sont des lectures en HTTPS ; un flux ou une page surveillé peut aussi être en HTTP. C'est le client desktop, et non le serveur, qui lit GitHub Releases.
 
 ## 3.5 Interfaces
 

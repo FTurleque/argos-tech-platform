@@ -66,6 +66,7 @@ S'applique à `docs/`, `openspec/` et à tout `README.md`. Références : [regis
 
 - Mermaid uniquement ; un bloc `plantuml` est refusé ; les vues C4 portent des éléments stéréotypés (`«Person»`, `«Software System»`, `«Container»`, `«Component»`, `«interface»`, `«adapter»`, `«node»`, `«database»`). Le diagramme vit dans le Markdown qui l'explique, avec un titre `D-nn`, `DF-<PRÉFIXE>-n` ou `DC-n` et une explication après le bloc.
 - Dans un `sequenceDiagram`, ni message ni note ne contient « ; » (Mermaid y lit une fin d'instruction).
+- Lisible à la largeur d'une page : une question par diagramme, libellés courts, détails en tableau, retour à la ligne activé dans une séquence (« Lisibilité », `docs/architecture/diagrams/README.md`). Regarder le rendu avant de livrer.
 - Inventaire tenu à la main (aucun contrôle) : `D-*` dans `docs/architecture/diagrams/README.md`, `DF-*` dans `docs/specifications/README.md`.
 - Sans `mmdc` sur le poste, valider un diagramme nouveau ou modifié avec l'outil de validation Mermaid avant de pousser : la CI le rend avec `--rendu`.
 
