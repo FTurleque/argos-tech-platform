@@ -1,0 +1,25 @@
+{
+  "campaign": "AUDIT-2026-12-22-S1",
+  "approved": true,
+  "parallel": 2,
+  "decisions": {
+    "date": "2026-12-22",
+    "auteur": "porteur du projet",
+    "recettes-nas-second-poste": "recetter-deploiement-nas-et-postes reporté à une autre campagne ; AUD-DEP-38 reste ouvert, écart au critère de sortie du sprint 1 à consigner",
+    "publication-desktop": "durcir-permissions-desktop ajouté après corriger-dependance-livree-desktop ; étiquette et publication soumises à l'accord du porteur le moment venu",
+    "maquettes-figma": "essai groupé de la tâche 5.4 ; la tâche reste ouverte si le quota est épuisé",
+    "portee-de-l-approbation": "suivi local FURY seulement : aucun push, aucune PR, aucune publication, aucune suppression Docker"
+  },
+  "sprints": [
+    {
+      "id": "2026-12-22-S1",
+      "changes": [
+        {"id": "borner-duree-lecture-reponses", "after": [], "locks": ["arc42-08", "fiche-exploitation", "maven"]},
+        {"id": "decouper-fichiers-et-attente-e2e", "after": [], "locks": ["preuves-e2e"]},
+        {"id": "corriger-dependance-livree-desktop", "after": [], "locks": ["arc42-08", "guide-deploiement", "workflows-ci", "desktop-npm"]},
+        {"id": "charger-vues-ihm-a-la-demande", "after": [], "locks": ["figma"]},
+        {"id": "durcir-permissions-desktop", "after": ["corriger-dependance-livree-desktop"], "locks": ["guide-deploiement", "desktop-npm"]}
+      ]
+    }
+  ]
+}
