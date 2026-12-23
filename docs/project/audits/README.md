@@ -6,6 +6,7 @@ Un audit n'est jamais réécrit après sa date : ses liens et ses chemins sont c
 
 | Date | Résumé | Constats | Plan |
 |---|---|---|---|
+| 2026-12-23 | [résumé](2026-12-23/README.md) | [constats](2026-12-23/findings.md) | [plan](2026-12-23/plan-action.md) |
 | 2026-12-22 | [résumé](2026-12-22/README.md) | [constats](2026-12-22/findings.md) | [plan](2026-12-22/plan-action.md) |
 | 2026-12-19 | [résumé](2026-12-19/README.md) | [constats](2026-12-19/findings.md) | [plan](2026-12-19/plan-action.md) |
 | 2026-12-14 | [résumé](2026-12-14/README.md) | [constats](2026-12-14/findings.md) | [plan](2026-12-14/plan-action.md) |

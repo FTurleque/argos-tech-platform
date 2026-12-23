@@ -5,6 +5,7 @@
 | les vérifications sur environnement réel et leurs résultats | [Validation](validation/README.md) |
 | un audit de code | [Audits](audits/README.md) |
 | une ancienne décision ou un document de cadrage | [Historique](history/README.md) |
+| le suivi des campagnes de sprints | `docs/project/sprints/` : plan dans `campaigns/`, tableau `SUIVI.md` par sprint |
 | les travaux en cours | `openspec list`, dossier `openspec/changes/` |
 | l'état d'une capacité | [Registre des spécifications](../specifications/README.md) |
 | les risques et la dette | [Registre des risques](../architecture/risks/register.md) et [arc42 §11](../architecture/arc42/11-risques-dette.md) |

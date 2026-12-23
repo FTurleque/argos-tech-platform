@@ -1,0 +1,73 @@
+{
+  "campaign": "AUDIT-2026-12-23-S1-S2",
+  "approved": true,
+  "delivery": "merge",
+  "parallel": 2,
+  "decisions": {
+    "date": "2026-12-23",
+    "auteur": "porteur du projet",
+    "portee-de-l-accord": "développer, committer (audit du 2026-12-23 compris), installer les dépendances npm du dépôt, construire et lancer brièvement le client desktop emballé sur ce poste, pousser, une pull request par sprint avec Auto-fix et fusion automatique dans main une fois la CI verte, corriger la CI, archiver, supprimer les branches et worktrees créés par FURY ; ni tag, ni release, ni suppression Docker",
+    "campagne-du-2026-12-22": "AUDIT-2026-12-22-S1 remplacée par celle-ci ; après la fusion de la PR 389 et vérification du contenu sur main, supprimer le worktree fury-sprint-1 et la branche chore/fury-sprint-1",
+    "env-example": "tâches 1.2 et 2.2 de completer-documentation-audit-2026-12-22 sorties de la campagne vers un change séparé ; AUD-DOC-60 reste ouvert",
+    "maquettes-figma": "tâche 5.4 de charger-vues-ihm-a-la-demande reportée, hors campagne",
+    "recettes-nas-second-poste": "recetter-deploiement-nas-et-postes reste reporté (décision du 2026-12-22) ; AUD-DEP-38 reste ouvert, écart au critère de sortie du sprint 1",
+    "publication-desktop": "durcir-permissions-desktop hors campagne : tag et publication hors de l'accord"
+  },
+  "sprints": [
+    {
+      "id": "2026-12-23-S1",
+      "changes": [
+        {
+          "id": "borner-duree-lecture-reponses",
+          "after": [],
+          "locks": [
+            "cloture-sans-code"
+          ]
+        },
+        {
+          "id": "decouper-fichiers-et-attente-e2e",
+          "after": [],
+          "locks": [
+            "cloture-sans-code"
+          ]
+        },
+        {
+          "id": "corriger-dependance-livree-desktop",
+          "after": [],
+          "locks": [
+            "desktop-npm",
+            "workflows-ci",
+            "arc42",
+            "guide-deploiement"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2026-12-23-S2",
+      "changes": [
+        {
+          "id": "aligner-documentation-audit-2026-12-14",
+          "after": [
+            "corriger-dependance-livree-desktop"
+          ],
+          "locks": [
+            "arc42",
+            "guide-deploiement",
+            "scripts-docs"
+          ]
+        },
+        {
+          "id": "completer-documentation-audit-2026-12-22",
+          "after": [
+            "aligner-documentation-audit-2026-12-14"
+          ],
+          "locks": [
+            "arc42",
+            "scripts-docs"
+          ]
+        }
+      ]
+    }
+  ]
+}
