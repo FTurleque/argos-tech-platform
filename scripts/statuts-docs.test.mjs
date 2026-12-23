@@ -213,3 +213,11 @@ test('RI-7 : après un tiret ou « est », un statut exact et l’intitulé d’
     assert.deepEqual(messagesAdr(ligne), [], ligne);
   }
 });
+
+test('RI-7 : un statut écrit après « sont » vaut pour toute la liste', () => {
+  assert.deepEqual(messagesAdr('ADR-0016 et ADR-0022 sont proposés'), [
+    '1 ADR-0016 cité « Proposé », « Accepté » dans son fichier',
+    '1 ADR-0022 cité « Proposé », « Accepté » dans son fichier',
+  ]);
+  assert.deepEqual(messagesAdr('ADR-0016 et ADR-0022 sont `Acceptés` ; ADR-0016 et ADR-0007 sont des cadres proposés'), []);
+});

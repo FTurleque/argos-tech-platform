@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ecartsInterfacesSortantes, ecartsMigrations, ecartsRegistre, ecartsStatutsAdr, ecartsTachesPlanifiees, ecartsTagsPostgres,
-  identifiantDeFichierAdr, identitesPlanifiees, proprietesAdresse, proprietesAdresseInjectees, sectionDe, statutDeFichierAdr,
-  statutsDeIndex, statutsDeSection91, versionPostgresDeCompose,
+  identifiantDeFichierAdr, identitesPlanifiees, lignesDesFrontieres, proprietesAdresse, proprietesAdresseInjectees, sectionDe,
+  statutDeFichierAdr, statutsDeIndex, statutsDeSection91, versionPostgresDeCompose,
 } from './inventaires-docs.mjs';
 
 test("le statut d'un fichier d'ADR est le premier mot de sa ligne Statut", () => {
@@ -274,4 +274,32 @@ test("RI-14 : les propriétés d'adresse se lisent dans les annotations @ConfigP
     '@ConfigProperty(name = "argos.emploi.francetravail.delai") Duration delai,', 'message("argos.message.url invalide")',
   ].join('\n');
   assert.deepEqual(proprietesAdresseInjectees(source), ['argos.emploi.francetravail.url-jeton', 'argos.scm.github.web-url']);
+});
+
+test('RI-14 : la forge GitHub ne se confond pas avec GitHub Releases', () => {
+  const ecartsDe = (texte) => ecartsInterfacesSortantes(['argos.scm.github.url'], [{ libelle: 'arc42 §3.5', texte }])
+    .filter((ecart) => ecart.includes('« GitHub »'));
+  assert.deepEqual(ecartsDe('- API GitLab ;\n- GitHub\nReleases, depuis le client desktop.'),
+    ['interface sortante « GitHub » absente de arc42 §3.5']);
+  assert.deepEqual(ecartsDe('- API GitHub et GitLab ;\n- GitHub Releases.'), []);
+});
+
+test("RI-14 : de D-12, seules les lignes du tableau des frontières sont lues, pas un nœud ni la prose", () => {
+  const diagramme = [
+    'TMDB["«Software System» TMDB"]', 'ADP -->|"B13 GET"| TMDB', '| Frontière | Menace |', '|---|---|',
+    '| B13 Argos → TMDB | fuite de la clé |', '| B15 Argos → France Travail | fuite du secret |', 'Prose sur TMDB.',
+  ];
+  const ecartsDe = (lignes) => ecartsInterfacesSortantes([], [{ libelle: 'D-12', texte: lignesDesFrontieres(lignes.join('\r\n')) }],
+    TABLE_INTERFACES);
+  assert.deepEqual(ecartsDe(diagramme), []);
+  assert.deepEqual(ecartsDe(diagramme.filter((ligne) => !ligne.startsWith('| B13'))), ['interface sortante « TMDB » absente de D-12']);
+});
+
+test("RI-14 : le nom d'une propriété est lu quel que soit son rang dans l'annotation @ConfigProperty", () => {
+  const source = [
+    '@ConfigProperty(defaultValue = "https://exemple.test/(a)", name = "argos.neuve.url") String adresse,',
+    '@ConfigProperty(defaultValue = "name = \\"argos.leurre.url\\"", name = "argos.neuve.delai") Duration delai,',
+    '@ConfigProperty(name = CONSTANTE) String autre, message("argos.message.url")',
+  ].join('\n');
+  assert.deepEqual(proprietesAdresseInjectees(source), ['argos.neuve.url']);
 });

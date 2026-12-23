@@ -26,7 +26,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   ecartsInterfacesSortantes, ecartsMigrations, ecartsRegistre, ecartsStatutsAdr, ecartsTachesPlanifiees, ecartsTagsPostgres,
-  identitesPlanifiees, identifiantDeFichierAdr, proprietesAdresse, proprietesAdresseInjectees, sectionDe, statutDeFichierAdr, statutsDeIndex, statutsDeSection91, versionPostgresDeCompose,
+  identitesPlanifiees, identifiantDeFichierAdr, lignesDesFrontieres, proprietesAdresse, proprietesAdresseInjectees, sectionDe,
+  statutDeFichierAdr, statutsDeIndex, statutsDeSection91, versionPostgresDeCompose,
 } from './inventaires-docs.mjs';
 import {
   changementsSansDate, ecartsChangementsCites, ecartsDecisionProposee, ecartsEnteteFiche, ecartsStatutsAdrCites,
@@ -543,7 +544,8 @@ function verifierInventairesServeur() {
   signalerEcarts(concepts, ecartsTachesPlanifiees(sectionDe(texte, '## 8.5 Résilience', 2), [...new Set(identites)]));
 }
 
-// RI-14 : les adresses sortantes configurées du serveur ont leur interface dans arc42 §3.5 et dans D-12.
+// RI-14 : les adresses sortantes configurées du serveur ont leur interface dans arc42 §3.5 et dans le tableau des
+// frontières de D-12.
 function verifierInterfacesSortantes() {
   const configuration = join(RACINE, 'argos-server', 'src', 'main', 'resources', 'application.properties');
   const contexte = join(ARC42, '03-contexte-perimetre.md');
@@ -555,7 +557,7 @@ function verifierInterfacesSortantes() {
   ]);
   signalerEcarts(contexte, ecartsInterfacesSortantes([...proprietes], [
     { libelle: 'arc42 §3.5', texte: sectionDe(readFileSync(contexte, 'utf8'), '### Interfaces sortantes', 3) },
-    { libelle: rel(frontieres), texte: readFileSync(frontieres, 'utf8') },
+    { libelle: rel(frontieres), texte: lignesDesFrontieres(readFileSync(frontieres, 'utf8')) },
   ]));
 }
 

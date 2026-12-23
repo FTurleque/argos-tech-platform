@@ -10,14 +10,16 @@
 //         des changements actifs et des changements archivés du dépôt ;
 //   RI-14 interfaces sortantes : chaque adresse sortante configurée du serveur (propriété `argos.…` d'application.properties ou
 //         d'un @ConfigProperty) est rattachée à une interface d'INTERFACES_SORTANTES, ou en est exclue avec son motif, et
-//         chaque interface de cette table est nommée par arc42 §3.5 et par D-12.
+//         chaque interface de cette table est nommée par arc42 §3.5 et par une ligne du tableau des frontières de D-12.
 // Les fonctions sont pures (texte en entrée, liste de messages en sortie) ; la lecture des fichiers est dans
 // scripts/verifier-docs.mjs. Source de vérité : le fichier de l'ADR, les fichiers de migration, les identités du code.
 // Un statut illisible, un numéro ou une identité listés deux fois sont des écarts, jamais un accord silencieux.
 // Limites : une annotation @Scheduled sans identité littérale (identité calculée ou absente) n'est pas vue, et une
 // annotation en commentaire est comptée. RI-14 ne lit que les propriétés dont le dernier segment porte le mot `url`, ou est
 // `lien-base` : un hôte réglé par une liste (data.culture.gouv.fr), une adresse donnée par un utilisateur (veille web) ou
-// propre au client desktop (GitHub Releases) reste à tenir à la main ; elle cherche un nom dans le texte, pas une frontière.
+// propre au client desktop (GitHub Releases) reste à tenir à la main. Une propriété que `@ConfigProperty` nomme par une
+// constante, ou qu'un @ConfigMapping porte, n'est vue que si application.properties la déclare. Les nœuds et les flux du
+// diagramme D-12 ne sont pas lus : seul son tableau l'est, sans vérifier que le nom est à la ligne de sa frontière.
 
 // Le statut est le premier mot du texte, en gras ou non dans l'index.
 const STATUT = /^\*{0,2}(Proposé|Accepté|Remplacé|Déprécié|Rejeté)/;
@@ -253,7 +255,7 @@ export function ecartsRegistre(texte, depot) {
 
 /**
  * RI-14 : interface (`nom`, tel qu'arc42 §3.5 et D-12 l'écrivent) ou motif d'exclusion (`exclusion`) de chaque préfixe de
- * propriété d'adresse sortante du serveur.
+ * propriété d'adresse sortante du serveur. `homonyme` est une autre interface dont le nom contient celui-ci.
  */
 export const INTERFACES_SORTANTES = new Map([
   ['argos.sources.osv', { nom: 'OSV' }],
@@ -263,7 +265,7 @@ export const INTERFACES_SORTANTES = new Map([
   ['argos.sources.certfr', { nom: 'CERT-FR' }],
   ['argos.radar.endoflife', { nom: 'endoflife.date' }],
   ['argos.reglementaire.jorf', { nom: 'JORF' }],
-  ['argos.scm.github', { nom: 'GitHub' }],
+  ['argos.scm.github', { nom: 'GitHub', homonyme: 'GitHub Releases' }],
   ['argos.scm.gitlab', { nom: 'GitLab' }],
   ['argos.entites.tmdb', { nom: 'TMDB' }],
   ['argos.entites.musicbrainz', { nom: 'MusicBrainz' }],
@@ -284,10 +286,18 @@ export function proprietesAdresse(texteProprietes) {
   return sansDoublon([...texteProprietes.matchAll(declaration)].map((trouve) => trouve[1]));
 }
 
+// Attributs écrits avant `name`, chaînes comprises : leur contenu (parenthèses, « name = ») n'est pas lu comme du code.
+const ATTRIBUTS_PRECEDENTS = String.raw`(?:[^()"]|"(?:[^"\\]|\\.)*")*?`;
+
 /** Propriétés d'adresse injectées par `@ConfigProperty(name = "…")` dans un source Java. */
 export function proprietesAdresseInjectees(sourceJava) {
-  const annotation = new RegExp(String.raw`@ConfigProperty\s*\(\s*name\s*=\s*"(${PROPRIETE_ADRESSE})"`, 'g');
+  const annotation = new RegExp(String.raw`@ConfigProperty\s*\(${ATTRIBUTS_PRECEDENTS}\bname\s*=\s*"(${PROPRIETE_ADRESSE})"`, 'g');
   return sansDoublon([...sourceJava.matchAll(annotation)].map((trouve) => trouve[1]));
+}
+
+/** Lignes `| B<n> … |` du tableau des frontières de D-12. */
+export function lignesDesFrontieres(texte) {
+  return texte.split('\n').filter((ligne) => /^\| B\d+ /.test(ligne)).join('\n');
 }
 
 /**
@@ -297,10 +307,11 @@ export function proprietesAdresseInjectees(sourceJava) {
 export function ecartsInterfacesSortantes(proprietes, documents, table = INTERFACES_SORTANTES) {
   const prefixes = [...table.keys()];
   const couverte = (propriete) => prefixes.some((prefixe) => propriete === prefixe || propriete.startsWith(`${prefixe}.`));
-  const noms = [...table.values()].map((entree) => entree.nom).filter(Boolean);
+  const interfaces = [...table.values()].filter((entree) => entree.nom);
   const absentes = documents.flatMap(({ libelle, texte }) => {
     const contenu = texte.replace(/\s+/g, ' ');
-    return noms.filter((nom) => !contenu.includes(nom)).map((nom) => `interface sortante « ${nom} » absente de ${libelle}`);
+    const nommee = ({ nom, homonyme }) => (homonyme ? contenu.replaceAll(homonyme, '') : contenu).includes(nom);
+    return interfaces.filter((entree) => !nommee(entree)).map(({ nom }) => `interface sortante « ${nom} » absente de ${libelle}`);
   });
   return [
     ...proprietes.filter((propriete) => !couverte(propriete))

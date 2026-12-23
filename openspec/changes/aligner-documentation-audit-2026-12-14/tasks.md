@@ -22,8 +22,8 @@ Sprint 3 de l'audit du 2026-12-14 (AUD-DOC-54 à AUD-DOC-57), skip_specs: true. 
 ## 3. Interfaces sortantes (AUD-DOC-54)
 
 - [x] 3.1 arc42 §1.5 et §3.1 : TMDB, MusicBrainz et France Travail dans le périmètre et hors frontière (design.md, « Textes cibles ») — vérification : relecture ; `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 3.2 arc42 §3.3 : lignes MusicBrainz et France Travail, ligne TMDB au statut `[EXISTANT]` ; §3.4 : nœuds et flux des trois sources ; §3.5 : les trois dans « Interfaces sortantes » — vérification : diagramme de §3.4 validé par l'outil Mermaid ; `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 3.3 D-11 (`/docs/architecture/diagrams/d-11-deploiement-cible.md:34`) : les trois sources ; D-12 : nœud France Travail, flux et ligne B15 (design.md D1), numéro B15 vérifié sur toutes les branches ; B13 et B14 tels que le sprint 1 les a laissés, relus contre ENT-19 — vérification : deux diagrammes validés par l'outil Mermaid ; `node scripts/verifier-docs.mjs` sans erreur, règle de 2.4 comprise
+- [x] 3.2 arc42 §3.3 : lignes MusicBrainz et France Travail, ligne TMDB au statut `[EXISTANT]` ; §3.4 : nœuds et flux des trois sources ; §3.5 : les trois dans « Interfaces sortantes » — vérification : diagramme de §3.4 validé par l'outil Mermaid ; `node scripts/verifier-docs.mjs` sans erreur
+- [x] 3.3 D-11 (`/docs/architecture/diagrams/d-11-deploiement-cible.md:34`) : les trois sources ; D-12 : nœud France Travail, flux et ligne B15 (design.md D1), numéro B15 vérifié sur toutes les branches ; B13 et B14 tels que le sprint 1 les a laissés, relus contre ENT-19 — vérification : deux diagrammes validés par l'outil Mermaid ; `node scripts/verifier-docs.mjs` sans erreur, règle de 2.4 comprise
 - [x] 3.4 arc42 §8.3 « Appels sortants » : liste des clients alignée sur le code de fin de sprint 1, si elle les énumère encore ; description de D-12 dans `/docs/architecture/diagrams/README.md` si elle cite les frontières — vérification : relecture ; `node scripts/verifier-docs.mjs` sans erreur
 - [x] 3.5 Si HEIMDALL est fusionné (tâche 1.2) : HEIMDALL dans §3.5, D-11 et la table de la règle de 2.4 (`argos.ia.heimdall.url`) — vérification : `node scripts/verifier-docs.mjs` sans erreur
 
@@ -36,13 +36,13 @@ Sprint 3 de l'audit du 2026-12-14 (AUD-DOC-54 à AUD-DOC-57), skip_specs: true. 
 ## 5. Vérifications d'intégration
 
 - [x] 5.1 Valider le changement — vérification : `openspec validate aligner-documentation-audit-2026-12-14 --strict` réussit
-- [ ] 5.2 Rejouer les contrôles de la documentation et des scripts — vérification : `node scripts/verifier-docs.mjs --rendu` (si `mmdc` est installé, sinon outil Mermaid pour D-11, D-12 et §3.4), `node --test scripts/*.test.mjs`, `node scripts/verifier-nommage.mjs` et `archgate check` sans erreur
+- [x] 5.2 Rejouer les contrôles de la documentation et des scripts — vérification : `node scripts/verifier-docs.mjs --rendu` (si `mmdc` est installé, sinon outil Mermaid pour D-11, D-12 et §3.4), `node --test scripts/*.test.mjs`, `node scripts/verifier-nommage.mjs` et `archgate check` sans erreur
 
 ## Matrice de traçabilité
 
 | Constat | Exigence / scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| AUD-DOC-54 (textes) | aucune (`skip_specs`) | design.md D1, « Textes cibles » ; D-11, D-12, §3.4 | 1.1, 3.1, 3.2, 3.3, 3.4, 3.5 | relecture au HEAD ; outil Mermaid ; `node scripts/verifier-docs.mjs` | relecture et contrôle faits ; rendu Mermaid à faire |
+| AUD-DOC-54 (textes) | aucune (`skip_specs`) | design.md D1, « Textes cibles » ; D-11, D-12, §3.4 | 1.1, 3.1, 3.2, 3.3, 3.4, 3.5 | relecture au HEAD ; outil Mermaid ; `node scripts/verifier-docs.mjs` | fait |
 | AUD-DOC-54 (contrôle) | aucune | design.md D2 ; INV-1, INV-2 | 2.3, 2.4, 2.5 | `scripts/inventaires-docs.test.mjs` | fait |
 | AUD-DOC-55 | aucune | design.md D4 ; INV-3 | 2.1, 2.2, 4.1 | `scripts/statuts-docs.test.mjs` ; `node scripts/verifier-docs.mjs` | fait |
 | AUD-DOC-56 | aucune | design.md D3 | 4.3 | `git grep` sans nombre ; `node scripts/verifier-docs.mjs` | fait |
@@ -60,8 +60,9 @@ Relevé du 2026-12-23, branche `docs/fury-2026-12-23-s2`, qui contient `origin/m
 - **1.2** — le code de HEIMDALL est fusionné (commits `53a9cfac` et `b5997dda`) ; `fournisseur-heimdall` est actif et BE-0052 proposé : la tâche 3.5 s'applique, au statut [PROPOSITION].
 - **2.1, 2.2** — avant 2.2, le cas « après un tiret ou après « est » » échoue (22 tests réussis, 1 en échec) et les deux formes, jouées séparément, ne donnent aucun écart ; après, tous réussissent. Écarts nouveaux sur le dépôt : `docs/specifications/entites-suivies.md:14`, texte faux (ADR-0045 y était dit proposé), corrigé ; design.md et proposal.md de ce changement, qui citaient les formes en exemple, reformulés.
 - **2.3, 2.4** — avant 2.4, `scripts/inventaires-docs.test.mjs` échoue au chargement (`ecartsInterfacesSortantes` absente). RI-14 et B15 ne sont cités sur aucune branche hors de ce changement. `argos.reglementaire.legifrance.url` ne forme que des liens (`ConstructionFiches`, `EcheancesReglementaires`) : exclusion motivée. Le motif lit aussi `url-jeton`, que « se termine par `url` » (design.md D2) aurait écarté, et `lien-base`. Avant le groupe 3, `node scripts/verifier-docs.mjs` signale en §3.5 TMDB, MusicBrainz, France Travail, HEIMDALL et les cinq sources d'avis, et dans D-12 France Travail et les cinq sources d'avis : §3.5 et D-12 nomment chaque source d'avis depuis le groupe 3.
-- **3.2, 3.3, 5.2** — ouvertes : `mmdc` n'est pas installé et aucun outil Mermaid n'a validé le rendu de §3.4, D-11 et D-12 ; la syntaxe est relue et `node scripts/verifier-docs.mjs` ne relève aucune erreur. Le nœud France Travail de D-12 s'appelle `EMPLOI`, et non `FT`, pour ne pas ajouter d'identifiant de deux lettres.
-- **5.1, 5.2** — `openspec validate` strict réussit ; `node --test scripts/*.test.mjs` : 219 réussis ; `verifier-docs`, `verifier-nommage` et `verifier-configuration` sans erreur ; `archgate check` sort en 0 sans exécuter de règle, sa seule règle portant sur `docs/architecture/adr/` et `.archgate/`, non modifiés.
+- **3.2, 3.3, 5.2** — le pilote a rendu §3.4, D-11 et D-12 (texte du commit `c5215aa3`) avec l'outil Mermaid du connecteur, sans erreur, le 2026-12-23 ; ces trois blocs n'ont pas changé depuis. Le nœud France Travail de D-12 s'appelle `EMPLOI`, et non `FT`, pour ne pas ajouter d'identifiant de deux lettres.
+- **Relecture de `c5215aa3`** — RI-14 cherche la forge GitHub hors de « GitHub Releases », lit les seules lignes du tableau des frontières de D-12 et le `name` d'un `@ConfigProperty` à tout rang ; RI-7 lit « sont ». Quatre tests en échec avant la correction (55 réussis, 4 en échec dans les deux fichiers), réussis après. La règle a signalé huit noms absents du tableau (cinq sources d'avis, endoflife.date, JORF, Ollama), ajoutés aux lignes B6 et B8.
+- **5.1, 5.2** — `openspec validate` strict réussit ; `node --test scripts/*.test.mjs` : 223 réussis ; `verifier-docs`, `verifier-nommage` et `verifier-configuration` sans erreur ; `archgate check` sort en 0 sans exécuter de règle, sa seule règle portant sur `docs/architecture/adr/` et `.archgate/`, non modifiés.
 - **4.2, 4.3** — les trois `git grep` des tâches ne rendent rien.
 
 ## Workflow follow-up
