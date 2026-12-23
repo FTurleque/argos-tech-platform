@@ -71,7 +71,7 @@ Aucun écart constaté entre les procédures de `recette-poste.md` et les tâche
 - **Exploitation et observabilité** : relevés `docker compose ps`, `docker stats`, `docker inspect`, `docker network inspect`.
 - **Documentation durable à mettre à jour** : `/docs/project/validation/recette-poste.md` (résultats datés), fiches `exploitation-plateforme`, `comptes-acces` et `notifications-poste` (statuts selon les preuves).
 - **ADR** : aucun.
-- **Dépendances entre changements** : les recettes du client desktop (tâches 2.2 et 2.3) suivent [`corriger-dependance-livree-desktop`](/openspec/changes/corriger-dependance-livree-desktop/proposal.md) (AUD-DEP-40), pour porter sur la version finale du client.
+- **Dépendances entre changements** : les recettes du client desktop (tâches 2.2 et 2.3) suivent [`corriger-dependance-livree-desktop`](/openspec/changes/archive/2026-12-23-corriger-dependance-livree-desktop/proposal.md) (AUD-DEP-40), pour porter sur la version finale du client.
 
 ## Conception requise
 

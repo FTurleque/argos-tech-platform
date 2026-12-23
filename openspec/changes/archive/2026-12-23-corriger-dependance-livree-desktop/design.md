@@ -10,7 +10,7 @@ Voir proposal.md, « Sources et preuves ». `electron-updater` n'est chargé que
 
 ## Exigences couvertes
 
-Aucune exigence nouvelle (`skip_specs: true`) ; NOT-08 reste tenue. Constat couvert : AUD-DEP-40 (D1, D2).
+Aucune exigence nouvelle (`skip_specs: true`) ; NOT-08 reste tenue. Constat couvert : AUD-DEP-40 (D1 à D3).
 
 ## Objectifs et non-objectifs
 
@@ -26,11 +26,13 @@ Aucune exigence nouvelle (`skip_specs: true`) ; NOT-08 reste tenue. Constat couv
 | Composant | Responsabilité dans ce changement | Ne doit pas | Statut |
 |---|---|---|---|
 | Client desktop | livrer `semver` corrigé | changer la recherche de version | modifié |
+| `scripts/verifier-licences-npm.mjs` | refuser une dépendance livrée marquée de développement | signaler une dépendance facultative ou un pair installé pour l'outillage | modifié |
 | Workflows GitHub Actions | deux seuils : livré et arbre complet | affaiblir le seuil `high` existant | modifiés |
 
 ## Modèle de domaine et invariants
 
 - **INV-1** : les deux workflows emploient les mêmes valeurs de seuil.
+- **INV-2** : aucune dépendance obligatoire livrée ne porte `dev` ou `devOptional` dans le `package-lock.json`.
 
 ## Traitements et interactions
 
@@ -92,6 +94,15 @@ Les clients installés gardent l'ancienne version jusqu'à une nouvelle publicat
 - **Compromis** : deux variables à garder égales entre les workflows (INV-1).
 - **ADR** : non.
 
+### D3 — Marques de développement du verrou
+
+- **Statut** : [PROPOSITION]
+- **Choix** : `scripts/verifier-licences-npm.mjs` compare les dépendances qu'il atteint depuis `dependencies` aux marques du verrou et échoue sur une dépendance obligatoire marquée `dev` ou `devOptional`.
+- **Justification** : `npm audit --omit=dev` se fie à ces marques ; après la suppression de la copie imbriquée de `semver`, npm 11.16.0 laisse `dev` sur celle de la racine jusqu'à une seconde régénération du verrou. Le script calcule déjà l'ensemble livré, et la CI et la publication le lancent pour l'IHM et le desktop.
+- **Alternatives écartées** : script séparé — referait le même parcours du verrou ; relecture du verrou — l'erreur passe inaperçue, l'audit restant vert.
+- **Compromis** : une dépendance facultative ou un pair marqué `dev` n'est pas signalé, la marque y étant légitime quand seul l'outillage l'installe. `devOptional` est refusé comme marque fausse, bien que `npm audit --omit=dev` voie le paquet.
+- **ADR** : non.
+
 ## Risques
 
 - `semver` 7.8.6 incompatible avec `electron-updater` → essai sur une application emballée (tâche 1.3) avant livraison.
@@ -104,13 +115,14 @@ Voir proposal.md, « Écarts constatés ».
 
 | Constat | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| AUD-DEP-40 (dépendance) | commande | `npm audit --omit=dev --audit-level=moderate` : échec avant, succès après ; `npm ls semver` | à faire |
-| AUD-DEP-40 (comportement) | unitaire, poste | `argos-desktop/test/mise-a-jour.test.js` ; recherche de version dans une application emballée | tests existants ; essai à faire |
-| AUD-DEP-40 (seuil) | intégration continue | étape rouge avec l'ancien verrou, verte avec le nouveau | à faire |
+| AUD-DEP-40 (dépendance) | commande | `npm audit --omit=dev --audit-level=moderate` : échec avant, succès après ; `npm ls semver` | faite |
+| AUD-DEP-40 (comportement) | unitaire, poste | `argos-desktop/test/mise-a-jour.test.js` ; recherche de version dans une application emballée | faite |
+| AUD-DEP-40 (seuil) | intégration continue | étape rouge avec l'ancien verrou, verte avec le nouveau | faite, CI comprise |
+| AUD-DEP-40 (marques du verrou) | unitaire, commande | `scripts/verifier-licences-npm.test.mjs` ; script en échec sur le verrou marqué, vert sur le verrou régénéré | faite |
 
 ## Documentation durable impactée
 
-- arc42 §8.11 (« `npm audit` », « Publication du client desktop ») ; `/docs/user/deploiement/synology-et-pc.md` (publication) ; `.claude/rules/deploiement-configuration.md`.
+- arc42 §8.11 (« `npm audit` », « Publication du client desktop ») ; `/docs/user/deploiement/synology-et-pc.md` (publication) ; `README.md` (vérifications locales) ; `.claude/rules/deploiement-configuration.md`.
 
 ## Questions ouvertes
 

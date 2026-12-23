@@ -57,6 +57,8 @@ export const CONTROLES = [
   { nom: 'licences-npm', concerne: (chemin) => /^argos-(ui|desktop)\/package(-lock)?\.json$/.test(chemin),
     commandes: [
       'node scripts/verifier-licences-npm.mjs --paquet argos-ui --paquet argos-desktop',
+      'npm --prefix argos-ui audit --omit=dev --audit-level=moderate',
+      'npm --prefix argos-desktop audit --omit=dev --audit-level=moderate',
       'npm --prefix argos-ui audit --audit-level=high',
       'npm --prefix argos-desktop audit --audit-level=high',
     ] },

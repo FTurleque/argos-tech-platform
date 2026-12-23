@@ -23,6 +23,8 @@ description: Mettre à jour les dépendances, images, actions GitHub d'ARGOS, tr
    mvn -B -f argos-server/pom.xml clean verify
    mvn -B -f argos-server/pom.xml -P licences validate
    node scripts/verifier-licences-npm.mjs --paquet argos-ui --paquet argos-desktop
+   npm --prefix argos-ui audit --omit=dev --audit-level=moderate
+   npm --prefix argos-desktop audit --omit=dev --audit-level=moderate
    npm --prefix argos-ui audit --audit-level=high
    npm --prefix argos-desktop audit --audit-level=high
    npm --prefix e2e audit --audit-level=high

@@ -2,7 +2,7 @@
 # AUD-DEP-29, AUD-DEP-30, AUD-SEC-33). Sur une étiquette desktop-v<version>, trois jobs se suivent :
 # - « verifications » (lecture seule) : étiquette égale à la version de argos-desktop/package.json, commit étiqueté
 #   présent sur main, vérifications du desktop (syntaxe, typage, tests), tests et typage de l'IHM, npm audit de l'IHM et
-#   du desktop au seuil de l'intégration continue (NPM_AUDIT_NIVEAU de integration-continue.yml) ;
+#   du desktop aux seuils de l'intégration continue (NPM_AUDIT_NIVEAU et NPM_AUDIT_NIVEAU_LIVRE) ;
 # - « construction » (lecture seule, sans jeton OIDC) : IHM construite sans adresse de serveur (le desktop la fournit à
 #   l'exécution), contrôle qu'aucune adresse locale n'y est figée, installeurs Windows (NSIS) et Linux (AppImage)
 #   construits par electron-builder sans publication, fusibles Electron du binaire décompressé contrôlés (NOT-11 :
@@ -34,8 +34,9 @@ concurrency:
 
 env:
   NODE_VERSION: '22'
-  # Seuil de npm audit : même valeur que NPM_AUDIT_NIVEAU de integration-continue.yml.
+  # Seuils de npm audit (arbre complet, dépendances livrées) : mêmes valeurs que dans integration-continue.yml.
   NPM_AUDIT_NIVEAU: high
+  NPM_AUDIT_NIVEAU_LIVRE: moderate
 
 jobs:
   verifications:
@@ -77,6 +78,10 @@ jobs:
         run: |
           npm --prefix argos-ui test
           npm --prefix argos-ui run typecheck
+      - name: npm audit des dépendances livrées de l'IHM et du desktop
+        run: |
+          (cd argos-ui && npm audit --omit=dev --audit-level="$NPM_AUDIT_NIVEAU_LIVRE")
+          (cd argos-desktop && npm audit --omit=dev --audit-level="$NPM_AUDIT_NIVEAU_LIVRE")
       - name: npm audit de l'IHM et du desktop
         run: |
           (cd argos-ui && npm audit --audit-level="$NPM_AUDIT_NIVEAU")
