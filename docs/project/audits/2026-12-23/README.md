@@ -1,53 +1,51 @@
-# Audit technique d'ARGOS — 23/12/2026
+# Audit technique d'ARGOS — 23/12/2026, après-midi
 
-**Base** 91ab626a (précédente : bdbecf2b, 22/12), 13 commits et 66 fichiers plus tard. **Périmètre** : profil complet, 7 axes ; les constats à traiter du 22/12 rejoués ; delta relu ; aucun code applicatif modifié.
+**Base** 643a68ca (passage de ce matin : 91ab626a), 22 commits et 81 fichiers plus tard. **Périmètre** : profil complet, 7 axes ; les constats à traiter de ce matin rejoués ; delta relu ; aucun code applicatif modifié.
 
-**12 constats restent à traiter sur 282** : 0 Critique, 0 Élevée, 1 Moyenne, 11 Faibles.
+**3 constats restent à traiter sur 283** : 0 Critique, 0 Élevée, 0 Moyenne, 3 Faibles.
 
 ## Bilan
 
-Sur les 13 constats à traiter le 22/12, 1 est fermé avec réserve : AUD-PER-47, la lecture sans échéance des réponses externes, corrigée par EXP-30 (la fusion avec AUD-SEC-46 est soldée aussi). Les 12 autres sont ouverts et inchangés : les recettes (AUD-DEP-38), la vulnérabilité du desktop (AUD-DEP-40), les tâches OpenSpec non cochées (AUD-TST-41) et neuf écarts documentaires. Le delta ajoute une observation Info (AUD-PER-48). Aucune arête de dépendance nouvelle : les imports ajoutés ne visent que le socle commun.
+Sur les 12 constats à traiter de ce matin, 9 sont fermés : la vulnérabilité du desktop (AUD-DEP-40), AUD-DOC-54, 56, 57, 58, 61, 62, 63 et 67. AUD-TST-41 devient partiel (tâche 5.3 cochée, maquettes Figma restantes), AUD-DEP-38 (recettes) et AUD-DOC-60 (doublon de .env.example) restent ouverts. Le delta ajoute une observation Info (AUD-DEP-42, le seuil moderate de la CI sur les dépendances livrées). Les huit gates documentaires passent.
 
 ## Notes par axe
 
-| Axe | 22/12 | 23/12 | Calcul |
+| Axe | matin | après-midi | Calcul |
 |---|---|---|---|
 | Architecture | 100 | 100 | 100 = 100 |
 | Qualité | 100 | 100 | 100 = 100 |
 | Sécurité | 100 | 100 | 100 = 100 |
 | Tests | 99 | 99 | 100 − 1×1 = 99 |
-| Performance | 96 | 100 | 100 = 100 |
-| Dépendances | 98 | 98 | 100 − 1×2 = 98 |
-| Documentation | 88 | 88 | 100 − 4×1 − 1×8 = 88 |
+| Performance | 100 | 100 | 100 = 100 |
+| Dépendances | 98 | 99 | 100 − 1×1 = 99 |
+| Documentation | 88 | 99 | 100 − 1×1 = 99 |
 
 Barème : 100 − 25 par Critique − 10 par Élevée − 4 par Moyenne − 1 par Faible, sur les constats à traiter.
 
-## Constats majeurs
+## Constats restants
 
-- **AUD-TST-41** (Faible) : Le changement qui retire l'attente fixe du parcours E2E est livré sans la campagne E2E complète ni la durée de l'étape relevées (tâche 5.3 non cochée)
-- **AUD-DEP-38** (Faible) : Les preuves d'exploitation sur NAS et depuis un second poste (recettes R-6, R-6b, R-7) ne sont toujours pas faites
-- **AUD-DEP-40** (Faible) : npm audit du desktop signale 2 vulnérabilités modérées dans une dépendance d'exécution (electron-updater, semver 7.7.4 : ReDoS GHSA-rfgr-cjwv-66j6) que le seuil de la CI (high) ne voit pas
-- **AUD-DOC-54** (Moyenne) : Les inventaires d'interfaces sortantes d'arc42 et des diagrammes omettent France Travail (aucune frontière de confiance pour son secret OAuth2) et, selon les documents, MusicBrainz et TMDB
-- **AUD-DOC-56** (Faible) : Le README racine, le README d'architecture et arc42 §1 annoncent 20 spécifications principales (22 au HEAD) et le statut omet les capacités récentes
+- **AUD-TST-41** (Faible, Partiel) : Le changement qui retire l'attente fixe du parcours E2E est livré sans la campagne E2E complète ni la durée de l'étape relevées (tâche 5.3 non cochée)
+- **AUD-DEP-38** (Faible, Ouvert) : Les preuves d'exploitation sur NAS et depuis un second poste (recettes R-6, R-6b, R-7) ne sont toujours pas faites
+- **AUD-DOC-60** (Faible, Ouvert) : .env.example porte deux fois le bloc HEIMDALL et plusieurs variables sans commentaire, alors que le guide dit qu'il commente les réglages
 
 ## Thèmes transverses
 
-- **Le seul constat Moyen du code est soldé en un jour.** La lecture du corps d'une réponse externe n'avait aucune échéance pour sept appelants, dont les trois sources externes (AUD-PER-47). Le changement EXP-30 la borne partout : chaque lecture réseau se fait sous le délai de sa source, et un test d'architecture interdit d'en écrire une autre. La seule lecture sans échéance restante est locale (une entrée d'archive sur disque). La fermeture garde une réserve : la suite Maven n'a pas été relancée par l'audit.
-- **Les recettes réelles et la vulnérabilité du desktop attendent.** Aucune recette de la connexion depuis un second poste, de la restauration sur le NAS ou de l'installation du poste n'est consignée, et deux tâches OpenSpec livrées restent non cochées. Les deux vulnérabilités modérées d'electron-updater (semver) ont leur changement (corriger-dependance-livree-desktop, 0 tâche sur 8) mais pas leur correctif ; le seuil de la CI reste « high ».
-- **La documentation attend ses deux changements.** Les liens et ancres sont intacts après la réorganisation du 22/12 et tous les gates documentaires passent, mais aucun gate ne couvre les inventaires d'interfaces sortantes (HEIMDALL absent), le statut de l'ADR-0007 encore « proposé » dans arc42, le doublon de .env.example ni les chiffres de synthèse. Les changements qui les portent (completer-documentation-audit-2026-12-22, 0 tâche sur 14 ; aligner-documentation-audit-2026-12-14, 0 sur 17) n'ont pas démarré.
+- **Le stock du 23/12 est soldé en une journée.** Les deux sprints de la campagne du jour ont livré : la lecture sous échéance des réponses externes (EXP-30, déjà fermée ce matin), le correctif de la dépendance vulnérable du desktop avec un seuil de CI qui l'aurait vue, et les neuf écarts documentaires (inventaires d'interfaces sortantes avec HEIMDALL, statuts, chiffres, origine des skills). Neuf constats sont fermés depuis le dernier passage, preuves de code et de documents à l'appui.
+- **Ce qui reste demande un geste humain ou un gate.** Les recettes sur le NAS et depuis un second poste ne se remplacent par aucun correctif (AUD-DEP-38), les maquettes Figma attendent le quota du connecteur (AUD-TST-41), et le doublon de .env.example survit parce qu'aucun gate ne détecte une clé définie deux fois (AUD-DOC-60).
 
 ## Sprints
 
 | Sprint | Titre | Constats | Charge |
 |---|---|---|---|
-| 1 | Poste desktop et recettes | 3 | 1,5 à 5 j |
-| 2 | Documentation alignée sur le code au HEAD | 9 | 2,25 à 9 j |
+| 1 | Recettes et suites OpenSpec | 2 | 1,25 à 4 j |
+| 2 | Documentation alignée sur le code au HEAD | 1 | 0,25 à 1 j |
 
-Chemin critique : AUD-DEP-40, AUD-DEP-38. Détail dans `sprints.md`.
+Chemin critique : AUD-DEP-38, AUD-TST-41. Détail dans `sprints.md`.
 
 ## Preuves et angles morts
 
-- Preuve serveur : aucun Maven ni test lancé pendant cette mise à jour ; la fermeture d'AUD-PER-47 repose sur la lecture du code, des tests ajoutés et du journal de preuves du changement. Le delta a été relu directement (13 commits, 66 fichiers), sans relecture par axe : les autres axes sont reportés du 22/12 et ne sont confirmés que par l'absence de modification des fichiers concernés.
+- Preuve serveur : aucun Maven ni test serveur lancé pendant cette mise à jour. Rejoués : les huit gates documentaires du dépôt (tous au code 0), `npm audit --omit=dev --package-lock-only` du desktop (0 vulnérabilité) et les tests node des scripts et des hooks.
+- Le delta ne touche aucun fichier Java de production : seules les sources du matin (EXP-30) sont à comparer, et elles ont été relues ce matin. Les autres axes sont reportés de ce matin ; la CI GitHub n'a pas été consultée.
 - Aucun test, aucun mvn : le comportement de ComptesService, d'AbonnementsDesProfils et de la matrice des rôles est établi par lecture du code et des tests, pas par exécution.
 - Dépendances Maven (quarkus-mcp 2.1.1, maven-artifact 3.10.3, surefire 3.7.0, Quarkus 3.40.2.1) : lues dans pom.xml seulement, aucune CVE vérifiée (OSV inaccessible, pas de scan Maven) ; maven-artifact est livré dans l'image.
 - Electron 45.8.2 : npm audit n'émet aucun avis, mais la base d'avis npm peut être en retard sur les correctifs Chromium ; non recoupé avec les notes de version Electron.

@@ -1,4 +1,4 @@
-# Architecture observée au 23/12/2026 (base 91ab626a)
+# Architecture observée au 23/12/2026 (base 643a68ca, graphe inchangé depuis ce matin : aucun fichier Java de production modifié)
 
 > Mise à jour du 23/12 : volumes ajustés du delta (différence git : aucun fichier nouveau, environ +150 lignes dont +113 dans `commun`), non recomptés ; arêtes contrôlées sur les imports ajoutés (aucune nouvelle).
 

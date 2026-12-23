@@ -1,6 +1,6 @@
-# Constats — audit du 23/12/2026 (base 91ab626a)
+# Constats — audit du 23/12/2026, après-midi (base 643a68ca)
 
-12 constats restent à traiter sur 282 (0 Critique, 0 Élevée, 1 Moyenne, 11 Faibles). Les constats Documentation viennent en dernier. Source structurée : `findings.json`.
+3 constats restent à traiter sur 283 (0 Critique, 0 Élevée, 0 Moyenne, 3 Faibles). Les constats Documentation viennent en dernier. Source structurée : `findings.json`.
 
 ## Constats à traiter
 
@@ -8,15 +8,15 @@
 
 | | |
 |---|---|
+| Statut | Partiel |
 | Sévérité | Faible |
 | Axe | Tests |
 | Effort | S |
 | Sprint | S1 |
-| Prérequis | — |
-| Débloque | — |
-| Fusionné avec | — |
 
 **Preuve.** openspec/changes/decouper-fichiers-et-attente-e2e/tasks.md : « - [ ] 5.3 Campagne E2E complète (npm --prefix e2e test, ou job E2E de la pull request), dont chaine-automatisee.spec.ts, recherche.spec.ts et desktop/recherche.spec.ts… durée de l'étape de l'abonnement suspendu relevée » ; seules preuves : parcours chaine-automatisee seul vert en local (49,4 s) et recherche.spec.ts portail-web ; le parcours desktop de la recherche découpée n'est pas rejoué dans ce changement. Même défaut mineur : charger-vues-ihm-a-la-demande/tasks.md 5.4 (maquettes) non cochée.
+
+**Vérification du 2026-12-23.** La tâche 5.3 est cochée avec ses preuves (CI de la PR 360, durée de l'étape 13,0 s) ; la tâche 5.4 (maquettes Figma) reste non cochée. openspec/changes/archive/2026-12-23-decouper-fichiers-et-attente-e2e/tasks.md:39 (« [x] 5.3 ») et :70-71 (preuves : job E2E vert sur la PR 360, durée de l'étape de l'abonnement suspendu) ; openspec/changes/charger-vues-ihm-a-la-demande/tasks.md:39 (« [ ] 5.4 Mettre à jour les maquettes Figma », quota du connecteur épuisé le 16/12).
 
 **Impact.** Les statuts « Fermé » d'AUD-QUA-44 et AUD-TST-40 reposent sur des preuves locales partielles pour la partie E2E ; une régression du parcours desktop de la recherche découpée ne serait vue que par le job de la PR.
 
@@ -26,205 +26,51 @@
 
 | | |
 |---|---|
+| Statut | Ouvert |
 | Sévérité | Faible |
 | Axe | Dépendances |
 | Effort | M |
 | Sprint | S1 |
-| Prérequis | AUD-DEP-40 |
-| Débloque | — |
-| Fusionné avec | — |
 
 **Preuve.** openspec/changes/recetter-deploiement-nas-et-postes/tasks.md:17 (« - [ ] 2.1 Recette R-7 depuis un second poste du réseau » non cochée) ; docs/deploiement/recette-poste.md:12-13 (R-6 et R-6b « à rejouer sur le NAS ») ; openspec/changes/archive/2026-12-09-exiger-https-portail-distant/tasks.md:33 (4.2 reportée sur cette recette) ; docs/deploiement/synology-et-pc.md:169 (accès distant en https exigé, ACC-16)
+
+**Vérification du 2026-12-23.** Toujours vrai au HEAD : aucune recette R-6, R-6b ou R-7 n'est consignée. openspec/changes/recetter-deploiement-nas-et-postes/tasks.md:19 (« [ ] 2.1 Recette R-7 depuis un second poste du réseau ») ; docs/project/validation/recette-poste.md:12-16 (R-6, R-6b, R-7, R-8 « à rejouer » sur le NAS).
 
 **Impact.** Le durcissement (HTTPS obligatoire hors localhost, proxy Keycloak X-Forwarded, KC_PROXY_HEADERS: xforwarded dans compose.yaml:156, chiffrement des sauvegardes) n'est vérifié que sur un PC Windows en pile isolée ; une erreur de configuration du proxy ou de la restauration sur le NAS ne serait détectée qu'à l'usage. Sans exploitation à distance connue.
 
 **Action.** Jouer R-7 depuis un second poste en HTTPS, puis R-6 et R-6b sur le NAS, et consigner les constats datés dans recette-poste.md.
 
-### AUD-DEP-40 — npm audit du desktop signale 2 vulnérabilités modérées dans une dépendance d'exécution (electron-updater, semver 7.7.4 : ReDoS GHSA-rfgr-cjwv-66j6) que le seuil de la CI (high) ne voit pas
-
-| | |
-|---|---|
-| Sévérité | Faible |
-| Axe | Dépendances |
-| Effort | S |
-| Sprint | S1 |
-| Prérequis | — |
-| Débloque | AUD-DEP-38 |
-| Fusionné avec | — |
-
-**Preuve.** commande `npm audit --omit=dev` dans argos-desktop le 2026-12-19 : « 2 moderate severity vulnerabilities » (semver 7.0.0-7.8.5 sous node_modules/electron-updater/node_modules/semver, lock : 7.7.4 ; electron-updater 6.8.12 dans le lock) ; .github/workflows/integration-continue.yml:31 (NPM_AUDIT_NIVEAU: high) et :135 ; argos-desktop/src/main.js:401 (electron-updater chargé dans l'application empaquetée) ; le constat AUD-DEP-11 du 14/12 notait « aucune vulnérabilité livrée » pour le desktop. argos-ui et e2e : 0 vulnérabilité.
-
-**Impact.** Déni de service par expression régulière dans l'analyse de plages de versions de semver. Atteignabilité depuis electron-updater non démontrée : il analyse les versions du fichier latest*.yml publié par le mainteneur sur GitHub Releases, donc pas d'entrée d'un tiers connue. La CI reste verte, l'écart n'est visible qu'à la main.
-
-**Action.** Forcer semver >= 7.8.6 sous electron-updater (overrides d'argos-desktop/package.json, comme déjà fait pour tar) ou attendre la montée d'electron-updater par Renovate ; ne pas appliquer `npm audit fix --force` (rétrograde electron-updater en 6.6.8). Envisager un seuil moderate pour les dépendances livrées.
-
-### AUD-DOC-54 — Les inventaires d'interfaces sortantes d'arc42 et des diagrammes omettent France Travail (aucune frontière de confiance pour son secret OAuth2) et, selon les documents, MusicBrainz et TMDB
-
-| | |
-|---|---|
-| Sévérité | Moyenne |
-| Axe | Documentation |
-| Effort | S |
-| Sprint | S2 |
-| Prérequis | — |
-| Débloque | — |
-| Fusionné avec | — |
-
-**Preuve.** docs/architecture/arc42/03-contexte-perimetre.md:23-31 (liste « Hors frontière ARGOS » sans TMDB, MusicBrainz ni France Travail) et :50-58 (tableau §3.3 : TMDB présent à la ligne 52, MusicBrainz et France Travail absents) ; docs/architecture/diagrams/d-11-deploiement-cible.md:34 (sources publiques sans TMDB, MusicBrainz, France Travail) ; docs/architecture/diagrams/d-12-frontieres-confiance.md:12-13,76-77 (T = TMDB et MB = MusicBrainz, frontières B13 et B14 ; aucune frontière pour France Travail) ; docs/architecture/arc42/01-introduction-objectifs.md:56-57 (périmètre sans entités ni baromètres). Code : argos-server/src/main/java/io/argos/ingestion/francetravail/ClientMarcheTravail.java (OAuth2 client_credentials), .env.example:156-161, compose.yaml:272-277, ADR-0046 Accepté. Seuls arc42/05 et arc42/08 décrivent France Travail.
-
-**Impact.** L'analyse de sécurité (D-12) et la vue contexte ne montrent pas un flux sortant qui porte un identifiant et un secret client : un lecteur ne voit ni la frontière, ni ses mesures (jeton, débit, redirections). L'inventaire des interfaces sortantes n'est plus la source qu'il prétend être, la même lacune qu'AUD-DOC-49 avait relevée pour data.culture.gouv.fr.
-
-**Action.** Ajouter France Travail (frontière B15 : secret OAuth2, adresses configurées, aucune redirection, débit) et MusicBrainz à arc42 §3.1 et §3.3, TMDB, MusicBrainz et France Travail à d-11:34 et au périmètre de §1.5 ; faire contrôler la liste par inventaires-docs.mjs (une interface sortante par propriété argos.*.url).
-
-### AUD-DOC-56 — Le README racine, le README d'architecture et arc42 §1 annoncent 20 spécifications principales (22 au HEAD) et le statut omet les capacités récentes
-
-| | |
-|---|---|
-| Sévérité | Faible |
-| Axe | Documentation |
-| Effort | S |
-| Sprint | S2 |
-| Prérequis | — |
-| Débloque | — |
-| Fusionné avec | — |
-
-**Preuve.** README.md:16, docs/architecture/README.md:9 et docs/architecture/arc42/01-introduction-objectifs.md:15 (« 20 spécifications principales ») ; ls openspec/specs : 22 dossiers portant spec.md (a-propos-aide, affichage-personnalise, catalogue-sujets, entites-suivies et profil-artiste en font partie), plus profil-emploi en fiche (docs/specifications/profil-emploi.md) et en changement actif barometres-emploi ; README.md:15-17 et :19-27 ne citent ni les entités suivies (cinéma, musique), ni les sujets, ni les baromètres emploi, ni le thème d'affichage, ni TMDB, MusicBrainz et France Travail.
-
-**Impact.** Chiffre faux dans le point d'entrée du dépôt et dans deux documents d'architecture ; le lecteur sous-estime le périmètre livré (le registre docs/specifications/README.md, lui, est à jour).
-
-**Action.** Remplacer le décompte par un renvoi au registre (ou 22), compléter la liste des capacités du README et ajouter les services externes optionnels ; faire contrôler le nombre par inventaires-docs.mjs.
-
-### AUD-DOC-57 — Le guide de déploiement dit que .env.example ne porte pas encore les variables TMDB, MusicBrainz et France Travail : il les porte
-
-| | |
-|---|---|
-| Sévérité | Faible |
-| Axe | Documentation |
-| Effort | S |
-| Sprint | S2 |
-| Prérequis | — |
-| Débloque | — |
-| Fusionné avec | — |
-
-**Preuve.** docs/deploiement/synology-et-pc.md:542 (« .env.example ne la porte pas encore », ARGOS_ENTITES_TMDB_CLE), :550 (ARGOS_ENTITES_MUSICBRAINZ_CONTACT) et :567 (France Travail) contre .env.example:151 (ARGOS_ENTITES_TMDB_CLE), :153 (ARGOS_ENTITES_MUSICBRAINZ_CONTACT), :156-161 (ARGOS_EMPLOI_FRANCETRAVAIL_*) et compose.yaml:262-277 (variables transmises au conteneur argos).
-
-**Impact.** L'exploitant cherche en vain ou recopie à la main des variables déjà prévues ; la phrase contredit aussi le contrôle de parité de verifier-configuration.mjs que le même guide cite (synology-et-pc.md:446).
-
-**Action.** Remplacer la parenthèse par « renseignez-la dans .env (modèle .env.example:151) » aux trois endroits ; documenter ARGOS_ENTITES_MUSICBRAINZ_CADENCE et ARGOS_CONSERVATION_CACHE_MUSICBRAINZ dans .env.example si l'exploitant doit pouvoir les régler.
-
-### AUD-DOC-58 — L'inventaire des diagrammes annonce les migrations « V1 à V59 » alors que le dépôt va jusqu'à V60
-
-| | |
-|---|---|
-| Sévérité | Faible |
-| Axe | Documentation |
-| Effort | S |
-| Sprint | S2 |
-| Prérequis | — |
-| Débloque | — |
-| Fusionné avec | — |
-
-**Preuve.** docs/architecture/diagrams/README.md:40 (« migrations V1 à V59 du dépôt (V29, V32, V38, V39, V45 et V52 n'existent pas) ») contre argos-server/src/main/resources/db/migration (54 fichiers, V1 à V60, trous 29, 32, 38, 39, 45, 52 : script de décompte) ; docs/architecture/diagrams/d-13-modele-physique.md:3 et :673-674 décrivent déjà V60 ; arc42/08-concepts-transverses.md : 54 lignes de migration, V60 comprise ; `node .claude/scripts/numeros-libres.mjs` : prochaine migration V61.
-
-**Impact.** Chiffre périmé dans l'inventaire qui sert de point d'entrée aux diagrammes ; il contredit D-13 qu'il décrit. verifier-docs.mjs ne contrôle pas cette plage.
-
-**Action.** Remplacer « V59 » par « V60 » et décrire V59 et V60 dans la ligne D-13 ; faire lire la plage par verifier-docs.mjs (règle sur la plus haute migration) pour que le contrôle échoue au prochain ajout.
-
 ### AUD-DOC-60 — .env.example porte deux fois le bloc HEIMDALL et plusieurs variables sans commentaire, alors que le guide dit qu'il commente les réglages
 
 | | |
 |---|---|
+| Statut | Ouvert |
 | Sévérité | Faible |
 | Axe | Documentation, Dépendances |
 | Effort | S |
 | Sprint | S2 |
-| Prérequis | — |
-| Débloque | — |
-| Fusionné avec | AUD-DEP-39 |
 
 **Preuve.** .env.example:149-157 et :175-183 (blocs identiques ARGOS_IA_HEIMDALL_ACTIVE, _URL, _JETON, _DELAI, _HOTES_HTTP, non commentés) : script de recherche de doublons, clés en double 153/179, 154/180, 155/181, 156/182, 157/183 ; :159-162 (ARGOS_SUJETS_STATISTIQUES_CRON, ARGOS_ENTITES_TMDB_CLE, ARGOS_ENTITES_MUSICBRAINZ_CONTACT) sans commentaire ni défaut explicité ; docs/deploiement/synology-et-pc.md:447 (« réglages facultatifs commentés avec leur défaut »). `node scripts/verifier-configuration.mjs` : code 0, sans sortie. ‖ Vu aussi par l'axe Dépendances (AUD-DEP-39) : .env.example:149-157 et :175-183 (mêmes clés ARGOS_IA_HEIMDALL_ACTIVE=false, _URL, _JETON= vide, _DELAI, _HOTES_HTTP= vides, définies deux fois ; commentaire identique)
+
+**Vérification du 2026-12-23.** Toujours vrai au HEAD : le bloc HEIMDALL est défini deux fois dans .env.example. .env.example:149-157 et :175-183 (mêmes clés ARGOS_IA_HEIMDALL_ACTIVE, _URL, _JETON, _DELAI, _HOTES_HTTP, définies deux fois) ; :159-162 (ARGOS_SUJETS_STATISTIQUES_CRON, ARGOS_ENTITES_TMDB_CLE, ARGOS_ENTITES_MUSICBRAINZ_CONTACT) sans commentaire ; `node scripts/verifier-configuration.mjs` : code 0, sans sortie (le doublon n'est pas détecté).
 
 **Impact.** Le modèle copié en .env redéfinit cinq clés (la dernière gagne, mêmes valeurs aujourd'hui) ; un exploitant qui modifie la première occurrence ne change rien. Le contrôle de parité ne détecte ni les doublons ni l'absence de commentaire. ‖ Dans un fichier d'environnement Compose, la dernière définition l'emporte : activer HEIMDALL ou y poser le jeton dans le premier bloc n'a aucun effet, HEIMDALL reste désactivé sans message (échec côté sûr, mais déroutant ; le contrôle de démarrage n'est jamais atteint puisque active=false). Aucune fuite.
 
 **Action.** Supprimer le second bloc (:175-183), documenter les lignes 159-162 comme les blocs voisins, et faire échouer verifier-configuration.mjs sur une clé définie deux fois.
 
-### AUD-DOC-61 — arc42 §8.10 marque en [PROPOSITION] le chargement des vues à la demande, déjà livré
+## Constats fermés depuis ce matin
 
-| | |
-|---|---|
-| Sévérité | Faible |
-| Axe | Documentation |
-| Effort | S |
-| Sprint | S2 |
-| Prérequis | — |
-| Débloque | — |
-| Fusionné avec | — |
-
-**Preuve.** docs/architecture/arc42/08-concepts-transverses.md:405 (« Chargement de l'IHM [PROPOSITION — changement `charger-vues-ihm-a-la-demande`, AUD-PER-46] ») contre argos-ui/src/router.ts:17-26 (dix vues en `() => import(...)`), scripts/verifier-budget-ihm.mjs:2 (contrôle du budget, cité en 08:435 et README.md:97), .claude/rules/ihm-vue.md:61,70 (règle appliquée), openspec/changes/charger-vues-ihm-a-la-demande/tasks.md : 16 tâches cochées sur 17 (reste 5.4, maquettes Figma).
-
-**Impact.** Le statut du fait ne suit pas la règle .claude/rules/documentation.md:31 ([EXISTANT] quand la preuve est versionnée) : un lecteur croit à une proposition alors que le budget bloque la CI. Le changement n'est pas archivé, donc l'écart durera.
-
-**Action.** Passer §8.10 en [EXISTANT] avec le renvoi à router.ts et au script ; archiver le changement quand 5.4 est soldée ou la retirer des tâches.
-
-### AUD-DOC-62 — HEIMDALL est décrit dans arc42 §3.3, §5, §8 et D-12 mais absent du README racine, d'arc42 §3.1, §3.5, §7 et de D-11
-
-| | |
-|---|---|
-| Sévérité | Faible |
-| Axe | Documentation |
-| Effort | S |
-| Sprint | S2 |
-| Prérequis | — |
-| Débloque | — |
-| Fusionné avec | — |
-
-**Preuve.** Présent : arc42/03-contexte-perimetre.md:49, arc42/05-vue-blocs.md:150, arc42/08-concepts-transverses.md:377, diagrams/d-12-frontieres-confiance.md:78, docs/deploiement/synology-et-pc.md:592-603, .env.example:153-157, compose.yaml:262-268, application.properties:303-307. Absent (Ollama seul) : README.md:26,41,147 ; arc42/03:24 (§3.1) et :116 (§3.5) ; arc42/06-vue-execution.md (aucune occurrence) ; arc42/07-vue-deploiement.md:50 ; diagrams/d-11-deploiement-cible.md (aucune occurrence).
-
-**Impact.** La vue de contexte et le déploiement cible taisent une interface sortante portant un jeton porteur ; faible tant que le fournisseur est désactivé par défaut et ADR-0052 Proposé (docs/architecture/adr/0052-fournisseur-heimdall-pour-les-resumes.md:10).
-
-**Action.** Ajouter HEIMDALL (avec la mention [PROPOSITION] et ADR-0052) à arc42 §3.1 et §3.5, D-11 et au README racine ; la tâche 3.5 du changement actif aligner-documentation-audit-2026-12-14 le prévoit pour §3.5 et D-11 seulement.
-
-### AUD-DOC-63 — Deux skills cités par les règles et par CLAUDE.md (pr-autopilot, adr-author) n'ont aucune définition dans le dépôt
-
-| | |
-|---|---|
-| Sévérité | Faible |
-| Axe | Documentation |
-| Effort | S |
-| Sprint | S2 |
-| Prérequis | — |
-| Débloque | — |
-| Fusionné avec | — |
-
-**Preuve.** CLAUDE.md:41, .claude/README.md:13 et .claude/commands/livrer.md:14 imposent le skill `pr-autopilot` ; .claude/rules/documentation.md:48 et .claude/skills/nouvelle-fonctionnalite/SKILL.md:19 imposent `adr-author`. .claude/skills ne contient que huit dossiers (corriger-bug, ecrire-tests, maintenance-dependances, migration-flyway, nouvelle-fonctionnalite, point-api, refactorer, source-externe) ; .claude/README.md:17-19 et :48-51 ne rattachent ces deux noms à aucun plugin (archgate@archgate, code-supervisor@ai-toolkit-registry) ; recherche de « adr-author » et « pr-autopilot » : aucun fichier de définition.
-
-**Impact.** Un agent ou un contributeur qui suit la règle ne trouve pas le skill ; la livraison par PR repose sur un nom que le dépôt ne définit ni ne documente. Possible : skill global du poste du porteur, non documenté.
-
-**Action.** Dire dans .claude/README.md d'où viennent ces deux skills (plugin, poste du porteur) ou les versionner sous .claude/skills ; ajouter à verifier-docs.mjs ou aux tests de hooks un contrôle des skills cités.
-
-### AUD-DOC-67 — arc42 §2 et §4 donnent l'ADR-0007 (n8n) comme « proposé » alors que le registre historique l'a rejeté le 19/12
-
-| | |
-|---|---|
-| Sévérité | Faible |
-| Axe | Documentation |
-| Effort | S |
-| Sprint | S2 |
-| Prérequis | — |
-| Débloque | — |
-| Fusionné avec | — |
-
-**Preuve.** docs/architecture/arc42/02-contraintes.md:37 (« n8n périphérique | Proposé, non utilisé | ADR-0007 ») et docs/architecture/arc42/04-strategie-solution.md:62 (« n8n périphérique uniquement | Décision proposée | ADR-0007 ») contre docs/project/history/adr/README.md (section « Rejetés » : « ADR-0007 … Rejeté (décision du porteur du projet, 2026-12-19) ») et docs/project/history/adr/0007-n8n-peripherique.md:12 (« Statut : Rejeté »). node scripts/statuts-docs.mjs : code 0, sortie vide (contradiction non détectée). Le lien :108 renvoie à l'ADR sans dire qu'il est rejeté.
-
-**Impact.** Deux tableaux d'arc42 présentent une décision rejetée comme une proposition ouverte : le lecteur croit que n8n est encore envisagé, contrairement à CLAUDE.md:34 (un ADR Proposé reste une proposition). Même famille que AUD-DOC-55 (clos), nouvelle après la réorganisation des ADR du 22/12.
-
-**Action.** Passer les deux lignes à « Rejeté (2026-12-19) » ou les retirer, annoter le lien d'arc42/04:108, et faire lire à statuts-docs.mjs les ADR de docs/project/history/adr/ dans les tableaux d'arc42.
-
-## Constats fermés depuis le 22/12
-
-| Identifiant | Sévérité | Statut | Titre | Réserve |
-|---|---|---|---|---|
-| AUD-PER-47 | Moyenne | Fermé avec réserve | La lecture du corps d'une réponse n'a aucune échéance pour neuf appelants de LectureBornee.octets, dont les trois sources externes (TMDB, MusicBrainz, France Travail) : un serveur qui s'arrête après les en-têtes bloque la tâche planifiée | Les tests n'ont pas été relancés par l'audit : « mvn clean verify » vert (3 062 tests) et la mesure de l'archive JORF (2,6 s pour un délai de 60 s, poste de développement, non mesurée sur le NAS) sont repris de tasks.md du changement. |
+| Identifiant | Sévérité | Statut | Titre |
+|---|---|---|---|
+| AUD-DEP-40 | Faible | Fermé | npm audit du desktop signale 2 vulnérabilités modérées dans une dépendance d'exécution (electron-updater, semver 7.7.4 : ReDoS GHSA-rfgr-cjwv-66j6) que le seuil de la CI (high) ne voit pas |
+| AUD-DOC-54 | Moyenne | Fermé | Les inventaires d'interfaces sortantes d'arc42 et des diagrammes omettent France Travail (aucune frontière de confiance pour son secret OAuth2) et, selon les documents, MusicBrainz et TMDB |
+| AUD-DOC-56 | Faible | Fermé | Le README racine, le README d'architecture et arc42 §1 annoncent 20 spécifications principales (22 au HEAD) et le statut omet les capacités récentes |
+| AUD-DOC-57 | Faible | Fermé | Le guide de déploiement dit que .env.example ne porte pas encore les variables TMDB, MusicBrainz et France Travail : il les porte |
+| AUD-DOC-58 | Faible | Fermé | L'inventaire des diagrammes annonce les migrations « V1 à V59 » alors que le dépôt va jusqu'à V60 |
+| AUD-DOC-61 | Faible | Fermé | arc42 §8.10 marque en [PROPOSITION] le chargement des vues à la demande, déjà livré |
+| AUD-DOC-62 | Faible | Fermé | HEIMDALL est décrit dans arc42 §3.3, §5, §8 et D-12 mais absent du README racine, d'arc42 §3.1, §3.5, §7 et de D-11 |
+| AUD-DOC-63 | Faible | Fermé | Deux skills cités par les règles et par CLAUDE.md (pr-autopilot, adr-author) n'ont aucune définition dans le dépôt |
+| AUD-DOC-67 | Faible | Fermé | arc42 §2 et §4 donnent l'ADR-0007 (n8n) comme « proposé » alors que le registre historique l'a rejeté le 19/12 |
 
 Les constats fermés des audits précédents restent dans `findings.json`.
 
@@ -285,6 +131,7 @@ Les constats fermés des audits précédents restent dans `findings.json`.
 | AUD-PER-23 | L'empreinte du contenu normalisé évite les versions et les événements superflus : une resynchronisation horaire d'un avis inchangé ne relance ni l'enrichissement, ni la corrélation, ni les alertes |
 | AUD-PER-24 | La collecte JORF est bornée : archive de 50 Mio au plus, décompression en flux plafonnée à 500 Mio et 50 000 entrées, fichier XML de 5 Mio au plus, débit limité à 10 requêtes par minute |
 | AUD-PER-36 | Garde-fous de performance actifs : nombre d'instructions SQL constant vérifié en CI pour la corrélation, les alertes et le radar, et campagne p95 versionnée sur un jeu à trois espaces, 500 000 impacts résolus et abonnements, entièrement dans la cible |
+| AUD-PER-48 | Une lecture sans échéance subsiste dans LectureOsv : c'est une entrée d'archive déjà copiée sur disque, exception fermée par un test d'architecture |
 | AUD-DEP-11 | npm audit argos-desktop : aucune vulnérabilité livrée ; 11 modérées (glob, minimatch : GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4, GHSA-c6wh-w8c3-cv3g) via electron-builder, outil de build uniquement |
 | AUD-DEP-12 | argos-ui : aucune vulnérabilité dans les dépendances livrées (vue 3.5.46, vue-router 5.5.1) ; 5 modérées dans l'outillage de test (@vue/test-utils → glob/minimatch) |
 | AUD-DEP-13 | Quarkus 3.40.1.2 sur le flux LTS courant (3.40) ; Java 17 compatible jusqu'à la fin des 3.x |
@@ -305,4 +152,4 @@ Les constats fermés des audits précédents restent dans `findings.json`.
 | AUD-DOC-64 | Le changement actif consolider-registre-adr cite 13 changements OpenSpec actifs (9 au HEAD) et deux décomptes d'archivage différents |
 | AUD-DOC-65 | Le changement actif aligner-documentation-audit-2026-12-14 (0 tâche sur 17) cite des lignes et des préconditions périmées |
 | AUD-DOC-66 | classement-adr.md renvoie à l'index des ADR d'un autre dépôt (minos-code-intelligence) comme source du filtre de classement |
-| AUD-PER-48 | Une lecture sans échéance subsiste dans LectureOsv : c'est une entrée d'archive déjà copiée sur disque, exception fermée par un test d'architecture |
+| AUD-DEP-42 | La CI échoue désormais dès un avis modéré sur les dépendances livrées de l'IHM et du desktop (angle mort du seuil « high » refermé) |
