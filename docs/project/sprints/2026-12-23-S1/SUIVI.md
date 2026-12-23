@@ -7,4 +7,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 |---|---:|---:|---|
 | borner-duree-lecture-reponses | 1 | 12/12 | Intégré localement |
 | corriger-dependance-livree-desktop | 1 | 8/9 | Prêt |
-| decouper-fichiers-et-attente-e2e | 2 | 15/16 | Prêt |
+| decouper-fichiers-et-attente-e2e | 2 | 16/16 | Intégré localement |
