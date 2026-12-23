@@ -6,6 +6,8 @@
 
 ## Ce que vérifie l'intégration continue
 
+Vue d'ensemble, du commit à la publication : [D-32](../architecture/arc42/08-concepts-transverses.md#d-32--du-commit-à-la-publication).
+
 | Tâche en échec | Première chose à regarder |
 |---|---|
 | Serveur | le premier test en échec, puis la couverture par module |

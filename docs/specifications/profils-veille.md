@@ -193,6 +193,7 @@ Les signaux sont collectés une seule fois pour tous. Les droits passent en prem
 - **Exigences** : PRF-09, PRF-10, PRF-17
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     participant R as VeilleProfilsResource
     participant C as CompositionVeille

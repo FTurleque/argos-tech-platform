@@ -32,7 +32,7 @@ Dans la **même pull request** :
 | module propriétaire | `ProprieteTablesTest`, arc42 [§5.3.1](../architecture/arc42/05-vue-blocs.md#531-propriété-des-tables) |
 | purge, ou raison de ne pas purger | `ConservationCompleteTest`, une `RegleConservation` |
 | migration et retour arrière | arc42 [§8.7](../architecture/arc42/08-concepts-transverses.md#87-persistance) |
-| table au modèle physique | `docs/architecture/diagrams/d-13-modele-physique.md` |
+| table au modèle physique, dans le diagramme de son sous-domaine | `docs/architecture/diagrams/d-13-modele-physique.md` |
 
 Ces déclarations sont presque toutes contrôlées : une table oubliée fait échouer le build.
 

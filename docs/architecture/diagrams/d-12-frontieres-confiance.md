@@ -2,69 +2,113 @@
 
 Vue de sécurité d'Argos : zones de confiance, flux qui les franchissent et contrôle appliqué à chaque franchissement. Elle complète arc42 [§8.1](../arc42/08-concepts-transverses.md#81-identité-et-accès) (D-14, contrôle d'une requête authentifiée) et [§8.3](../arc42/08-concepts-transverses.md#83-sécurité) ; le déploiement correspondant est D-11 ([`d-11-deploiement-cible.md`](d-11-deploiement-cible.md)).
 
+Les frontières sont numérotées B1 à B15 ; le [tableau](#franchissements-et-contrôles) donne la menace et le contrôle de chacune. Trois vues :
+
+- [D-12.1](#d-121--zones-de-confiance) : les zones et ce qui passe de l'une à l'autre ;
+- [D-12.2](#d-122--de-lutilisateur-à-la-base) : le chemin d'une requête, jusqu'aux rôles de la base ;
+- [D-12.3](#d-123--appels-sortants) : ce qu'Argos appelle.
+
+## D-12.1 — Zones de confiance
+
+```mermaid
+flowchart TB
+    Z0["«node» Zone 0 — non fiable<br/>Internet, postes, sources"]
+    Z1["«node» Zone 1 — bord du NAS<br/>VPN et reverse proxy"]
+    Z2["«node» Zone 2 — fiable<br/>processus Argos"]
+    Z3["«database» Zone 3<br/>base PostgreSQL"]
+    Z4["«node» Zone 4 — services du porteur<br/>Keycloak, Ollama, SMTP"]
+
+    Z0 -->|B1| Z1
+    Z1 -->|B2| Z2
+    Z1 -->|B12| Z4
+    Z2 -->|"B5, B10"| Z3
+    Z4 -->|B11| Z3
+    Z2 -->|"B4, B8, B9"| Z4
+    Z2 -->|"B6, B7, B13, B14, B15"| Z0
+```
+
+B3, le contrôle du jeton, a lieu à l'intérieur de la zone 2 (D-12.2). Une donnée venue de la zone 0 reste non fiable après son entrée en zone 2 : elle est validée, bornée et restituée comme une citation.
+
+## D-12.2 — De l'utilisateur à la base
+
+```mermaid
+flowchart TB
+    U["«Person»<br/>Utilisateur"]
+    A["«Software System»<br/>Assistant IA"]
+    RP["«Component»<br/>VPN et reverse proxy"]
+    KC["«Software System»<br/>Keycloak"]
+
+    subgraph Z2["Zone 2 — processus Argos"]
+        API["«Component» api, mcp"]
+        SEC["«Component» Contrôle d'accès"]
+        DOM["«Component» Modules métier"]
+    end
+
+    subgraph Z3["Zone 3 — PostgreSQL"]
+        APP["«database»<br/>rôle argos_app<br/>soumis à la RLS"]
+        TECH["«database»<br/>rôle argos_technique<br/>sans utilisateur"]
+        OWN["«database»<br/>propriétaire<br/>migrations"]
+        KCB["«database»<br/>base keycloak"]
+    end
+
+    U -->|B1 HTTPS| RP
+    A -->|B1 HTTPS, jeton| RP
+    U -.->|connexion OIDC, PKCE| KC
+    RP -->|B2 HTTP local| API
+    RP -->|B12 HTTP local| KC
+    API -->|B3 jeton| SEC
+    SEC -->|B4 clés JWKS| KC
+    SEC -->|appelant résolu| DOM
+    DOM -->|B5 SET LOCAL ROLE| APP
+    DOM -->|tâches, journaux| TECH
+    API -.->|B10 au démarrage| OWN
+    KC -->|B11| KCB
+```
+
+| Élément | Code ou rôle |
+|---|---|
+| Contrôle d'accès | `api.security` (`Access`, `OidcCallerResolver`), `commun.securite` (`CallerResolver`, `LimiteurDebit`), `audit` (`JournalRefus`) |
+| `argos_app` | `NOSUPERUSER NOBYPASSRLS` ; chaque transaction d'un appelant, avec son compte en contexte |
+| `argos_technique` | traitements sans appelant et journaux `refus_acces`, `mcp_appel` et `ia_appel` ; politiques RLS hors contexte utilisateur |
+| propriétaire de la base `argos` | migrations Flyway seulement |
+| base `keycloak` | compte `keycloak`, fermée aux comptes d'Argos |
+
+## D-12.3 — Appels sortants
+
 ```mermaid
 flowchart LR
-    subgraph Z0["Zone 0 — Internet et postes : non fiable"]
-        U["«Person» Utilisateur\nnavigateur ou client desktop"]
-        A["«Software System» Assistant IA\nclient MCP"]
-        S["«Software System» Sources publiques\navis (OSV, NVD, KEV, EPSS, CERT-FR),\nflux, pages, JORF, endoflife.date,\ndata.culture.gouv.fr"]
-        F["«Software System» GitLab / GitHub"]
-        T["«Software System» TMDB\nAPI v3, disponibilités JustWatch"]
-        MB["«Software System» MusicBrainz\nAPI web v2, données CC0"]
-        EMPLOI["«Software System» France Travail\nAPI Marché du travail, OAuth2"]
-        V["«Software System» GitHub Releases\nversions du client desktop"]
+    subgraph Z2["Zone 2 — processus Argos"]
+        ADP["«adapter»<br/>Connecteurs"]
+        DOM["«Component»<br/>Modules métier"]
+        AIG["«Component»<br/>ai-gateway"]
     end
 
-    subgraph Z1["Zone 1 — Bord du NAS"]
-        RP["«Component» VPN et reverse proxy DSM\nHTTPS"]
+    subgraph Z0["Zone 0 — non fiable"]
+        S["«Software System»<br/>Sources publiques"]
+        F["«Software System»<br/>GitLab, GitHub"]
+        T["«Software System»<br/>TMDB"]
+        MB["«Software System»<br/>MusicBrainz"]
+        EMPLOI["«Software System»<br/>France Travail"]
     end
 
-    subgraph Z2["Zone 2 — Processus Argos : fiable"]
-        API["«Component» api\nREST et /mcp"]
-        SEC["«Component» Contrôle d'accès\napi.security : Access, OidcCallerResolver\ncommun.securite : CallerResolver, LimiteurDebit\naudit : JournalRefus"]
-        ADP["«adapter» source-ingestion, vuln-intel,\nscm-connector, radar, reg-intel, entites, emploi"]
-        DOM["«Component» Domaine\nsignal, inventory, impact-engine, workspace,\nalerting, catalog"]
-        AIG["«Component» ai-gateway"]
+    subgraph Z4["Zone 4 — services du porteur"]
+        OLL["«Container»<br/>Ollama local"]
+        HEIMDALL["«Software System»<br/>HEIMDALL<br/>PROPOSITION"]
+        SMTP["«Component»<br/>Relais SMTP DSM"]
     end
 
-    subgraph Z3["Zone 3 — Base PostgreSQL"]
-        APP["«database» Rôle argos_app\nNOSUPERUSER NOBYPASSRLS, politiques RLS"]
-        TECH["«database» Rôle argos_technique\ntraitements sans appelant, journaux refus_acces,\nmcp_appel et ia_appel ; RLS hors contexte utilisateur"]
-        OWN["«database» Propriétaire de la base argos\nmigrations Flyway seulement"]
-        KCB["«database» Base keycloak\ncompte keycloak, fermée aux comptes d'Argos"]
-    end
-
-    subgraph Z4["Zone 4 — Services de confiance du porteur"]
-        KC["«Software System» Keycloak, royaume argos"]
-        OLL["«Container» Ollama local"]
-        HEIMDALL["«Software System» HEIMDALL, passerelle IA\nfacultative, désactivée par défaut\nPROPOSITION (BE-0052, proposé)"]
-        SMTP["«Component» Relais SMTP DSM"]
-    end
-
-    U -->|"B1 HTTPS"| RP
-    A -->|"B1 HTTPS, jeton Bearer"| RP
-    RP -->|"B2 HTTP local"| API
-    RP -->|"B12 HTTP local, X-Forwarded-*"| KC
-    API -->|"B3 jeton OIDC validé"| SEC
-    SEC -->|"appelant résolu, appartenances"| DOM
-    U -.->|"connexion OIDC, PKCE"| KC
-    SEC -->|"B4 clés JWKS"| KC
-    U -.->|"client desktop : nouvelle version, HTTPS"| V
-    DOM -->|"B5 SET LOCAL ROLE argos_app\n+ compte de l'appelant"| APP
-    DOM -->|"traitements planifiés\net journaux"| TECH
-    API -.->|"B10 migrations au démarrage"| OWN
-    KC -->|"B11 compte keycloak"| KCB
-    ADP -->|"B6 GET HTTPS, délais et tailles bornés"| S
-    ADP -->|"B7 GET HTTPS, jeton de lecture,\naucune redirection suivie"| F
-    ADP -->|"B13 GET HTTPS, clé en en-tête,\ndébit borné, aucune redirection"| T
-    ADP -->|"B14 GET HTTPS, une requête par seconde,\ncontact dans le User-Agent, cache 30 jours"| MB
-    ADP -->|"B15 POST jeton puis GET HTTPS,\nsecret OAuth2, débit borné, aucune redirection"| EMPLOI
-    ADP -->|"contenu validé, marqué non fiable"| DOM
-    DOM -->|"B8 entrées classées, secrets refusés,\ndonnées personnelles masquées"| AIG
-    AIG -->|"HTTP, réseau interne ia"| OLL
-    AIG -.->|"B8 trois résumés, si activé,\njeton porteur, aucune redirection"| HEIMDALL
-    DOM -->|"B9 SMTP STARTTLS"| SMTP
+    ADP -->|B6| S
+    ADP -->|B7 jeton de lecture| F
+    ADP -->|B13 clé en en-tête| T
+    ADP -->|B14 contact déclaré| MB
+    ADP -->|B15 OAuth2| EMPLOI
+    DOM -->|B8 entrées filtrées| AIG
+    AIG -->|B8 réseau ia| OLL
+    AIG -.->|B8 si activé| HEIMDALL
+    DOM -->|B9 STARTTLS| SMTP
 ```
+
+Un connecteur rend aux modules métier un contenu validé, toujours marqué non fiable. B6, B7, B13, B14 et B15 partent en HTTPS ; un flux ou une page surveillé peut aussi être en HTTP. Les connecteurs sont `ingestion`, `vulnintel`, `scm` et `releaseradar` ; `signal`, `regintel`, `entites` et `emploi` passent par ceux d'`ingestion`. Hors d'Argos, le client desktop lit aussi les versions publiées sur GitHub Releases, en HTTPS.
 
 ## Franchissements et contrôles
 

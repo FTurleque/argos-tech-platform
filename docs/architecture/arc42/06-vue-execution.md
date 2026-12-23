@@ -8,10 +8,11 @@ Les vues métier des fiches de [`docs/specifications/`](../../specifications/REA
 
 **Type : UML sequence diagram. Portée : traitement d’un avis normalisé (`NormalizedAdvisory`, enregistré comme `signal`) jusqu’aux impacts (`project_impact`) ; `IntelligenceItem` et `ProjectImpact` du modèle conceptuel D-05 ([§5.7](05-vue-blocs.md#57-modèle-métier-conceptuel-d-05)) sont des noms de modélisation absents du code.**
 
+#### D-06.1 — De l’avis à l’impact
+
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
-    actor User as Utilisateur ARGOS
-    participant API as API & Security
     participant Ingestion as source-ingestion
     participant Signal as signal
     participant Vuln as vuln-intel
@@ -43,10 +44,24 @@ sequenceDiagram
     end
 
     Alert->>Persist: enregistrer alerte/digest éventuel
-    User->>API: consulter impacts
-    API->>Persist: lire impacts autorisés
-    Persist-->>API: retourner résultats + provenance
-    API-->>User: afficher impact et sources
+```
+
+#### D-06.2 — Consultation des impacts
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    actor User as Utilisateur
+    participant API as API & Security
+    participant Corr as impact-engine
+    participant Persist as PostgreSQL
+
+    User->>API: consulter les impacts
+    API->>Corr: lire les impacts de l'appelant
+    Corr->>Persist: lire les impacts autorisés
+    Persist-->>Corr: impacts et provenance
+    Corr-->>API: page d'impacts
+    API-->>User: afficher impacts et sources
 ```
 
 ### Invariants
@@ -65,6 +80,7 @@ sequenceDiagram
 **Type : UML sequence diagram. Portée : comportement implémenté (capacité [`alertes-digests`](../../specifications/alertes-digests.md)).**
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     participant Corr as impact-engine
     participant Alert as alerting
@@ -102,6 +118,7 @@ L’indisponibilité de l’IA ou du serveur d’e-mails ne bloque ni les impact
 **Type : UML sequence diagram. Portée : comportement implémenté (capacité [`notifications-poste`](../../specifications/notifications-poste.md)).**
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     participant Alert as alerting
     participant UI as Client desktop (IHM, couche contenu)
@@ -130,6 +147,7 @@ Une alerte non confirmée reste `EN_ATTENTE` côté serveur : elle revient à la
 **Type : UML sequence diagram. Portée : collecte planifiée de l’activité d’un projet relié à un dépôt, puis consultation (changement `mesurer-activite-projets`).**
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     actor User as Utilisateur ARGOS
     participant Proj as project-intel
@@ -168,6 +186,7 @@ La collecte remplace les compteurs des jours de sa fenêtre : rejouée, elle pro
 **Type : UML sequence diagram. Portée : synchronisation d’une source lancée par l’exploitant (`POST /api/v1/ops/sources/{id}/synchronizations`) ou par la tâche planifiée `signal-synchronisation-sources` du module `signal` (toutes les heures par défaut, `argos.ingestion.planification.cadence` ; COL-09, changement `automatiser-chaine-veille`, 2026-11-19 ; ARCH-0053).**
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     participant Ops as Exploitant
     participant API as API & Security
@@ -230,6 +249,7 @@ sequenceDiagram
 **Type : UML sequence diagram. Portée : reprise du conteneur `Quarkus Backend`.**
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     participant Ops as Exploitant
     participant Back as Quarkus Backend
@@ -287,16 +307,16 @@ sequenceDiagram
 
 **Type : UML sequence diagram. Portée : collecte quotidienne du Journal officiel, qualification, fiche, validation par l’expert et rappel (changement `suivre-veille-reglementaire`, BE-0030 accepté).**
 
+#### D-19.1 — Collecte et qualification
+
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     participant Ingestion as source-ingestion
     participant DILA as «Software System» DILA (archives JORF)
     participant Reg as reg-intel
     participant Cat as catalog
     participant AI as ai-gateway
-    actor Expert as Expert métier
-    participant API as API & Security
-    participant Alert as alerting
     participant Persist as PostgreSQL
 
     Reg->>Reg: tâche planifiée 06:30 : collecte des 3 derniers jours et des jours manqués
@@ -316,6 +336,19 @@ sequenceDiagram
         Reg->>AI: résumé de la fiche (facultatif)
         Reg->>Persist: fiche EN_ATTENTE_VALIDATION, historique
     end
+```
+
+#### D-19.2 — Validation et rappels
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    actor Expert as Expert métier
+    participant API as API & Security
+    participant Reg as reg-intel
+    participant Alert as alerting
+    participant Persist as PostgreSQL
+
     Expert->>API: corrige puis valide la fiche
     API->>Reg: expert d’un des domaines
     Reg->>Persist: sous argos_app (RLS) : fiche VALIDEE, suivi EN_ANALYSE, historique
@@ -331,6 +364,7 @@ Une fiche en attente n’est restituée qu’aux experts de ses domaines, par la
 **Type : UML sequence diagram. Portée : import planifié des inventaires depuis les dépôts GitHub/GitLab de chaque projet, puis recorrélation (changement `automatiser-chaine-veille`, volet B ; décisions J3, J4 et J6 du porteur du projet, 2026-11-19).**
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     participant Core as inventory
     participant Ext as scm-connector
@@ -367,6 +401,7 @@ Aucun flux n'entre depuis une forge ou une CI : seule la tâche planifiée, ou u
 **Type : UML sequence diagram. Portée : import manuel d'une SBOM CycloneDX JSON depuis la vue d'inventaire de l'IHM, du contrôle de rôle à la limite de débit (INV-13, INV-16, changement `alimenter-inventaire-et-completer-ihm`, DC-1 de sa conception ; décision du porteur du projet, 2026-11-26).**
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     actor Contributeur as Contributeur de l'espace
     participant UI as Vue.js 3 SPA (vue d'inventaire)
@@ -409,6 +444,7 @@ L'API contrôle le rôle, le module `inventory` écrit : le traitement est celui
 **Type : UML sequence diagram. Portée : production des suggestions `HOLD` par la tâche quotidienne du radar (RAD-08, changement `alimenter-inventaire-et-completer-ihm`, DC-2 de sa conception ; BE-0029).**
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     participant Alert as alerting (RappelsRadar)
     participant Impact as impact-engine (RadarProjets, SuggestionsRadar)
@@ -443,6 +479,7 @@ La suggestion est enregistrée `EN_ATTENTE` et n'a d'effet qu'acceptée par un a
 **Type : UML sequence diagram. Portée : lecture d'une page de « Ma veille » ou d'« Actualités » par un utilisateur qui a choisi « faits et résumé », et production du résumé en arrière-plan (IAG-06, changement `enrichir-ma-veille`, D1 de sa conception ; BE-0029).**
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     participant Ihm as argos-ui
     participant Api as api (CompositionVeille, ActualitesResource)

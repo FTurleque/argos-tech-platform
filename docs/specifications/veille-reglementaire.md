@@ -136,6 +136,7 @@ Rien n'est diffusé au-delà des experts tant que la fiche n'est pas validée. V
 - **Exigences** : REG-08, REG-09, REG-10
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     autonumber
     participant Client

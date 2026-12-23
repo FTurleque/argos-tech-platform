@@ -35,12 +35,14 @@ Un outil lit, et n'écrit jamais. Il passe par les services du portail, avec les
 
 ## Brancher une source externe
 
+Classes du socle : [D-27](../architecture/arc42/05-vue-blocs.md#d-27--collecter-une-source).
+
 1. Vérifiez d'abord ses conditions d'usage et sa licence. Un nouveau fournisseur est une décision du porteur.
 2. Créez le paquet `io.argos.ingestion.<source>` sur le socle commun : `AppelBorne`, `EtatSource`, `SanteSource`, `AdresseSource`, `DebitSortant`. Une source ne dépend d'aucune autre.
 3. Construisez le client par `ClientsHttp` et lisez la réponse par `LectureBornee`.
 4. Convertissez la réponse en modèle du domaine. Aucune règle métier ne lit le format de la source.
 5. Testez avec `ServeurHttpSimule` : succès, refus, panne, lenteur, réponse trop grande, contenu malformé. Aucun test n'appelle l'extérieur.
-6. Ajoutez le flux au diagramme des [frontières de confiance](../architecture/diagrams/d-12-frontieres-confiance.md).
+6. Ajoutez le flux au tableau et à la vue D-12.3 des [frontières de confiance](../architecture/diagrams/d-12-frontieres-confiance.md).
 
 Une adresse saisie par un utilisateur passe en plus par la garde contre les accès au réseau interne ([BE-0028](../architecture/adr/BE-0028-collecteur-veille-web-integre.md)).
 

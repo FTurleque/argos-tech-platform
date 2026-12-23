@@ -148,6 +148,7 @@ Une adresse n'est acceptée que si elle mène à un serveur public et renvoie un
 - **Exigences** : WEB-09, WEB-12, WEB-13
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     actor Utilisateur
     participant Api as VeilleWebResource

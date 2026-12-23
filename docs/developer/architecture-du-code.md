@@ -57,7 +57,36 @@ Un module est un paquet `io.argos.<module>`, décrit par son `package-info.java`
 | Journaux | `audit` |
 | Socle technique, ouvert à tous | `commun`, `conservation`, `execution`, `horloge`, `observabilite` |
 
+Les dépendances descendent, des entrées vers le socle :
+
+```mermaid
+flowchart TB
+    entrees["Entrées<br/>api, mcp"] --> diffusion["Diffusion<br/>alerting"]
+    entrees --> metier["Métier<br/>impact, inventory, entites…"]
+    diffusion --> metier
+    metier --> signal["signal"]
+    metier --> collecte["Collecte<br/>ingestion, scm"]
+    signal --> collecte
+    metier --> partages["Partagés<br/>workspace, catalog,<br/>aigateway, audit"]
+    signal --> partages
+```
+
 Le rôle de chacun, et ce qu'il ne doit pas faire, est en [§5.3](../architecture/arc42/05-vue-blocs.md#53-responsabilités-et-frontières).
+
+## Les diagrammes utiles
+
+| Vous voulez comprendre… | Diagramme |
+|---|---|
+| de quels modules un module dépend | [D-04](../architecture/arc42/05-vue-blocs.md#52-c4-component--quarkus-backend) |
+| qui réagit à un événement | [D-26](../architecture/arc42/08-concepts-transverses.md#d-26--qui-publie-qui-observe) |
+| les classes de la collecte d'une source | [D-27](../architecture/arc42/05-vue-blocs.md#d-27--collecter-une-source) |
+| comment une requête est autorisée, puis filtrée en base | [D-14](../architecture/arc42/08-concepts-transverses.md#d-14--contrôle-dune-requête-authentifiée) et [D-28](../architecture/arc42/05-vue-blocs.md#d-28--contrôler-lappelant-et-ouvrir-une-transaction) |
+| ce que traverse une demande à l'IA | [D-29](../architecture/arc42/08-concepts-transverses.md#d-29--classes-de-la-passerelle-ia) |
+| les couches de l'IHM et les processus du desktop | [D-30](../architecture/arc42/05-vue-blocs.md#d-30--couches-de-lihm) et [D-31](../architecture/arc42/05-vue-blocs.md#d-31--processus-du-client-desktop) |
+| les tables et leurs liens | [D-13](../architecture/diagrams/d-13-modele-physique.md) |
+| le déroulé d'un scénario complet | [arc42 §6](../architecture/arc42/06-vue-execution.md) |
+
+L'inventaire complet est dans [`docs/architecture/diagrams/README.md`](../architecture/diagrams/README.md).
 
 ## Les frontières
 
