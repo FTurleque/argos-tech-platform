@@ -117,7 +117,7 @@ Voir proposal.md, « Écarts constatés ».
 |---|---|---|---|
 | AUD-DEP-40 (dépendance) | commande | `npm audit --omit=dev --audit-level=moderate` : échec avant, succès après ; `npm ls semver` | faite |
 | AUD-DEP-40 (comportement) | unitaire, poste | `argos-desktop/test/mise-a-jour.test.js` ; recherche de version dans une application emballée | faite |
-| AUD-DEP-40 (seuil) | intégration continue | étape rouge avec l'ancien verrou, verte avec le nouveau | faite en local ; CI sur la pull request |
+| AUD-DEP-40 (seuil) | intégration continue | étape rouge avec l'ancien verrou, verte avec le nouveau | faite, CI comprise |
 | AUD-DEP-40 (marques du verrou) | unitaire, commande | `scripts/verifier-licences-npm.test.mjs` ; script en échec sur le verrou marqué, vert sur le verrou régénéré | faite |
 
 ## Documentation durable impactée

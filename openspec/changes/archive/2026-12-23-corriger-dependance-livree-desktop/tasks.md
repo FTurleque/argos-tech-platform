@@ -21,7 +21,7 @@
 ## 4. Vérifications d'intégration
 
 - [x] 4.1 Valider le changement — vérification : `openspec validate corriger-dependance-livree-desktop --strict` réussit
-- [ ] 4.2 Contrôles des fichiers modifiés — vérification : `node .claude/scripts/verifier-changements.mjs` et `archgate check` sans erreur ; CI verte, installeur Linux compris
+- [x] 4.2 Contrôles des fichiers modifiés — vérification : `node .claude/scripts/verifier-changements.mjs` et `archgate check` sans erreur ; CI verte, installeur Linux compris
 
 ## Matrice de traçabilité
 
@@ -30,7 +30,7 @@
 | AUD-DEP-40 (dépendance) | aucune (`skip_specs`) | D1 | 1.1, 1.2 | `npm audit --omit=dev`, `npm ls semver` | faite (2026-12-23) |
 | AUD-DEP-40 (marques du verrou) | aucune | D3, INV-2 | 1.4 | `scripts/verifier-licences-npm.test.mjs` ; audit d'un verrou d'essai | faite (2026-12-23) |
 | AUD-DEP-40 (comportement) | NOT-08 (inchangée) | D1 | 1.3 | `argos-desktop/test/mise-a-jour.test.js` ; application emballée | faite (2026-12-23) |
-| AUD-DEP-40 (seuil) | aucune | D2, INV-1 | 2.1, 2.2 | étapes `npm audit` des deux workflows | faite en local (2026-12-23) ; CI sur la pull request |
+| AUD-DEP-40 (seuil) | aucune | D2, INV-1 | 2.1, 2.2 | étapes `npm audit` des deux workflows | faite (2026-12-23), CI comprise |
 
 ## Preuves
 
@@ -45,7 +45,7 @@ Relevées le 2026-12-23 sur un poste Windows 10 (Node.js 24.18.0, npm 11.16.0) ;
 - **2.2** — `git grep -n NPM_AUDIT_NIVEAU -- .github` : `high` et `moderate` dans les deux workflows.
 - **3.1** — `node scripts/verifier-docs.mjs` : code 0.
 - **4.1** — `openspec validate corriger-dependance-livree-desktop --strict` : valide.
-- **4.2 (partie locale)** — `node .claude/scripts/verifier-changements.mjs` : 0 commande en échec ; `archgate check` : code 0, mais aucune règle évaluée (`total: 0`), ce qui ne prouve pas une conformité ; aucun ADR n'est modifié. Restent à prouver sur la pull request : CI verte et installeur Linux.
+- **4.2** — `node .claude/scripts/verifier-changements.mjs` : 0 commande en échec ; `archgate check` : code 0, mais aucune règle évaluée (`total: 0`), ce qui ne prouve pas une conformité ; aucun ADR n'est modifié. [Exécution de la pull request 390](https://github.com/FTurleque/argos-tech-platform/actions/runs/51244762698) au commit `823fd70f` : tous les contrôles exigés verts, job « Licences des dépendances du serveur » ignoré ; le [job desktop](https://github.com/FTurleque/argos-tech-platform/actions/runs/51244762698/job/158289544586) construit l'installeur Linux et réussit l'étape « npm audit des dépendances livrées ».
 
 ## Workflow follow-up
 
