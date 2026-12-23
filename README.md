@@ -104,7 +104,9 @@ node scripts/signaler-fichiers-longs.mjs                    # fichiers Java de p
 sh scripts/essai-garde-version-base.sh                      # garde de version des données PostgreSQL (Docker requis)
 sh scripts/essai-sauvegarde-restauration.sh                 # sauvegarde chiffrée, rotation et restauration sur une pile PostgreSQL jetable (Docker requis)
 node scripts/verifier-royaume.mjs                           # réglages de sécurité du royaume Keycloak livré
-npm --prefix argos-ui audit --audit-level=high              # de même pour argos-desktop et e2e
+npm --prefix argos-ui audit --omit=dev --audit-level=moderate        # dépendances livrées
+npm --prefix argos-desktop audit --omit=dev --audit-level=moderate   # dépendances livrées
+npm --prefix argos-ui audit --audit-level=high              # arbre complet ; de même pour argos-desktop et e2e
 ```
 
 `node scripts/verifier-docs.mjs --rendu` contrôle aussi les README des sous-projets et rend chaque diagramme avec Mermaid CLI (`npm install -g @mermaid-js/mermaid-cli@12.2.0`, version de l'intégration continue) ; sans mmdc, il échoue.

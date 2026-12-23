@@ -6,9 +6,11 @@
 // dépendance, son nom, sa version, sa licence et le texte de licence du paquet installé (node_modules), ce qu'exigent
 // notamment les licences MIT de vue et vue-router. Un paquet qui ne fournit aucun texte reçoit le texte de référence
 // de sa licence, versionné dans argos-server/licenses/, avec l'auteur que déclare son package.json.
+// Aucune dépendance obligatoire livrée ne porte `dev` ou `devOptional` dans le package-lock : ces marques y sont
+// fausses, et npm audit --omit=dev tait les vulnérabilités d'un paquet marqué `dev` (AUD-DEP-40).
 // Usage : node scripts/verifier-licences-npm.mjs --paquet <dossier> [--paquet <dossier>…] [--sortie <fichier>]
-// Code de sortie : 0 si toutes les licences sont admises et leurs textes trouvés ; 1 sinon (liste sur la sortie
-// d'erreur) ; 2 si une option ou un fichier est inexploitable.
+// Code de sortie : 0 si les licences sont admises, leurs textes trouvés et les marques exactes ; 1 sinon (liste sur
+// la sortie d'erreur) ; 2 si une option ou un fichier est inexploitable.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -59,7 +61,8 @@ export function resoudre(paquets, depuis, nom) {
 }
 
 /**
- * Dépendances livrées d'un package-lock (version 2 ou 3) : [{ nom, version, licence, emplacement }], triées par nom.
+ * Dépendances livrées d'un package-lock (version 2 ou 3) : [{ nom, version, licence, emplacement, marqueeDev }], triées
+ * par nom. `marqueeDev` : le verrou réserve la dépendance au développement (`dev` ou `devOptional`).
  * Une dépendance facultative absente du verrou (binaire d'une autre plateforme) est ignorée.
  */
 export function dependancesLivrees(verrou) {
@@ -72,11 +75,28 @@ export function dependancesLivrees(verrou) {
     const emplacement = emplacementLivre(paquets, demande, vus);
     if (!emplacement) continue;
     const description = paquets[emplacement];
-    vus.set(emplacement, { nom: demande.nom, version: description.version, licence: description.license, emplacement });
+    vus.set(emplacement, {
+      nom: demande.nom, version: description.version, licence: description.license, emplacement,
+      marqueeDev: reserveeAuDeveloppement(description),
+    });
     aVisiter.push(...demandesSuivantes(emplacement, description));
   }
   return [...vus.values()].sort((premier, second) => premier.nom.localeCompare(second.nom)
     || premier.version.localeCompare(second.version));
+}
+
+/** Vrai si le verrou réserve le paquet au développement. */
+function reserveeAuDeveloppement({ dev, devOptional }) {
+  return Boolean(dev || devOptional);
+}
+
+/**
+ * Dépendances livrées à la marque fausse, que `npm audit --omit=dev` tait quand elle vaut `dev`.
+ * `dependancesLivrees` ne retient un paquet marqué que s'il est obligatoire : une dépendance facultative ou un pair
+ * installé pour le seul outillage n'y figure pas.
+ */
+export function horsAudit(dependances) {
+  return dependances.filter((dependance) => dependance.marqueeDev);
 }
 
 /**
@@ -91,8 +111,7 @@ function emplacementLivre(paquets, { depuis, nom, facultative }, vus) {
     throw new EntreeInvalide(`dépendance ${nom} introuvable dans le package-lock (depuis « ${depuis || 'racine'} »)`);
   }
   if (vus.has(emplacement)) return undefined;
-  const { dev, devOptional } = paquets[emplacement];
-  return facultative && (dev || devOptional) ? undefined : emplacement;
+  return facultative && reserveeAuDeveloppement(paquets[emplacement]) ? undefined : emplacement;
 }
 
 /**
@@ -134,7 +153,7 @@ function auteurDeclare(cheminPackage) {
   return (typeof author === 'string' ? author : author?.name) || 'non déclaré';
 }
 
-/** Bilan d'un paquet npm : dépendances livrées avec leur texte, licences refusées, textes manquants. */
+/** Bilan d'un paquet npm : dépendances livrées avec leur texte, licences refusées, textes manquants, marques fausses. */
 export function examiner(dossier) {
   const verrouChemin = join(dossier, 'package-lock.json');
   if (!existsSync(verrouChemin)) throw new EntreeInvalide(`package-lock.json absent de ${dossier}`);
@@ -144,6 +163,7 @@ export function examiner(dossier) {
     dependances,
     refusees: dependances.filter((dependance) => !licenceAdmise(dependance.licence)),
     sansTexte: dependances.filter((dependance) => dependance.texte === ''),
+    masquees: horsAudit(dependances),
   };
 }
 
@@ -179,7 +199,7 @@ function ecrire(ligne) {
 }
 
 /** Affiche le bilan d'un paquet (sortie standard, erreurs sur la sortie d'erreur) ; rend le nombre de refus. */
-function signalerBilan({ dossier, dependances, refusees, sansTexte }) {
+function signalerBilan({ dossier, dependances, refusees, sansTexte, masquees }) {
   ecrire(`${dossier} : ${dependances.length} dépendances livrées.`);
   for (const { nom, version, licence } of refusees) {
     console.error(`ERREUR ${nom} ${version} : licence non admise (${licence === undefined ? 'absente' : JSON.stringify(licence)})`);
@@ -187,7 +207,10 @@ function signalerBilan({ dossier, dependances, refusees, sansTexte }) {
   for (const { nom, version } of sansTexte) {
     console.error(`ERREUR ${nom} ${version} : aucun texte de licence dans le paquet installé (npm ci exécuté ?)`);
   }
-  return refusees.length + sansTexte.length;
+  for (const { nom, version, emplacement } of masquees) {
+    console.error(`ERREUR ${nom} ${version} : livrée mais marquée de développement dans le package-lock (${emplacement}) : verrou à régénérer`);
+  }
+  return refusees.length + sansTexte.length + masquees.length;
 }
 
 function principal(arguments_) {

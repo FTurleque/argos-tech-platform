@@ -10,6 +10,7 @@ Le client desktop livre `semver` 7.7.4 sous `electron-updater` 6.8.12, touché p
 
 - `argos-desktop/package.json` impose `semver` 7.8.6 ou plus sous `electron-updater` [DÉCISION — porteur du projet, 2026-12-22].
 - L'intégration continue et la publication du desktop échouent dès une vulnérabilité `moderate` dans une dépendance livrée de l'IHM ou du desktop ; le seuil `high` reste celui de l'arbre complet, outillage compris [DÉCISION — porteur du projet, 2026-12-22, qui complète celle du 2026-11-24].
+- `scripts/verifier-licences-npm.mjs` échoue si une dépendance obligatoire livrée porte `dev` ou `devOptional` dans le verrou : `npm audit --omit=dev` tait un paquet marqué `dev` [PROPOSITION].
 - Aucun comportement du produit ne change. **BREAKING** : aucun.
 
 ## Capabilities — Capacités
@@ -28,7 +29,9 @@ Aucune — dépendance et outillage (`skip_specs: true`). La recherche d'une nou
 
 - `argos-desktop/package.json` et `argos-desktop/package-lock.json`.
 - `.github/workflows/integration-continue.yml` (jobs de l'IHM et du desktop), `.github/workflows/publication-desktop.yml`.
-- arc42 §8.11, guide de déploiement (publication du desktop), `.claude/rules/deploiement-configuration.md`.
+- `scripts/verifier-licences-npm.mjs` et son test : marques de développement du verrou.
+- `.claude/scripts/verifier-changements.mjs`, `.claude/hooks/hooks.test.mjs` et `.claude/skills/maintenance-dependances/SKILL.md` : mêmes commandes d'audit que la CI.
+- arc42 §8.11, guide de déploiement (publication du desktop), `README.md` (vérifications locales), `.claude/rules/deploiement-configuration.md`.
 
 ### Exclu
 

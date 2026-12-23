@@ -4,7 +4,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { avis, dependancesLivrees, EntreeInvalide, licenceAdmise, resoudre, texteLicence } from './verifier-licences-npm.mjs';
+import {
+  avis, dependancesLivrees, EntreeInvalide, horsAudit, licenceAdmise, resoudre, texteLicence,
+} from './verifier-licences-npm.mjs';
 
 const VERROU = {
   packages: {
@@ -43,6 +45,41 @@ test('dependancesLivrees : dépendances atteintes depuis `dependencies`, sans le
 test('dependancesLivrees : une dépendance obligatoire absente du verrou est une entrée invalide', () => {
   const incomplet = { packages: { '': { dependencies: { absent: '1' } } } };
   assert.throws(() => dependancesLivrees(incomplet), EntreeInvalide);
+});
+
+/** Verrou d'un paquet livré qui demande `semver` par le champ `champ`, avec les marques `marques` sur `semver`. */
+function verrouAvecSemver(champ, marques) {
+  return {
+    packages: {
+      '': { dependencies: { livre: '1' } },
+      'node_modules/livre': { version: '1.0.0', license: 'MIT', [champ]: { semver: '^7' } },
+      'node_modules/semver': { version: '7.8.6', license: 'ISC', ...marques },
+    },
+  };
+}
+const nomsHorsAudit = (verrou) => horsAudit(dependancesLivrees(verrou)).map(({ nom }) => nom);
+
+test('horsAudit : une dépendance obligatoire marquée de développement échappe à npm audit --omit=dev', () => {
+  assert.deepEqual(nomsHorsAudit(verrouAvecSemver('dependencies', { dev: true })), ['semver']);
+  assert.deepEqual(nomsHorsAudit(verrouAvecSemver('dependencies', { devOptional: true })), ['semver']);
+  assert.deepEqual(nomsHorsAudit(verrouAvecSemver('dependencies', {})), []);
+});
+
+test('horsAudit : une dépendance facultative ou un pair peut porter la marque', () => {
+  for (const champ of ['optionalDependencies', 'peerDependencies']) {
+    assert.deepEqual(nomsHorsAudit(verrouAvecSemver(champ, { dev: true })), []);
+    assert.deepEqual(nomsHorsAudit(verrouAvecSemver(champ, { devOptional: true })), []);
+  }
+  assert.deepEqual(nomsHorsAudit(verrouAvecSemver('optionalDependencies', { optional: true })), []);
+});
+
+test('horsAudit : une dépendance facultative pour un paquet et obligatoire pour un autre reste signalée', () => {
+  for (const [premier, second] of [['dependencies', 'optionalDependencies'], ['optionalDependencies', 'dependencies']]) {
+    const verrou = verrouAvecSemver(premier, { dev: true });
+    verrou.packages[''].dependencies.autre = '1';
+    verrou.packages['node_modules/autre'] = { version: '1.0.0', license: 'MIT', [second]: { semver: '^7' } };
+    assert.deepEqual(nomsHorsAudit(verrou), ['semver']);
+  }
 });
 
 test('texteLicence : fichier du paquet, sinon texte de référence et auteur déclaré, sinon chaîne vide', () => {
