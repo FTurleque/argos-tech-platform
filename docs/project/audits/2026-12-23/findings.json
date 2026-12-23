@@ -6190,15 +6190,15 @@
   "impact": "Les statuts « Fermé » d'AUD-QUA-44 et AUD-TST-40 reposent sur des preuves locales partielles pour la partie E2E ; une régression du parcours desktop de la recherche découpée ne serait vue que par le job de la PR.",
   "action": "Cocher 5.3 après lecture du job E2E de la PR (durée de l'étape comprise) ou consigner l'écart, puis archiver le changement sur demande.",
   "fusionne": [],
-  "statut": "Ouvert",
+  "statut": "Partiel",
   "nouveau": "2026-12-19",
-  "changement": "Aucun correctif entre bdbecf2b et 91ab626a.",
+  "changement": "Partiellement corrigé entre 91ab626a et 643a68ca.",
   "verification": {
-   "verdict": "Toujours vrai au HEAD.",
-   "preuve": "Fichiers concernés inchangés entre bdbecf2b et 91ab626a ; tâches 5.3 (decouper-fichiers-et-attente-e2e:39) et 5.4 (charger-vues-ihm-a-la-demande:39) toujours non cochées.",
+   "verdict": "La tâche 5.3 est cochée avec ses preuves (CI de la PR 360, durée de l'étape 13,0 s) ; la tâche 5.4 (maquettes Figma) reste non cochée.",
+   "preuve": "openspec/changes/archive/2026-12-23-decouper-fichiers-et-attente-e2e/tasks.md:39 (« [x] 5.3 ») et :70-71 (preuves : job E2E vert sur la PR 360, durée de l'étape de l'abonnement suspendu) ; openspec/changes/charger-vues-ihm-a-la-demande/tasks.md:39 (« [ ] 5.4 Mettre à jour les maquettes Figma », quota du connecteur épuisé le 16/12).",
    "reserve": null,
    "date": "2026-12-23",
-   "base": "91ab626a"
+   "base": "643a68ca"
   },
   "sprint": 1,
   "depends_on": [],
@@ -6215,6 +6215,12 @@
     "statut": "Ouvert",
     "severite": "Faible",
     "verdict": "Les deux changements n'ont pas été archivés ni déplacés par 91746bfd (#383, qui archive consolider-registre-adr, limiter-alertes-aux-profils-actifs et retirer-inscription-ouverte). Ils restent dans openspec/changes/ avec leur tâche non cochée. 5.3 de decouper-fichiers-et-attente-e2e : campagne E2E complète non cochée. 5.4 de charger-vues-ihm-a-la-demande : maquettes Figma, quota du connecteur épuisé le 2026-12-16, non cochée. Aucune des deux n'a été traitée dans le delta."
+   },
+   {
+    "date": "2026-12-23",
+    "statut": "Ouvert",
+    "severite": "Faible",
+    "verdict": "Toujours vrai au HEAD."
    }
   ]
  },
@@ -8587,18 +8593,16 @@
   "fusionne": [],
   "statut": "Ouvert",
   "nouveau": "2026-12-14",
-  "changement": "Aucun correctif entre bdbecf2b et 91ab626a.",
+  "changement": "Aucun correctif entre 91ab626a et 643a68ca.",
   "verification": {
-   "verdict": "Toujours vrai au HEAD.",
-   "preuve": "Fichiers concernés inchangés entre bdbecf2b et 91ab626a ; recetter-deploiement-nas-et-postes (tâches 1.1 à 2.3 non cochées ; une ligne de tasks.md ajoutée).",
+   "verdict": "Toujours vrai au HEAD : aucune recette R-6, R-6b ou R-7 n'est consignée.",
+   "preuve": "openspec/changes/recetter-deploiement-nas-et-postes/tasks.md:19 (« [ ] 2.1 Recette R-7 depuis un second poste du réseau ») ; docs/project/validation/recette-poste.md:12-16 (R-6, R-6b, R-7, R-8 « à rejouer » sur le NAS).",
    "reserve": null,
    "date": "2026-12-23",
-   "base": "91ab626a"
+   "base": "643a68ca"
   },
   "sprint": 1,
-  "depends_on": [
-   "AUD-DEP-40"
-  ],
+  "depends_on": [],
   "bloque": [],
   "historique": [
    {
@@ -8618,6 +8622,12 @@
     "statut": "Ouvert",
     "severite": "Faible",
     "verdict": "Aucune recette NAS ni second poste consignée entre d2566f73 et bdbecf2b. Les tâches 1.1 à 1.4 et 2.1 à 2.3 du changement restent non cochées ; le seul commit touchant recette-poste.md est le rangement des dossiers (déplacement docs/deploiement -> docs/project/validation, 14 lignes), sans nouveau constat. Le chemin du constat d'origine (docs/deploiement/recette-poste.md) a changé."
+   },
+   {
+    "date": "2026-12-23",
+    "statut": "Ouvert",
+    "severite": "Faible",
+    "verdict": "Toujours vrai au HEAD."
    }
   ]
  },
@@ -8634,21 +8644,19 @@
   "impact": "Déni de service par expression régulière dans l'analyse de plages de versions de semver. Atteignabilité depuis electron-updater non démontrée : il analyse les versions du fichier latest*.yml publié par le mainteneur sur GitHub Releases, donc pas d'entrée d'un tiers connue. La CI reste verte, l'écart n'est visible qu'à la main.",
   "action": "Forcer semver >= 7.8.6 sous electron-updater (overrides d'argos-desktop/package.json, comme déjà fait pour tar) ou attendre la montée d'electron-updater par Renovate ; ne pas appliquer `npm audit fix --force` (rétrograde electron-updater en 6.6.8). Envisager un seuil moderate pour les dépendances livrées.",
   "fusionne": [],
-  "statut": "Ouvert",
+  "statut": "Fermé",
   "nouveau": "2026-12-19",
-  "changement": "Aucun correctif entre bdbecf2b et 91ab626a.",
+  "changement": "Corrigé entre 91ab626a et 643a68ca (voir la preuve de la vérification).",
   "verification": {
-   "verdict": "Toujours vrai au HEAD.",
-   "preuve": "Fichiers concernés inchangés entre bdbecf2b et 91ab626a ; corriger-dependance-livree-desktop (ouvert le 22/12, 0 tâche sur 8) ; argos-desktop, argos-ui, e2e et .github inchangés.",
+   "verdict": "Corrigé (cb8759a8, 371fce28) : semver 7.8.6 imposé sous electron-updater, et la CI échoue désormais au niveau moderate sur les dépendances livrées.",
+   "preuve": "argos-desktop/package.json:85-87 (overrides : electron-updater → semver ^7.8.6) ; argos-desktop/package-lock.json : un seul semver, en 7.8.6, aucun semver imbriqué sous electron-updater ; `npm audit --omit=dev --package-lock-only` dans argos-desktop : « found 0 vulnerabilities » ; .github/workflows/integration-continue.yml (NPM_AUDIT_NIVEAU_LIVRE: moderate, étape « npm audit des dépendances livrées » dans les jobs IHM et desktop) et publication-desktop.yml (même étape avant publication).",
    "reserve": null,
    "date": "2026-12-23",
-   "base": "91ab626a"
+   "base": "643a68ca"
   },
-  "sprint": 1,
+  "sprint": null,
   "depends_on": [],
-  "bloque": [
-   "AUD-DEP-38"
-  ],
+  "bloque": [],
   "historique": [
    {
     "date": "2026-12-19",
@@ -8661,6 +8669,12 @@
     "statut": "Ouvert",
     "severite": "Faible",
     "verdict": "Toujours 2 vulnérabilités modérées dans la dépendance livrée : semver 7.7.4 sous node_modules/electron-updater/node_modules/semver (GHSA-rfgr-cjwv-66j6, plage 7.0.0-7.8.5), electron-updater 6.8.12 inchangé. Les montées du delta ne la corrigent pas : electron 45.8.2 (devDependency, empaqueté), plist 5.2.2 imposé par override (GHSA-rwwr-mcmf-whxp traité, plus signalé), @electron/fuses 2.1.3. Le semver racine du lock est 7.8.6 (dev), donc l'override semver >= 7.8.6 resterait possible. Seuil CI inchangé. npm audit complet du desktop : 8 modérées (11 au baseline, toutes outillage de build : minimatch, semver via electron-builder) ; argos-ui et e2e : 0 vulnérabilité en dépendances livrées (npm audit --omit=dev), 5 modérées en outillage de test côté argos-ui (npm audit complet)."
+   },
+   {
+    "date": "2026-12-23",
+    "statut": "Ouvert",
+    "severite": "Faible",
+    "verdict": "Toujours vrai au HEAD."
    }
   ]
  },
@@ -12389,6 +12403,28 @@
   "historique": []
  },
  {
+  "id": "AUD-DEP-42",
+  "titre": "La CI échoue désormais dès un avis modéré sur les dépendances livrées de l'IHM et du desktop (angle mort du seuil « high » refermé)",
+  "severite": "Info",
+  "axe": "Dépendances",
+  "axes": [
+   "Dépendances"
+  ],
+  "effort": "S",
+  "preuve": ".github/workflows/integration-continue.yml (NPM_AUDIT_NIVEAU_LIVRE: moderate ; étape « npm audit des dépendances livrées » dans les jobs IHM et desktop) ; .github/workflows/publication-desktop.yml (même étape, avant la construction des installeurs) ; scripts/verifier-licences-npm.mjs et son test élargis.",
+  "impact": "Aucun : c'est ce qui aurait détecté AUD-DEP-40 ; l'arbre complet, outillage compris, garde le seuil « high ».",
+  "action": "Ne pas relever le seuil des dépendances livrées sans décision du porteur (décision du 2026-12-22).",
+  "fusionne": [],
+  "statut": "Info",
+  "nouveau": "2026-12-23",
+  "changement": "Relevé dans le delta 91ab626a..643a68ca.",
+  "verification": null,
+  "sprint": null,
+  "depends_on": [],
+  "bloque": [],
+  "historique": []
+ },
+ {
   "id": "AUD-DOC-02",
   "titre": "arc42 (§1, §2, §3 D-01, §5.2, §7, §10, §11) et les deux registres de risques divergents ne suivent pas les ADR 0025 à 0033 ; §3 et §7 citent encore Claude API et l'IdP d'entreprise",
   "severite": "Moyenne",
@@ -12956,17 +12992,17 @@
   "impact": "L'analyse de sécurité (D-12) et la vue contexte ne montrent pas un flux sortant qui porte un identifiant et un secret client : un lecteur ne voit ni la frontière, ni ses mesures (jeton, débit, redirections). L'inventaire des interfaces sortantes n'est plus la source qu'il prétend être, la même lacune qu'AUD-DOC-49 avait relevée pour data.culture.gouv.fr.",
   "action": "Ajouter France Travail (frontière B15 : secret OAuth2, adresses configurées, aucune redirection, débit) et MusicBrainz à arc42 §3.1 et §3.3, TMDB, MusicBrainz et France Travail à d-11:34 et au périmètre de §1.5 ; faire contrôler la liste par inventaires-docs.mjs (une interface sortante par propriété argos.*.url).",
   "fusionne": [],
-  "statut": "Ouvert",
+  "statut": "Fermé",
   "nouveau": "2026-12-14",
-  "changement": "Aucun correctif entre bdbecf2b et 91ab626a.",
+  "changement": "Corrigé entre 91ab626a et 643a68ca (voir la preuve de la vérification).",
   "verification": {
-   "verdict": "Toujours vrai au HEAD.",
-   "preuve": "Fichiers concernés inchangés entre bdbecf2b et 91ab626a ; completer-documentation-audit-2026-12-22 (0 tâche sur 14) et aligner-documentation-audit-2026-12-14 (0 sur 17).",
+   "verdict": "Les inventaires d'interfaces sortantes citent TMDB, MusicBrainz et France Travail (c5215aa3, 2bbb8404).",
+   "preuve": "docs/architecture/arc42/03-contexte-perimetre.md:30-31 (MusicBrainz, France Travail), :53-59 (tableau §3.3 avec HEIMDALL, MusicBrainz, France Travail), :91 (diagramme), :134 ; docs/architecture/diagrams/d-11-deploiement-cible.md:34,51,76 ; docs/architecture/diagrams/d-12-frontieres-confiance.md:14,82 (frontière B15 Argos → France Travail) ; docs/architecture/arc42/01-introduction-objectifs.md:57.",
    "reserve": null,
    "date": "2026-12-23",
-   "base": "91ab626a"
+   "base": "643a68ca"
   },
-  "sprint": 2,
+  "sprint": null,
   "depends_on": [],
   "bloque": [],
   "historique": [
@@ -12987,6 +13023,12 @@
     "statut": "Ouvert",
     "severite": "Moyenne",
     "verdict": "Aucun changement : France Travail absent de tous les inventaires sortants ; MusicBrainz et TMDB absents de D-11 ; MusicBrainz absent d'arc42 §3 ; pas de B15."
+   },
+   {
+    "date": "2026-12-23",
+    "statut": "Ouvert",
+    "severite": "Moyenne",
+    "verdict": "Toujours vrai au HEAD."
    }
   ]
  },
@@ -14650,17 +14692,17 @@
   "impact": "Chiffre faux dans le point d'entrée du dépôt et dans deux documents d'architecture ; le lecteur sous-estime le périmètre livré (le registre docs/specifications/README.md, lui, est à jour).",
   "action": "Remplacer le décompte par un renvoi au registre (ou 22), compléter la liste des capacités du README et ajouter les services externes optionnels ; faire contrôler le nombre par inventaires-docs.mjs.",
   "fusionne": [],
-  "statut": "Ouvert",
+  "statut": "Fermé",
   "nouveau": "2026-12-14",
-  "changement": "Aucun correctif entre bdbecf2b et 91ab626a.",
+  "changement": "Corrigé entre 91ab626a et 643a68ca (voir la preuve de la vérification).",
   "verification": {
-   "verdict": "Toujours vrai au HEAD.",
-   "preuve": "Fichiers concernés inchangés entre bdbecf2b et 91ab626a ; completer-documentation-audit-2026-12-22 (0 tâche sur 14) et aligner-documentation-audit-2026-12-14 (0 sur 17).",
+   "verdict": "Les trois documents ne chiffrent plus les spécifications : ils renvoient au registre, qui tient la liste.",
+   "preuve": "README.md:16-17 et docs/architecture/arc42/01-introduction-objectifs.md:15 renvoient à docs/specifications/README.md ; `git grep « 20 spécifications »` : aucune occurrence ; openspec/specs : 22 dossiers.",
    "reserve": null,
    "date": "2026-12-23",
-   "base": "91ab626a"
+   "base": "643a68ca"
   },
-  "sprint": 2,
+  "sprint": null,
   "depends_on": [],
   "bloque": [],
   "historique": [
@@ -14681,6 +14723,12 @@
     "statut": "Ouvert",
     "severite": "Faible",
     "verdict": "« 20 spécifications principales » inchangé en trois endroits ; openspec/specs en compte 22. README.md:16 ne cite toujours ni entités suivies, ni sujets, ni baromètres emploi, ni TMDB/MusicBrainz/France Travail/HEIMDALL (0 occurrence)."
+   },
+   {
+    "date": "2026-12-23",
+    "statut": "Ouvert",
+    "severite": "Faible",
+    "verdict": "Toujours vrai au HEAD."
    }
   ]
  },
@@ -14697,17 +14745,17 @@
   "impact": "L'exploitant cherche en vain ou recopie à la main des variables déjà prévues ; la phrase contredit aussi le contrôle de parité de verifier-configuration.mjs que le même guide cite (synology-et-pc.md:446).",
   "action": "Remplacer la parenthèse par « renseignez-la dans .env (modèle .env.example:151) » aux trois endroits ; documenter ARGOS_ENTITES_MUSICBRAINZ_CADENCE et ARGOS_CONSERVATION_CACHE_MUSICBRAINZ dans .env.example si l'exploitant doit pouvoir les régler.",
   "fusionne": [],
-  "statut": "Ouvert",
+  "statut": "Fermé",
   "nouveau": "2026-12-14",
-  "changement": "Aucun correctif entre bdbecf2b et 91ab626a.",
+  "changement": "Corrigé entre 91ab626a et 643a68ca (voir la preuve de la vérification).",
   "verification": {
-   "verdict": "Toujours vrai au HEAD.",
-   "preuve": "Fichiers concernés inchangés entre bdbecf2b et 91ab626a ; completer-documentation-audit-2026-12-22 (0 tâche sur 14) et aligner-documentation-audit-2026-12-14 (0 sur 17).",
+   "verdict": "Le guide de déploiement ne dit plus que .env.example ne porte pas les variables.",
+   "preuve": "`git grep « ne la porte pas encore »` dans docs/user et docs/developer : aucune occurrence (seules les fiches d'audit la citent) ; docs/user/deploiement/synology-et-pc.md modifié par 2bbb8404.",
    "reserve": null,
    "date": "2026-12-23",
-   "base": "91ab626a"
+   "base": "643a68ca"
   },
-  "sprint": 2,
+  "sprint": null,
   "depends_on": [],
   "bloque": [],
   "historique": [
@@ -14728,6 +14776,12 @@
     "statut": "Ouvert",
     "severite": "Faible",
     "verdict": "Le guide, déplacé en docs/user/deploiement/, dit encore « ne la porte pas encore » alors que .env.example porte les variables."
+   },
+   {
+    "date": "2026-12-23",
+    "statut": "Ouvert",
+    "severite": "Faible",
+    "verdict": "Toujours vrai au HEAD."
    }
   ]
  },
@@ -14744,17 +14798,17 @@
   "impact": "Chiffre périmé dans l'inventaire qui sert de point d'entrée aux diagrammes ; il contredit D-13 qu'il décrit. verifier-docs.mjs ne contrôle pas cette plage.",
   "action": "Remplacer « V59 » par « V60 » et décrire V59 et V60 dans la ligne D-13 ; faire lire la plage par verifier-docs.mjs (règle sur la plus haute migration) pour que le contrôle échoue au prochain ajout.",
   "fusionne": [],
-  "statut": "Ouvert",
+  "statut": "Fermé",
   "nouveau": "2026-12-19",
-  "changement": "Aucun correctif entre bdbecf2b et 91ab626a.",
+  "changement": "Corrigé entre 91ab626a et 643a68ca (voir la preuve de la vérification).",
   "verification": {
-   "verdict": "Toujours vrai au HEAD.",
-   "preuve": "Fichiers concernés inchangés entre bdbecf2b et 91ab626a ; completer-documentation-audit-2026-12-22 (0 tâche sur 14) et aligner-documentation-audit-2026-12-14 (0 sur 17).",
+   "verdict": "L'inventaire des diagrammes dit « V1 à V60 ».",
+   "preuve": "docs/architecture/diagrams/README.md:40 (« migrations V1 à V60 du dépôt ») ; `git grep « V1 à V59 »` hors audits : aucune occurrence.",
    "reserve": null,
    "date": "2026-12-23",
-   "base": "91ab626a"
+   "base": "643a68ca"
   },
-  "sprint": 2,
+  "sprint": null,
   "depends_on": [],
   "bloque": [],
   "historique": [
@@ -14769,6 +14823,12 @@
     "statut": "Ouvert",
     "severite": "Faible",
     "verdict": "Inventaire des diagrammes toujours à « V1 à V59 » ; dépôt à V60 (54 fichiers, trous 29,32,38,39,45,52)."
+   },
+   {
+    "date": "2026-12-23",
+    "statut": "Ouvert",
+    "severite": "Faible",
+    "verdict": "Toujours vrai au HEAD."
    }
   ]
  },
@@ -14825,13 +14885,13 @@
   ],
   "statut": "Ouvert",
   "nouveau": "2026-12-19",
-  "changement": "Aucun correctif entre bdbecf2b et 91ab626a.",
+  "changement": "Aucun correctif entre 91ab626a et 643a68ca.",
   "verification": {
-   "verdict": "Toujours vrai au HEAD.",
-   "preuve": "Fichiers concernés inchangés entre bdbecf2b et 91ab626a ; completer-documentation-audit-2026-12-22 (0 tâche sur 14) et aligner-documentation-audit-2026-12-14 (0 sur 17).",
+   "verdict": "Toujours vrai au HEAD : le bloc HEIMDALL est défini deux fois dans .env.example.",
+   "preuve": ".env.example:149-157 et :175-183 (mêmes clés ARGOS_IA_HEIMDALL_ACTIVE, _URL, _JETON, _DELAI, _HOTES_HTTP, définies deux fois) ; :159-162 (ARGOS_SUJETS_STATISTIQUES_CRON, ARGOS_ENTITES_TMDB_CLE, ARGOS_ENTITES_MUSICBRAINZ_CONTACT) sans commentaire ; `node scripts/verifier-configuration.mjs` : code 0, sans sortie (le doublon n'est pas détecté).",
    "reserve": null,
    "date": "2026-12-23",
-   "base": "91ab626a"
+   "base": "643a68ca"
   },
   "sprint": 2,
   "depends_on": [],
@@ -14848,6 +14908,12 @@
     "statut": "Ouvert",
     "severite": "Faible",
     "verdict": "Bloc HEIMDALL toujours défini deux fois ; les lignes 159-162 restent sans commentaire ; verifier-configuration.mjs code 0 sans détecter le doublon. Fait seul rejoué ; décision côté AUD-DEP-39."
+   },
+   {
+    "date": "2026-12-23",
+    "statut": "Ouvert",
+    "severite": "Faible",
+    "verdict": "Toujours vrai au HEAD."
    }
   ]
  },
@@ -14864,17 +14930,17 @@
   "impact": "Le statut du fait ne suit pas la règle .claude/rules/documentation.md:31 ([EXISTANT] quand la preuve est versionnée) : un lecteur croit à une proposition alors que le budget bloque la CI. Le changement n'est pas archivé, donc l'écart durera.",
   "action": "Passer §8.10 en [EXISTANT] avec le renvoi à router.ts et au script ; archiver le changement quand 5.4 est soldée ou la retirer des tâches.",
   "fusionne": [],
-  "statut": "Ouvert",
+  "statut": "Fermé",
   "nouveau": "2026-12-19",
-  "changement": "Aucun correctif entre bdbecf2b et 91ab626a.",
+  "changement": "Corrigé entre 91ab626a et 643a68ca (voir la preuve de la vérification).",
   "verification": {
-   "verdict": "Toujours vrai au HEAD.",
-   "preuve": "Fichiers concernés inchangés entre bdbecf2b et 91ab626a ; completer-documentation-audit-2026-12-22 (0 tâche sur 14) et aligner-documentation-audit-2026-12-14 (0 sur 17).",
+   "verdict": "arc42 §8.10 donne le chargement des vues à la demande comme existant.",
+   "preuve": "docs/architecture/arc42/08-concepts-transverses.md:407 (« [EXISTANT — changement charger-vues-ihm-a-la-demande, non archivé, AUD-PER-46 ; argos-ui/tests/vues-a-la-demande.test.mjs] »).",
    "reserve": null,
    "date": "2026-12-23",
-   "base": "91ab626a"
+   "base": "643a68ca"
   },
-  "sprint": 2,
+  "sprint": null,
   "depends_on": [],
   "bloque": [],
   "historique": [
@@ -14889,6 +14955,12 @@
     "statut": "Ouvert",
     "severite": "Faible",
     "verdict": "§8.10 garde [PROPOSITION] alors que les vues sont chargées à la demande ; le changement charger-vues-ihm-a-la-demande est toujours actif (reste 5.4)."
+   },
+   {
+    "date": "2026-12-23",
+    "statut": "Ouvert",
+    "severite": "Faible",
+    "verdict": "Toujours vrai au HEAD."
    }
   ]
  },
@@ -14905,17 +14977,17 @@
   "impact": "La vue de contexte et le déploiement cible taisent une interface sortante portant un jeton porteur ; faible tant que le fournisseur est désactivé par défaut et ADR-0052 Proposé (docs/architecture/adr/0052-fournisseur-heimdall-pour-les-resumes.md:10).",
   "action": "Ajouter HEIMDALL (avec la mention [PROPOSITION] et ADR-0052) à arc42 §3.1 et §3.5, D-11 et au README racine ; la tâche 3.5 du changement actif aligner-documentation-audit-2026-12-14 le prévoit pour §3.5 et D-11 seulement.",
   "fusionne": [],
-  "statut": "Ouvert",
+  "statut": "Fermé",
   "nouveau": "2026-12-19",
-  "changement": "Aucun correctif entre bdbecf2b et 91ab626a.",
+  "changement": "Corrigé entre 91ab626a et 643a68ca (voir la preuve de la vérification).",
   "verification": {
-   "verdict": "Toujours vrai au HEAD.",
-   "preuve": "Fichiers concernés inchangés entre bdbecf2b et 91ab626a ; completer-documentation-audit-2026-12-22 (0 tâche sur 14) et aligner-documentation-audit-2026-12-14 (0 sur 17).",
+   "verdict": "HEIMDALL figure dans le README racine, arc42 §3.1, §3.5, §6, §7 et D-11.",
+   "preuve": "`git grep HEIMDALL` : README.md:28 (marqué [PROPOSITION], comme BE-0052 encore proposé) ; arc42/03-contexte-perimetre.md:25,53,82,105,131 ; arc42/06-vue-execution.md (1 occurrence) ; arc42/07-vue-deploiement.md (3) ; diagrams/d-11-deploiement-cible.md (3).",
    "reserve": null,
    "date": "2026-12-23",
-   "base": "91ab626a"
+   "base": "643a68ca"
   },
-  "sprint": 2,
+  "sprint": null,
   "depends_on": [],
   "bloque": [],
   "historique": [
@@ -14930,6 +15002,12 @@
     "statut": "Ouvert",
     "severite": "Faible",
     "verdict": "HEIMDALL toujours absent du README, d'arc42 §6, §7 et de D-11 ; arc42 §3.3 (:49), §5 (:150) et D-12 (:78) le décrivent. BE-0052 reste Proposé (cohérent partout)."
+   },
+   {
+    "date": "2026-12-23",
+    "statut": "Ouvert",
+    "severite": "Faible",
+    "verdict": "Toujours vrai au HEAD."
    }
   ]
  },
@@ -14946,17 +15024,17 @@
   "impact": "Un agent ou un contributeur qui suit la règle ne trouve pas le skill ; la livraison par PR repose sur un nom que le dépôt ne définit ni ne documente. Possible : skill global du poste du porteur, non documenté.",
   "action": "Dire dans .claude/README.md d'où viennent ces deux skills (plugin, poste du porteur) ou les versionner sous .claude/skills ; ajouter à verifier-docs.mjs ou aux tests de hooks un contrôle des skills cités.",
   "fusionne": [],
-  "statut": "Ouvert",
+  "statut": "Fermé",
   "nouveau": "2026-12-19",
-  "changement": "Aucun correctif entre bdbecf2b et 91ab626a.",
+  "changement": "Corrigé entre 91ab626a et 643a68ca (voir la preuve de la vérification).",
   "verification": {
-   "verdict": "Toujours vrai au HEAD.",
-   "preuve": "Fichiers concernés inchangés entre bdbecf2b et 91ab626a ; completer-documentation-audit-2026-12-22 (0 tâche sur 14) et aligner-documentation-audit-2026-12-14 (0 sur 17).",
+   "verdict": "L'origine des skills pr-autopilot et adr-author est documentée, avec leur repli, et un gate la contrôle.",
+   "preuve": ".claude/README.md:20-31 (section « Skills du poste » : pr-autopilot, adr-author, adr-audit et arc42-architecture installés dans ~/.claude/skills du porteur, avec ce qui les remplace) ; scripts/verifier-docs.mjs (RI-16) refuse un skill cité qui n'est ni défini ni listé ; `node scripts/verifier-docs.mjs` : aucune erreur.",
    "reserve": null,
    "date": "2026-12-23",
-   "base": "91ab626a"
+   "base": "643a68ca"
   },
-  "sprint": 2,
+  "sprint": null,
   "depends_on": [],
   "bloque": [],
   "historique": [
@@ -14971,6 +15049,12 @@
     "statut": "Ouvert",
     "severite": "Faible",
     "verdict": "pr-autopilot et adr-author toujours cités sans définition versionnée ; .claude/skills a toujours huit dossiers."
+   },
+   {
+    "date": "2026-12-23",
+    "statut": "Ouvert",
+    "severite": "Faible",
+    "verdict": "Toujours vrai au HEAD."
    }
   ]
  },
@@ -14987,17 +15071,17 @@
   "impact": "Deux tableaux d'arc42 présentent une décision rejetée comme une proposition ouverte : le lecteur croit que n8n est encore envisagé, contrairement à CLAUDE.md:34 (un ADR Proposé reste une proposition). Même famille que AUD-DOC-55 (clos), nouvelle après la réorganisation des ADR du 22/12.",
   "action": "Passer les deux lignes à « Rejeté (2026-12-19) » ou les retirer, annoter le lien d'arc42/04:108, et faire lire à statuts-docs.mjs les ADR de docs/project/history/adr/ dans les tableaux d'arc42.",
   "fusionne": [],
-  "statut": "Ouvert",
+  "statut": "Fermé",
   "nouveau": "2026-12-22",
-  "changement": "Aucun correctif entre bdbecf2b et 91ab626a.",
+  "changement": "Corrigé entre 91ab626a et 643a68ca (voir la preuve de la vérification).",
   "verification": {
-   "verdict": "Toujours vrai au HEAD.",
-   "preuve": "Fichiers concernés inchangés entre bdbecf2b et 91ab626a ; completer-documentation-audit-2026-12-22 (0 tâche sur 14) et aligner-documentation-audit-2026-12-14 (0 sur 17).",
+   "verdict": "arc42 §2 et §4 donnent l'ADR-0007 comme rejeté.",
+   "preuve": "docs/architecture/arc42/02-contraintes.md:37 (« Rejeté (2026-12-19), non utilisé ») ; docs/architecture/arc42/04-strategie-solution.md:62 (« Rejeté (2026-12-19) ») et :108 (lien « (rejeté) »).",
    "reserve": null,
    "date": "2026-12-23",
-   "base": "91ab626a"
+   "base": "643a68ca"
   },
-  "sprint": 2,
+  "sprint": null,
   "depends_on": [],
   "bloque": [],
   "historique": [
@@ -15006,6 +15090,12 @@
     "statut": "Ouvert",
     "severite": "Faible",
     "verdict": null
+   },
+   {
+    "date": "2026-12-23",
+    "statut": "Ouvert",
+    "severite": "Faible",
+    "verdict": "Toujours vrai au HEAD."
    }
   ]
  },
@@ -15494,11 +15584,11 @@
   "nouveau": "2026-12-19",
   "changement": "Relevé dans le delta c37b73dc..d2566f73.",
   "verification": {
-   "verdict": "Info qui tient : plan toujours à 0/17 ; les lignes citées (arc42/05:309/311, synology 542/550/567) sont encore décalées (maintenant 312/314 et 543/551/568) ; les chemins du guide ont été mis à jour en docs/user/deploiement/ mais pas les numéros de ligne ; préconditions 1.1/1.2 dépassées.",
-   "preuve": "openspec/changes/aligner-documentation-audit-2026-12-14/tasks.md:11-12,16-34 (17 cases « - [ ] ») ; docs/specifications/README.md:130 (changement toujours actif).",
+   "verdict": "Le changement aligner-documentation-audit-2026-12-14 est archivé (b898cac3) : l'observation n'a plus d'objet.",
+   "preuve": "git log : b898cac3 « docs(openspec): archiver aligner-documentation-audit-2026-12-14 ».",
    "reserve": null,
-   "date": "2026-12-22",
-   "base": "bdbecf2b"
+   "date": "2026-12-23",
+   "base": "643a68ca"
   },
   "sprint": null,
   "depends_on": [],

@@ -1,39 +1,32 @@
 [
  {
   "numero": 1,
-  "titre": "Poste desktop et recettes",
+  "titre": "Recettes et suites OpenSpec",
   "constats": [
-   "AUD-DEP-40",
-   "AUD-TST-41",
-   "AUD-DEP-38"
+   "AUD-DEP-38",
+   "AUD-TST-41"
   ],
-  "pourquoi": "Le client desktop garde une dépendance transitive vulnérable (electron-updater, semver) que la CI laisse passer, et la recette du poste ne vaut que sur la version finale du client : elle passe donc après la mise à jour de cette dépendance. Les suites OpenSpec non cochées (campagne e2e, maquettes) se soldent dans le même sprint. Trois constats seulement : le lot est court parce que le seul constat Moyen du code est déjà corrigé.",
-  "sortie": "npm audit des dépendances de production du desktop ne signale rien de modéré ou plus ; les recettes R-7 (second poste), R-6 et R-6b (NAS) sont jouées et consignées ; les tâches ouvertes des changements decouper-fichiers-et-attente-e2e et charger-vues-ihm-a-la-demande sont cochées ou retirées.",
+  "pourquoi": "Seules restent à faire les preuves qu'aucun correctif de code ne remplace : les recettes sur le NAS et depuis un second poste, et la mise à jour des maquettes Figma. La vulnérabilité du desktop, qui devait précéder la recette du poste, est corrigée : la recette se joue sur la version finale du client.",
+  "sortie": "Les recettes R-7 (second poste), R-6 et R-6b (NAS) sont jouées et consignées dans docs/project/validation/recette-poste.md ; la tâche 5.4 de charger-vues-ihm-a-la-demande est cochée ou retirée.",
   "charge": [
-   1.5,
-   5
+   1.25,
+   4
   ],
-  "partiels": []
+  "partiels": [
+   "AUD-TST-41"
+  ]
  },
  {
   "numero": 2,
   "titre": "Documentation alignée sur le code au HEAD",
   "constats": [
-   "AUD-DOC-54",
-   "AUD-DOC-56",
-   "AUD-DOC-57",
-   "AUD-DOC-58",
-   "AUD-DOC-60",
-   "AUD-DOC-61",
-   "AUD-DOC-62",
-   "AUD-DOC-63",
-   "AUD-DOC-67"
+   "AUD-DOC-60"
   ],
-  "pourquoi": "La documentation se corrige en dernier : elle décrit le code tel qu'il est à la fin du sprint 1. Les constats se corrigent par lots de fichiers (arc42, guide de déploiement, README, .env.example, skills) ; deux changements OpenSpec les portent déjà, sans tâche cochée (completer-documentation-audit-2026-12-22 pour six d'entre eux, aligner-documentation-audit-2026-12-14 pour les autres).",
-  "sortie": "La documentation utilisateur, développeur, projet et architecture décrit le code au HEAD de fin de sprint et ne se contredit pas : les inventaires d'interfaces sortantes citent France Travail, MusicBrainz, TMDB et HEIMDALL ; l'ADR-0007 a le même statut partout ; les chiffres de synthèse (migrations, spécifications) sont ceux du dépôt ; .env.example n'a aucun doublon ; les skills cités existent ou ne sont plus cités.",
+  "pourquoi": "La documentation se corrige en dernier. Il ne reste qu'un écart : le bloc HEIMDALL défini deux fois dans .env.example, que le gate de configuration ne détecte pas. Il tient en un lot court, séparé du premier parce qu'il touche d'autres fichiers.",
+  "sortie": ".env.example n'a aucune clé définie deux fois, et verifier-configuration le refuse ; la documentation décrit le code au HEAD de fin de sprint et ne se contredit pas.",
   "charge": [
-   2.25,
-   9
+   0.25,
+   1
   ],
   "partiels": []
  }
