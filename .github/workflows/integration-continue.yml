@@ -34,7 +34,8 @@ jobs:
   serveur:
     name: Serveur (JDK 17, mvn clean verify)
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # La durée du job varie fortement selon l'exécuteur GitHub : la limite garde une marge au-dessus du plus lent.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
