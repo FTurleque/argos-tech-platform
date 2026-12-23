@@ -36,7 +36,7 @@ Constats : /docs/project/audits/2026-12-14/findings.md.
 
 - [x] 5.1 Valider le changement — vérification : `openspec validate decouper-fichiers-et-attente-e2e --strict` réussit
 - [x] 5.2 Contrôles des fichiers modifiés (`node .claude/scripts/verifier-changements.mjs`) et `archgate check` — vérification : tout est vert
-- [ ] 5.3 Campagne E2E complète (`npm --prefix e2e test`, ou job E2E de la pull request), dont `e2e/tests/chaine-automatisee.spec.ts`, `e2e/tests/recherche.spec.ts` et `e2e/desktop/recherche.spec.ts` — vérification : verte ; durée de l'étape de l'abonnement suspendu relevée sous « Preuves »
+- [x] 5.3 Campagne E2E complète (`npm --prefix e2e test`, ou job E2E de la pull request), dont `e2e/tests/chaine-automatisee.spec.ts`, `e2e/tests/recherche.spec.ts` et `e2e/desktop/recherche.spec.ts` — vérification : verte ; durée de l'étape de l'abonnement suspendu relevée sous « Preuves »
 
 ## Matrice de traçabilité
 
@@ -47,7 +47,7 @@ Constats : /docs/project/audits/2026-12-14/findings.md.
 | AUD-QUA-44 (règle d'état) | ABO-07, ABO-08 (inchangés) | design.md D2, I-3 | 2.1 | `SubscriptionIsolationTest` et classe d'exemple | prouvé |
 | AUD-QUA-44 (`CollecteMusiqueTest`) | ENT-13 à ENT-16 (inchangés) | design.md D4, I-5 | 4.1 | `CollecteMusiqueTest` et classes extraites, `mvn clean verify`, `wc -l` | prouvé |
 | AUD-QUA-44 (documentation) | aucune | design.md « Documentation durable impactée » | 1.4, 2.5 | `node scripts/verifier-docs.mjs` | prouvé |
-| AUD-TST-40 | ABO-07-S1 (inchangé) | design.md D3, I-4, DC-1 | 3.1, 3.2, 5.3 | `e2e/tests/chaine-automatisee.spec.ts` ; essai de mutation | prouvé en local ; campagne complète : job E2E de la pull request |
+| AUD-TST-40 | ABO-07-S1 (inchangé) | design.md D3, I-4, DC-1 | 3.1, 3.2, 5.3 | `e2e/tests/chaine-automatisee.spec.ts` ; essai de mutation | prouvé |
 | AUD-TST-40 (documentation) | aucune | design.md « Documentation durable impactée » | 3.3 | `node scripts/verifier-docs.mjs` | prouvé |
 
 ## Preuves
@@ -67,6 +67,8 @@ Constats : /docs/project/audits/2026-12-14/findings.md.
 - Tâche 4.1, lignes (2026-12-18) : `wc -l` : `AppuiCollecteMusique` 262, `CollecteMusiqueParutionsTest` 205, `CollecteMusiqueCreditsEtPassagesTest` 505 (tous < 800, contre 931) ; 27 méthodes `@Test` avant (`CollecteMusiqueTest`) et 27 après (9 et 18) ; `mvn -B -f argos-server/pom.xml clean test -Dtest='CollecteMusique*Test,ListeTestsDockerTest'` : 9 + 18 tests verts, `tests-docker.txt` à jour ; fiche `entites-suivies` et arc42 §8 citent les nouvelles classes.
 - Tâches 2.3 et 4.1 (2026-12-18) : `mvn -B -f argos-server/pom.xml clean verify` vert (3018 tests, 0 échec, 0 erreur ; PMD et JaCoCo compris) et `node scripts/verifier-couverture-modules.mjs` vert, lancés par `node .claude/scripts/verifier-changements.mjs`.
 - Tâches 5.1 et 5.2 (2026-12-18) : `openspec validate decouper-fichiers-et-attente-e2e --strict` : valide ; `node .claude/scripts/verifier-changements.mjs` : 0 commande en échec ; `archgate check` : aucun échec.
+- Tâche 5.3, campagne complète : job « E2E et accessibilité sur l'image construite » vert sur la [pull request 360](https://github.com/FTurleque/argos-tech-platform/actions/runs/50336482734/job/155277511030) (2026-12-18 : 71 parcours puis 121 contrôles d'accessibilité, dont `chaine-automatisee.spec.ts` en 42,5 s, `tests/recherche.spec.ts` et `desktop/recherche.spec.ts`), et de nouveau au commit `a08dd1b8` de `main` (2026-12-22).
+- Tâche 5.3, durée de l'étape : 13,0 s pour « abonnement suspendu : critères conservés, aucune alerte (ABO-07-S1) », lue dans `e2e/test-results/rapport.json` après `npm --prefix e2e test -- --project=portail-web chaine-automatisee.spec.ts recherche.spec.ts` au commit `81adb663` (2026-12-22, poste Windows, `quarkus:dev`, Keycloak de test sur 8181 : 6 parcours verts, chaîne en 41,6 s).
 
 
 ## Workflow follow-up
