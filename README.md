@@ -13,7 +13,8 @@ Le nom **ARGOS** assume une double référence : **Argos Panoptès**, gardien au
 Le dépôt contient l'application et sa documentation :
 
 - un serveur Quarkus (monolithe modulaire, API REST et serveur MCP en lecture seule), une IHM Vue.js 3 servie par le serveur et un client desktop Electron qui l'emballe ;
-- les capacités spécifiées dans OpenSpec : 20 spécifications principales dans `openspec/specs/`, dont la collecte des avis de sécurité, l'inventaire SBOM, la corrélation, les abonnements, alertes et résumés, la veille RSS et web, la veille réglementaire, le radar des standards, la recherche, les comptes et accès, le serveur MCP et l'exploitation ; l'état de chaque capacité est tenu dans le [registre des spécifications](docs/specifications/README.md) ;
+- les capacités décrites par les spécifications principales OpenSpec (`openspec/specs/`), dont le [registre des spécifications](docs/specifications/README.md) tient la liste et l'état : la collecte des avis de sécurité, l'inventaire SBOM, la corrélation, les abonnements, alertes et résumés, la veille RSS et web, la veille réglementaire, le radar des standards, la recherche, les sujets suivables, les entités suivies du cinéma, des séries et de la musique, l'affichage personnalisé et le thème, les comptes et accès, le serveur MCP, l'aide et l'exploitation ; s'y ajoutent les baromètres du marché du travail (changement `barometres-emploi`, actif) ;
+- des services externes facultatifs, appelés seulement quand leur accès est réglé : TMDB pour le cinéma et les séries (jeton de lecture), MusicBrainz pour la musique (contact de l'exploitant), France Travail pour les baromètres du marché du travail (accès sur demande, identifiant et secret) ; réglages dans le [guide de déploiement](docs/user/deploiement/synology-et-pc.md) ;
 - un déploiement Docker Compose pour le PC et le serveur Synology du porteur ([GEN-0026](docs/architecture/adr/GEN-0026-hebergement-synology.md)), avec Keycloak auto-hébergé ([SEC-0057](docs/architecture/adr/SEC-0057-authentification-oidc-keycloak-session-et-configuration-ihm.md)) et un modèle d'IA local facultatif ([BE-0029](docs/architecture/adr/BE-0029-passerelle-ia-ollama-local.md)).
 
 ## Stack retenue
@@ -24,6 +25,7 @@ Le dépôt contient l'application et sa documentation :
 - **Keycloak** comme fournisseur d'identité OIDC ;
 - **Electron** pour le client desktop, qui réutilise l’IHM Vue.js 3 ;
 - **Ollama** comme modèle d'IA local, derrière la passerelle IA, facultatif ;
+- **HEIMDALL**, passerelle IA locale facultative pour les trois résumés, désactivée par défaut [PROPOSITION — [BE-0052](docs/architecture/adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md), Proposé] ;
 - **Docker Compose** sur le PC et sur le serveur Synology du porteur.
 
 Voir [GEN-0019](docs/architecture/adr/GEN-0019-stack-java17-quarkus-vue3-postgresql.md) et [ARCH-0061](docs/architecture/adr/ARCH-0061-client-desktop-electron.md).

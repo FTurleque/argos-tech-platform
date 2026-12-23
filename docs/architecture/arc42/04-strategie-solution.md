@@ -59,7 +59,7 @@ Chaque utilisateur hérite du **socle d’équipe** et peut ajouter une **veille
 | IA | modèle local Ollama via la passerelle IA | Décision acceptée | BE-0029 (remplace ADR-0004) |
 | RSS | collecteur RSS/Atom intégré au serveur | Décision acceptée | BE-0028 (remplace ADR-0006 pour la veille RSS/Atom et web) |
 | Web watch | pages surveillées par le collecteur intégré au serveur | Décision acceptée | BE-0028 |
-| Automatisation | n8n périphérique uniquement | Décision proposée | ADR-0007 |
+| Automatisation | n8n périphérique uniquement | Rejeté (2026-12-19) | ADR-0007 |
 | IAM | OIDC, Keycloak auto-hébergé ; autorisation fine dans ARGOS | Accepté | SEC-0057 |
 | Diagrammes | Mermaid | Imposé | ADR-0005 |
 
@@ -105,7 +105,7 @@ flowchart LR
 - [ADR-0006 — FreshRSS et changedetection séparés](../../project/history/adr/0006-collecteurs-separes.md) (remplacé par BE-0028 pour la veille RSS/Atom et web)
 - [BE-0028](../adr/BE-0028-collecteur-veille-web-integre.md)
 - [BE-0029](../adr/BE-0029-passerelle-ia-ollama-local.md)
-- [ADR-0007 — n8n périphérique](../../project/history/adr/0007-n8n-peripherique.md)
+- [ADR-0007 — n8n périphérique](../../project/history/adr/0007-n8n-peripherique.md) (rejeté)
 - [SEC-0057](../adr/SEC-0057-authentification-oidc-keycloak-session-et-configuration-ihm.md)
 - [ARCH-0059](../adr/ARCH-0059-surfaces-exposees-api-paginee-et-mcp-lecture-seule.md)
 - [ADR-0017 — Déploiement POC/MVP](../../project/history/adr/0017-deploiement-vm-conteneurs.md) (cible VM remplacée par GEN-0026)

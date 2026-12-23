@@ -10,7 +10,7 @@ Cinq constats faibles de l'[audit du 2026-12-22](/docs/project/audits/2026-12-22
 
 - **Migrations (AUD-DOC-58)** : l'inventaire des diagrammes décrit la plage réelle des migrations ; `verifier-docs.mjs` échoue si sa borne haute n'est pas la dernière migration [PROPOSITION].
 - **Chargement de l'IHM (AUD-DOC-61)** : arc42 §8.10 le décrit comme livré.
-- **HEIMDALL (AUD-DOC-62)** : cité, facultatif et au statut [PROPOSITION], dans le README racine et arc42 §3.1, §6 et §7.3.
+- **HEIMDALL (AUD-DOC-62)** : cité, facultatif et au statut [PROPOSITION], dans le README racine, arc42 §3.1, §3.4, §6 et §7.3, et D-12.
 - **Skills (AUD-DOC-63)** : `.claude/README.md` dit d'où viennent `pr-autopilot` et `adr-author` et quoi faire sans eux ; un contrôle signale un skill cité mais non déclaré [DÉCISION — porteur du projet, 2026-12-22].
 - **n8n (AUD-DOC-67)** : arc42 §2 et §4 donnent l'ADR-0007 comme rejeté ; le contrôle des statuts lit les tableaux dont le statut précède l'ADR [PROPOSITION].
 - Aucun comportement du produit ne change. **BREAKING** : aucun.
@@ -29,7 +29,7 @@ Aucune — documentation et contrôles documentaires (`skip_specs: true`).
 
 ### Inclus
 
-- `README.md` ; `/docs/architecture/arc42/02-contraintes.md`, `03-contexte-perimetre.md` (§3.1), `04-strategie-solution.md`, `06-vue-execution.md`, `07-vue-deploiement.md` (§7.3), `08-concepts-transverses.md` (§8.10) ; `/docs/architecture/diagrams/README.md`.
+- `README.md` ; `/docs/architecture/arc42/02-contraintes.md`, `03-contexte-perimetre.md` (§3.1, §3.4), `04-strategie-solution.md`, `06-vue-execution.md`, `07-vue-deploiement.md` (§7.3), `08-concepts-transverses.md` (§8.10) ; `/docs/architecture/diagrams/README.md`, `/docs/architecture/diagrams/d-12-frontieres-confiance.md` (nœud HEIMDALL).
 - `.claude/README.md` ; `.claude/rules/documentation.md` (liste des contrôles).
 - `scripts/inventaires-docs.mjs`, `scripts/statuts-docs.mjs`, `scripts/verifier-docs.mjs` et leurs tests.
 

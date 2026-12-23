@@ -34,7 +34,7 @@ Cette section distingue les **contraintes imposées** des **décisions d’archi
 | Docker Compose sur le PC et sur le Synology du porteur | Accepté | GEN-0026, `compose.yaml` |
 | Comptes et isolation des bases | Accepté | SEC-0055 |
 | Intégration continue GitHub Actions, Renovate | Accepté | ADR-0034, `.github/workflows/integration-continue.yml` |
-| n8n périphérique | Proposé, non utilisé | ADR-0007 |
+| n8n périphérique | Rejeté (2026-12-19), non utilisé | ADR-0007 |
 | Hébergement en ligne | Non déterminé | ADR à venir |
 
 ## 2.3 Contraintes réglementaires et sécurité

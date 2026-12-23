@@ -311,7 +311,7 @@ Dépendances de module : voir §5.6 (`entites → catalog`, `entites → ingesti
 
 ### 5.4.6 Baromètres du marché du travail (ARCH-0046)
 
-Décision : [ARCH-0046](../adr/ARCH-0046-profil-emploi-et-indicateurs-officiels.md), acceptée. [PROPOSITION] Le changement `barometres-emploi` est actif ; le code décrit ci-dessous existe (fiche [`profil-emploi`](../../specifications/profil-emploi.md), exigences EMP-01 à EMP-09, ABO-12).
+Décision : [ARCH-0046](../adr/ARCH-0046-profil-emploi-et-indicateurs-officiels.md), acceptée. [EXISTANT] Le code décrit ci-dessous existe (`CollecteIndicateursTest`, `ClientMarcheTravailTest` ; fiche [`profil-emploi`](../../specifications/profil-emploi.md), exigences EMP-01 à EMP-09, ABO-12) ; le changement `barometres-emploi` est actif.
 
 | Composant | Responsabilité | Ne doit pas | Code |
 |---|---|---|---|

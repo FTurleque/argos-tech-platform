@@ -22,9 +22,13 @@ ARGOS est un **Software System** autonome qui consomme des sources externes, con
 
 - Keycloak, fournisseur d’identité auto-hébergé ([SEC-0057](../adr/SEC-0057-authentification-oidc-keycloak-session-et-configuration-ihm.md)), déployé à côté d’Argos par le profil `idp-local` ou existant ;
 - Ollama, modèle d’IA local facultatif ([BE-0029](../adr/BE-0029-passerelle-ia-ollama-local.md)) ;
+- HEIMDALL, passerelle IA locale facultative pour les trois résumés, désactivée par défaut [PROPOSITION — [BE-0052](../adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md), Proposé] ;
 - GitHub et GitLab ;
 - sources d’avis de sécurité, calendrier des fins de support, archives JORF ;
 - sites qui publient les flux et les pages surveillés ;
+- TMDB (et JustWatch par TMDB), données du cinéma et des séries, facultatif ;
+- MusicBrainz, données de la musique, facultatif ;
+- France Travail, service d’authentification OAuth2 et API Marché du travail, facultatif ;
 - data.culture.gouv.fr, jeux de données des opportunités du profil `artiste` ;
 - GitHub Releases, où le client desktop cherche une nouvelle version ;
 - relais SMTP ;
@@ -50,7 +54,9 @@ ARGOS est un **Software System** autonome qui consomme des sources externes, con
 | GitHub, GitLab | SBOM, manifestes et activité des dépôts | API REST en lecture seule, jetons facultatifs ; aucun webhook | [EXISTANT] |
 | OSV, NVD, CISA KEV, FIRST EPSS, CERT-FR | avis de sécurité et enrichissement | API HTTP et archives | [EXISTANT] (BE-0058) |
 | endoflife.date | calendrier des fins de support | API HTTP | [EXISTANT] |
-| TMDB (et JustWatch par TMDB) | recherche d'entités, sorties, bandes-annonces en liens, crédits et disponibilités de visionnage des entités suivies | API HTTP v3, clé d'API en secret | [EXIGENCE] changement archivé `2026-12-10-suivre-des-entites-cinema` ; conditions d'usage : décision D5 de la [conception](/openspec/changes/archive/2026-12-10-suivre-des-entites-cinema/design.md) ; TMDB n'est interrogé que tant qu'Argos reste non commercial, avec mention de TMDB et de JustWatch ; un usage commercial impose de renégocier l'accès à TMDB avant de poursuivre la collecte [DÉCISION — porteur du projet, 2026-11-29] |
+| TMDB (et JustWatch par TMDB) | recherche d'entités, sorties, bandes-annonces en liens, crédits et disponibilités de visionnage des entités suivies | API HTTP v3, clé d'API en secret | [EXISTANT], changement archivé `2026-12-10-suivre-des-entites-cinema` ; conditions d'usage : décision D5 de la [conception](/openspec/changes/archive/2026-12-10-suivre-des-entites-cinema/design.md) ; TMDB n'est interrogé que tant qu'Argos reste non commercial, avec mention de TMDB et de JustWatch ; un usage commercial impose de renégocier l'accès à TMDB avant de poursuivre la collecte [DÉCISION — porteur du projet, 2026-11-29] |
+| MusicBrainz | recherche et parutions des artistes et des labels suivis | API web v2 sur HTTPS, sans clé, contact de l’exploitant dans le `User-Agent`, une requête par seconde ; données de base sous CC0 | [EXISTANT], sans appel si le contact n’est pas réglé (ADR-0045) |
+| France Travail | indicateurs des baromètres du marché du travail | OAuth2 `client_credentials` puis API HTTPS, identifiant et secret du client en secret, adresses configurées sans valeur par défaut | [EXISTANT], sans appel si l’accès n’est pas réglé (ARCH-0046) ; contrat réel de l’API non relevé, client éprouvé contre une forme provisoire (question G-Q68) |
 | DILA (archives JORF) | textes officiels | archives HTTPS, Licence Ouverte | [EXISTANT] (BE-0030) |
 | Sites publiés (RSS/Atom, pages) | veille web | HTTP(S), adresses contrôlées à chaque collecte | [EXISTANT] (BE-0028) |
 | data.culture.gouv.fr | opportunités du profil `artiste` | API Opendatasoft « explore v2.1 », Licence Ouverte | [EXISTANT] (ARCH-0060) |
@@ -73,12 +79,16 @@ flowchart LR
 
     IDP["«Software System»\nKeycloak\nAuthentifie les utilisateurs"]
     LLM["«Software System»\nOllama\nModèle d'IA local, facultatif"]
+    HEIMDALL["«Software System»\nHEIMDALL\nPasserelle IA, facultative, désactivée par défaut\nPROPOSITION (BE-0052, proposé)"]
     FORGE["«Software System»\nGitHub / GitLab\nDépôts, SBOM et activité"]
     AVIS["«Software System»\nSources d'avis de sécurité\nOSV, NVD, KEV, EPSS, CERT-FR"]
     EOL["«Software System»\nendoflife.date\nFins de support"]
     JORF["«Software System»\nDILA\nArchives JORF"]
     WEB["«Software System»\nSites publiés\nFlux RSS/Atom et pages"]
     SMTP["«Software System»\nRelais SMTP\nDiffuse les e-mails"]
+    TMDB["«Software System»\nTMDB\nCinéma et séries, facultatif"]
+    MUSIQUE["«Software System»\nMusicBrainz\nArtistes, labels et parutions, facultatif"]
+    EMPLOI["«Software System»\nFrance Travail\nIndicateurs du marché du travail, facultatif"]
     CULTURE["«Software System»\ndata.culture.gouv.fr\nOpportunités du profil artiste"]
     VERSIONS["«Software System»\nGitHub Releases\nVersions du client desktop"]
     IA["«Software System»\nAssistant IA\nClient MCP"]
@@ -92,12 +102,16 @@ flowchart LR
     USER -->|se connecte via OIDC| IDP
     ARGOS -->|valide les jetons via OIDC| IDP
     ARGOS -->|soumet un contexte filtré via HTTP| LLM
+    ARGOS -.->|"demande les trois résumés, si activé"| HEIMDALL
     ARGOS -->|lit SBOM et activité via API REST| FORGE
     ARGOS -->|collecte les avis via HTTPS| AVIS
     ARGOS -->|lit le calendrier via HTTPS| EOL
     ARGOS -->|télécharge les archives via HTTPS| JORF
     ARGOS -->|récupère flux et pages via HTTP ou HTTPS| WEB
     ARGOS -->|envoie alertes et résumés via SMTP| SMTP
+    ARGOS -->|"recherche les œuvres et leurs sorties via HTTPS"| TMDB
+    ARGOS -->|"recherche les artistes et leurs parutions via HTTPS"| MUSIQUE
+    ARGOS -->|"lit les indicateurs via OAuth2 et HTTPS"| EMPLOI
     ARGOS -->|"lit les jeux de données d'opportunités"| CULTURE
     ARGOS -->|le client desktop y cherche une nouvelle version via HTTPS| VERSIONS
 ```
@@ -114,8 +128,10 @@ flowchart LR
 
 - Keycloak (validation des jetons) ;
 - Ollama (passerelle IA) ;
+- HEIMDALL (passerelle IA, trois résumés) : [PROPOSITION], facultatif et désactivé par défaut (BE-0052, changement `fournisseur-heimdall`) ;
 - API GitHub et GitLab ;
-- sources d’avis, endoflife.date, archives JORF, sites publiés, data.culture.gouv.fr ;
+- sources d’avis (OSV, NVD, CISA KEV, FIRST EPSS, CERT-FR), endoflife.date, archives JORF, sites publiés, data.culture.gouv.fr ;
+- TMDB, MusicBrainz et France Travail (service d’authentification OAuth2 et API Marché du travail), facultatifs ;
 - relais SMTP ;
 - GitHub Releases, depuis le client desktop (recherche d’une nouvelle version).
 

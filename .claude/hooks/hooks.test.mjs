@@ -232,6 +232,12 @@ test('contrôles retenus selon les fichiers modifiés', () => {
     'deploiement/age/Dockerfile', 'compose.yaml', 'e2e/compose.image.yaml']) {
     assert.ok(noms([source]).includes('documentation'), source);
   }
+  // Migrations, adresses sortantes et skills cités : lus par verifier-docs (RI-2, RI-14 à RI-16).
+  for (const source of ['argos-server/src/main/resources/db/migration/V61__exemple.sql', 'CLAUDE.md', '.claude/settings.json',
+    'argos-server/src/main/resources/application.properties', '.claude/commands/livrer.md', '.claude/skills/refactorer/SKILL.md']) {
+    assert.ok(noms([source]).includes('documentation'), source);
+  }
+  assert.ok(!noms(['.claude/agent-memory/archgate-developer/MEMORY.md']).includes('documentation'));
   assert.deepEqual(noms(['openspec/specs/profils-veille/spec.md']), ['documentation', 'openspec']);
   assert.deepEqual(noms(['argos-ui/src/router.ts']), ['nommage', 'ihm']);
   // Un fichier public de l'IHM relance les tests du serveur, qui contrôlent son accès sans session.

@@ -16,7 +16,7 @@ Aucune exigence nouvelle (`skip_specs: true`).
 |---|---|---|
 | AUD-DOC-58 | D1 | — |
 | AUD-DOC-61 | « Textes cibles » | — |
-| AUD-DOC-62 | « Textes cibles » | vue de déploiement d'arc42 §7.3 (modifiée) |
+| AUD-DOC-62 | « Textes cibles » | contexte C4 d'arc42 §3.4, vue de déploiement d'arc42 §7.3, D-12 (modifiés) |
 | AUD-DOC-63 | D3 | — |
 | AUD-DOC-67 | D4 | — |
 
@@ -96,7 +96,7 @@ Retour arrière : revert du commit.
 ### D3 — Origine des skills déclarée
 
 - **Statut** : [DÉCISION — porteur du projet, 2026-12-22] ; forme du contrôle : [PROPOSITION]
-- **Choix** : `.claude/README.md` reçoit un tableau « Skills du poste » (nom, origine `~/.claude/skills` du porteur, usage, solution sans lui : pour `pr-autopilot`, suivre les règles de livraison de `CLAUDE.md` ; pour `adr-author`, `archgate:adr-author` ou le gabarit du registre). Une règle RI relève les noms écrits « skill `nom` » ou « `nom` » en tête d'une étape de skill dans `CLAUDE.md` et `.claude/**/*.md`, hors mémoire des agents, et vérifie INV-3 ; un nom `plugin:skill` est admis si le plugin est dans `enabledPlugins`.
+- **Choix** : `.claude/README.md` reçoit un tableau « Skills du poste » (nom, origine `~/.claude/skills` du porteur, usage, solution sans lui : pour `pr-autopilot`, suivre les règles de livraison de `CLAUDE.md` ; pour `adr-author`, `archgate:adr-author` ou le gabarit du registre ; `adr-audit` et `arc42-architecture`, cités par la commande `/auditer`, y figurent aussi). Une règle RI relève les noms écrits « skill `nom` » (ou « skills `nom`, `nom` et `nom` ») dans `CLAUDE.md` et `.claude/**/*.md`, hors mémoire des agents, et vérifie INV-3 ; un nom `plugin:skill` est admis si le plugin est dans `enabledPlugins`.
 - **Justification** : aucune copie à tenir à jour ; un lecteur sans ces skills sait quoi faire.
 - **Alternatives écartées** : versionner les skills — copies qui divergent.
 - **Compromis** : la règle ne lit que la forme « skill `nom` » ; ses limites s'écrivent en tête du script.
@@ -119,6 +119,8 @@ Retour arrière : revert du commit.
 | arc42 §8.10 | `08-concepts-transverses.md:407` | « [EXISTANT — changement `charger-vues-ihm-a-la-demande`, non archivé, AUD-PER-46] », preuve : `argos-ui/tests/vues-a-la-demande.test.mjs` |
 | README racine | `README.md:26` | ligne HEIMDALL : passerelle locale facultative pour les trois résumés, désactivée par défaut, [PROPOSITION], BE-0052 |
 | arc42 §3.1 | `03-contexte-perimetre.md:24` | HEIMDALL hors frontière, mêmes mentions |
+| arc42 §3.4 | diagramme de contexte | nœud et flux pointillé HEIMDALL, facultatif, désactivé par défaut, [PROPOSITION], BE-0052 `Proposé` (ajout du pilote, 2026-12-23) |
+| D-12 | `d-12-frontieres-confiance.md`, zone 4 | nœud HEIMDALL et flux pointillé B8 depuis `ai-gateway`, mêmes mentions (ajout du pilote, 2026-12-23) |
 | arc42 §6 | `06-vue-execution.md:98` | l'indisponibilité de l'IA couvre Ollama et HEIMDALL |
 | arc42 §7.3 | `07-vue-deploiement.md:42-63` | nœud et flux HEIMDALL facultatifs, hors de la pile Compose ; diagramme validé par l'outil Mermaid |
 | arc42 §2, §4 | `02-contraintes.md:37` ; `04-strategie-solution.md:62`, `:108` | D4 |

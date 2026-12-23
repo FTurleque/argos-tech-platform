@@ -3,8 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ecartsMigrations, ecartsRegistre, ecartsStatutsAdr, ecartsTachesPlanifiees, ecartsTagsPostgres, identifiantDeFichierAdr, identitesPlanifiees,
-  sectionDe, statutDeFichierAdr, statutsDeIndex, statutsDeSection91, versionPostgresDeCompose,
+  ecartsInterfacesSortantes, ecartsMigrations, ecartsPlageMigrations, ecartsRegistre, ecartsSkillsCites, ecartsStatutsAdr,
+  ecartsTachesPlanifiees, ecartsTagsPostgres, identifiantDeFichierAdr, identitesPlanifiees, lignesDesFrontieres, pluginsActives,
+  proprietesAdresse, proprietesAdresseInjectees, sectionDe, skillsDuPoste, statutDeFichierAdr, statutsDeIndex,
+  statutsDeSection91, versionPostgresDeCompose,
 } from './inventaires-docs.mjs';
 
 test("le statut d'un fichier d'ADR est le premier mot de sa ligne Statut", () => {
@@ -224,4 +226,126 @@ test('RI-4 : seuls les tags numériques d\'image sont lus, un nom composé ou un
 test("la version de compose.yaml se lit avec une indentation quelconque et ignore un commentaire", () => {
   assert.equal(versionPostgresDeCompose('  postgres:\n      image: postgres:18\n'), '18');
   assert.equal(versionPostgresDeCompose('# image: postgres:17\nservices: {}\n'), null);
+});
+
+const TABLE_INTERFACES = new Map([
+  ['argos.emploi.francetravail', { nom: 'France Travail' }],
+  ['argos.entites.tmdb', { nom: 'TMDB' }],
+  ['argos.alerting.lien-base', { exclusion: "adresse de l'IHM dans les liens" }],
+]);
+const DOCUMENTS_COMPLETS = [
+  { libelle: 'arc42 §3.5', texte: '- TMDB ;\n- France\u00a0Travail (jeton\net API).' },
+  { libelle: 'D-12', texte: 'T["TMDB"]\nFT["France Travail"]' },
+];
+const PROPRIETES = ['argos.emploi.francetravail.url', 'argos.emploi.francetravail.url-jeton', 'argos.entites.tmdb.url',
+  'argos.alerting.lien-base'];
+
+test("RI-14 : une adresse rattachée à une interface citée, ou exclue avec son motif, est acceptée", () => {
+  assert.deepEqual(ecartsInterfacesSortantes(PROPRIETES, DOCUMENTS_COMPLETS, TABLE_INTERFACES), []);
+});
+
+test("RI-14 : une propriété d'adresse absente de la table est relevée, un préfixe partiel ne la couvre pas", () => {
+  assert.deepEqual(ecartsInterfacesSortantes(['argos.neuve.url', 'argos.entites.tmdbis.url'], DOCUMENTS_COMPLETS, TABLE_INTERFACES), [
+    "adresse sortante argos.neuve.url sans interface dans la table de scripts/inventaires-docs.mjs",
+    "adresse sortante argos.entites.tmdbis.url sans interface dans la table de scripts/inventaires-docs.mjs",
+  ]);
+});
+
+test('RI-14 : une interface de la table absente de §3.5 ou de D-12 est relevée pour chaque document', () => {
+  const [section, diagramme] = DOCUMENTS_COMPLETS;
+  assert.deepEqual(ecartsInterfacesSortantes([], [{ ...section, texte: '- TMDB' }, diagramme], TABLE_INTERFACES),
+    ['interface sortante « France Travail » absente de arc42 §3.5']);
+  assert.deepEqual(ecartsInterfacesSortantes([], [section, { ...diagramme, texte: 'France Travail' }], TABLE_INTERFACES),
+    ['interface sortante « TMDB » absente de D-12']);
+});
+
+test("RI-14 : les propriétés d'adresse se lisent dans application.properties, avec ou sans profil, hors commentaire", () => {
+  const texte = [
+    'argos.sources.osv.export-url=https://exemple.test', '%prod.argos.entites.tmdb.url = https://exemple.test',
+    'argos.entites.tmdb.url=https://exemple.test', '# argos.commentaire.url=x', 'argos.alerting.lien-base=${ARGOS_PUBLIC_URL}',
+    'quarkus.datasource.jdbc.url=x', 'argos.entites.tmdb.delai=PT10S', 'argos.curl=x',
+  ].join('\r\n');
+  assert.deepEqual(proprietesAdresse(texte), ['argos.sources.osv.export-url', 'argos.entites.tmdb.url', 'argos.alerting.lien-base']);
+});
+
+test("RI-14 : les propriétés d'adresse se lisent dans les annotations @ConfigProperty d'un source Java", () => {
+  const source = [
+    '@ConfigProperty(name = "argos.emploi.francetravail.url-jeton") Optional<String> adresse,',
+    '@ConfigProperty(', '    name = "argos.scm.github.web-url", defaultValue = "https://github.com")',
+    '@ConfigProperty(name = "argos.emploi.francetravail.delai") Duration delai,', 'message("argos.message.url invalide")',
+  ].join('\n');
+  assert.deepEqual(proprietesAdresseInjectees(source), ['argos.emploi.francetravail.url-jeton', 'argos.scm.github.web-url']);
+});
+
+test('RI-14 : la forge GitHub ne se confond pas avec GitHub Releases', () => {
+  const ecartsDe = (texte) => ecartsInterfacesSortantes(['argos.scm.github.url'], [{ libelle: 'arc42 §3.5', texte }])
+    .filter((ecart) => ecart.includes('« GitHub »'));
+  assert.deepEqual(ecartsDe('- API GitLab ;\n- GitHub\nReleases, depuis le client desktop.'),
+    ['interface sortante « GitHub » absente de arc42 §3.5']);
+  assert.deepEqual(ecartsDe('- API GitHub et GitLab ;\n- GitHub Releases.'), []);
+});
+
+test("RI-14 : de D-12, seules les lignes du tableau des frontières sont lues, pas un nœud ni la prose", () => {
+  const diagramme = [
+    'TMDB["«Software System» TMDB"]', 'ADP -->|"B13 GET"| TMDB', '| Frontière | Menace |', '|---|---|',
+    '| B13 Argos → TMDB | fuite de la clé |', '| B15 Argos → France Travail | fuite du secret |', 'Prose sur TMDB.',
+  ];
+  const ecartsDe = (lignes) => ecartsInterfacesSortantes([], [{ libelle: 'D-12', texte: lignesDesFrontieres(lignes.join('\r\n')) }],
+    TABLE_INTERFACES);
+  assert.deepEqual(ecartsDe(diagramme), []);
+  assert.deepEqual(ecartsDe(diagramme.filter((ligne) => !ligne.startsWith('| B13'))), ['interface sortante « TMDB » absente de D-12']);
+});
+
+test("RI-14 : le nom d'une propriété est lu quel que soit son rang dans l'annotation @ConfigProperty", () => {
+  const source = [
+    '@ConfigProperty(defaultValue = "https://exemple.test/(a)", name = "argos.neuve.url") String adresse,',
+    '@ConfigProperty(defaultValue = "name = \\"argos.leurre.url\\"", name = "argos.neuve.delai") Duration delai,',
+    '@ConfigProperty(name = CONSTANTE) String autre, message("argos.message.url")',
+  ].join('\n');
+  assert.deepEqual(proprietesAdresseInjectees(source), ['argos.neuve.url']);
+});
+
+const INVENTAIRE_DIAGRAMMES = [
+  '| D-12 | frontières | V1 à V3 | x |', "| D-13 | erDiagram | migrations V1 à V9 du dépôt (V8 n'existe pas) | x |",
+].join('\r\n');
+
+test('RI-15 : la borne haute de la ligne D-13 est la dernière migration, comparée en nombre', () => {
+  assert.deepEqual(ecartsPlageMigrations(INVENTAIRE_DIAGRAMMES, ['V1__a.sql', 'V9__b.sql', 'README.md']), []);
+  assert.deepEqual(ecartsPlageMigrations(INVENTAIRE_DIAGRAMMES, ['V1__a.sql', 'V9__b.sql', 'V10__c.sql']),
+    ['ligne D-13 : migrations « V1 à V9 », la dernière du dépôt est V10']);
+});
+
+test('RI-15 : une ligne D-13 absente ou sans plage est relevée', () => {
+  const attendu = ['plage « V1 à V<n> » absente de la ligne D-13'];
+  assert.deepEqual(ecartsPlageMigrations('| D-12 | frontières | V1 à V9 | x |', ['V9__b.sql']), attendu);
+  assert.deepEqual(ecartsPlageMigrations('| D-13 | erDiagram | migrations du dépôt | x |', ['V9__b.sql']), attendu);
+  assert.deepEqual(ecartsPlageMigrations(INVENTAIRE_DIAGRAMMES, ['README.md']),
+    ['aucune migration lisible : plage de la ligne D-13 non contrôlée']);
+});
+
+const SKILLS = { locaux: ['ecrire-tests', 'point-api'], declares: ['pr-autopilot'], plugins: ['archgate'] };
+const messagesSkills = (texte) => ecartsSkillsCites(texte, SKILLS).map((ecart) => `${ecart.ligne} ${ecart.message}`);
+
+test('RI-16 : un skill du dépôt, du poste déclaré ou d’un plugin activé est accepté', () => {
+  assert.deepEqual(messagesSkills('le skill `ecrire-tests`, préchargé, et `commun` ; skill `pr-autopilot` ; skill `archgate:reviewer`'), []);
+});
+
+test('RI-16 : un skill inconnu ou d’un plugin non activé est relevé avec sa ligne, liste et retour à la ligne compris', () => {
+  assert.deepEqual(messagesSkills('texte\r\nskill `adr-author`'), ['2 skill `adr-author` ni défini sous .claude/skills ni déclaré dans .claude/README.md']);
+  assert.deepEqual(messagesSkills('Skills `point-api`, `inconnu` et `perdu`\nskill\n`egare`').map((message) => message.split('`')[1]),
+    ['inconnu', 'perdu', 'egare']);
+  assert.deepEqual(messagesSkills('skill `figma:figma-use`'), ['1 skill `figma:figma-use` : plugin `figma` absent de enabledPlugins']);
+});
+
+test('RI-16 : les skills du poste se lisent dans leur seul tableau, avec leur origine', () => {
+  const lisezmoi = [
+    '## Agents', '', '| `relecteur` | x |', '', '### Skills du poste', '', '| Skill | Origine | Usage | Sans lui |', '|---|---|---|---|',
+    '| `pr-autopilot` | `~/.claude/skills` | livrer | règles |', '| `sans-origine` | | livrer | règles |', '', '## Plugins', '', '| `autre` | y |',
+  ].join('\n');
+  assert.deepEqual(skillsDuPoste(lisezmoi), ['pr-autopilot']);
+});
+
+test('RI-16 : les plugins activés se lisent dans enabledPlugins, un plugin désactivé est écarté', () => {
+  assert.deepEqual(pluginsActives('{"enabledPlugins": {"archgate@archgate": true, "figma@officiel": false}}'), ['archgate']);
+  assert.deepEqual(pluginsActives('{}'), []);
 });

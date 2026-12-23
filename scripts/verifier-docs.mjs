@@ -3,7 +3,8 @@
 // identifiants d'exigences OpenSpec cités dans la documentation, ancres de méthode Java citées (`Classe.java#methode`,
 // `Classe#methode`, `paquet/Classe#methode` et les `#methode` qui les prolongent ; scripts/citations-docs.mjs), statut
 // des tâches que le registre des spécifications cite cochées ou décochées, « ; » des messages et notes de
-// sequenceDiagram, inventaires d'arc42 (statut des ADR, migrations §8.7, tâches planifiées §8.5 ;
+// sequenceDiagram, inventaires d'arc42 (statut des ADR, migrations §8.7, tâches planifiées §8.5, interfaces sortantes
+// §3.5 et D-12, plage de migrations de l'inventaire des diagrammes, skills cités par CLAUDE.md et .claude/ ;
 // scripts/inventaires-docs.mjs), tag d'image PostgreSQL cité par le README racine et docs/ (même version que
 // compose.yaml), registre des spécifications (changements actifs, archivés et specs de référence du dépôt), statuts
 // d'ADR et de changements recopiés, en-têtes des fiches de capacité (scripts/statuts-docs.mjs), versions de composants
@@ -25,8 +26,10 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  ecartsMigrations, ecartsRegistre, ecartsStatutsAdr, ecartsTachesPlanifiees, ecartsTagsPostgres, identitesPlanifiees,
-  identifiantDeFichierAdr, sectionDe, statutDeFichierAdr, statutsDeIndex, statutsDeSection91, versionPostgresDeCompose,
+  ecartsInterfacesSortantes, ecartsMigrations, ecartsPlageMigrations, ecartsRegistre, ecartsSkillsCites, ecartsStatutsAdr,
+  ecartsTachesPlanifiees, ecartsTagsPostgres, identitesPlanifiees, identifiantDeFichierAdr, lignesDesFrontieres, pluginsActives,
+  proprietesAdresse, proprietesAdresseInjectees, sectionDe, skillsDuPoste, statutDeFichierAdr, statutsDeIndex,
+  statutsDeSection91, versionPostgresDeCompose,
 } from './inventaires-docs.mjs';
 import {
   changementsSansDate, ecartsChangementsCites, ecartsDecisionProposee, ecartsEnteteFiche, ecartsStatutsAdrCites,
@@ -543,6 +546,49 @@ function verifierInventairesServeur() {
   signalerEcarts(concepts, ecartsTachesPlanifiees(sectionDe(texte, '## 8.5 Résilience', 2), [...new Set(identites)]));
 }
 
+// RI-15 : la ligne D-13 de l'inventaire des diagrammes va jusqu'à la dernière migration.
+function verifierPlageMigrations() {
+  const inventaire = join(RACINE, 'docs', 'architecture', 'diagrams', 'README.md');
+  if (!sourcesPresentes([inventaire, DOSSIER_MIGRATIONS])) return;
+  signalerEcarts(inventaire, ecartsPlageMigrations(readFileSync(inventaire, 'utf8'), readdirSync(DOSSIER_MIGRATIONS)));
+}
+
+// RI-16 : skills cités par CLAUDE.md, les règles, commandes, agents et skills du dépôt (mémoire des agents et worktrees exclus).
+function verifierSkillsCites() {
+  const configuration = join(RACINE, '.claude');
+  const lisezmoi = join(configuration, 'README.md');
+  const reglages = join(configuration, 'settings.json');
+  const consignes = join(RACINE, 'CLAUDE.md');
+  const dossiers = ['agents', 'commands', 'rules', 'skills'].map((nom) => join(configuration, nom));
+  if (!sourcesPresentes([lisezmoi, reglages, consignes, ...dossiers])) return;
+  const skills = join(configuration, 'skills');
+  const connus = {
+    locaux: sousDossiers(skills).filter((nom) => existsSync(join(skills, nom, 'SKILL.md'))),
+    declares: skillsDuPoste(readFileSync(lisezmoi, 'utf8')),
+    plugins: pluginsActives(readFileSync(reglages, 'utf8')),
+  };
+  for (const fichier of [consignes, lisezmoi, ...dossiers.flatMap((dossier) => listerMarkdown(dossier))]) {
+    signalerLignes(fichier, ecartsSkillsCites(readFileSync(fichier, 'utf8'), connus));
+  }
+}
+
+// RI-14 : les adresses sortantes configurées du serveur ont leur interface dans arc42 §3.5 et dans le tableau des
+// frontières de D-12.
+function verifierInterfacesSortantes() {
+  const configuration = join(RACINE, 'argos-server', 'src', 'main', 'resources', 'application.properties');
+  const contexte = join(ARC42, '03-contexte-perimetre.md');
+  const frontieres = join(RACINE, 'docs', 'architecture', 'diagrams', 'd-12-frontieres-confiance.md');
+  if (!sourcesPresentes([configuration, SOURCES_SERVEUR, contexte, frontieres])) return;
+  const proprietes = new Set([
+    ...proprietesAdresse(readFileSync(configuration, 'utf8')),
+    ...fichiersJava(SOURCES_SERVEUR).flatMap((fichier) => proprietesAdresseInjectees(readFileSync(fichier, 'utf8'))),
+  ]);
+  signalerEcarts(contexte, ecartsInterfacesSortantes([...proprietes], [
+    { libelle: 'arc42 §3.5', texte: sectionDe(readFileSync(contexte, 'utf8'), '### Interfaces sortantes', 3) },
+    { libelle: rel(frontieres), texte: lignesDesFrontieres(readFileSync(frontieres, 'utf8')) },
+  ]));
+}
+
 // RI-4 : le tag d'image PostgreSQL cité par le README racine et par `docs/` (audits datés exclus) est celui de compose.yaml.
 function verifierTagsPostgres(fichiers) {
   const compose = join(RACINE, 'compose.yaml');
@@ -726,6 +772,9 @@ function controler() {
   verifierTachesCitees();
   verifierStatutsAdr();
   verifierInventairesServeur();
+  verifierPlageMigrations();
+  verifierInterfacesSortantes();
+  verifierSkillsCites();
   verifierTagsPostgres(fichiers);
   verifierRegistre();
   verifierStatutsCites(fichiers);

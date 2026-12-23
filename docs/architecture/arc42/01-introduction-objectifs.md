@@ -12,7 +12,7 @@ ARGOS est une plateforme de **Technology Intelligence** et **Project Intelligenc
 - des résumés et explications produits par un modèle d’IA local, facultatif, derrière une passerelle ([BE-0029](../adr/BE-0029-passerelle-ia-ollama-local.md)) ;
 - la restitution par le portail web, le client desktop, la recherche, les alertes et résumés, et un serveur MCP en lecture seule.
 
-**État : [EXISTANT].** Ces capacités sont implémentées et spécifiées par 20 spécifications principales OpenSpec ; l’état de chacune est tenu dans le [registre des spécifications](../../specifications/README.md).
+**État : [EXISTANT].** Ces capacités sont implémentées et décrites par les spécifications principales OpenSpec (`openspec/specs/`), dont le [registre des spécifications](../../specifications/README.md) tient la liste et l’état.
 
 ## 1.2 Objectifs métier
 
@@ -53,6 +53,8 @@ Les seuils mesurables sont détaillés dans [`10-exigences-qualite.md`](10-exige
 - avis de sécurité (OSV, NVD, CISA KEV, FIRST EPSS, CERT-FR) et fins de support (endoflife.date) ;
 - inventaire SBOM et activité des dépôts GitHub et GitLab, en lecture seule ;
 - veille réglementaire JORF ;
+- entités suivies : cinéma et séries (TMDB, et JustWatch par TMDB), musique (MusicBrainz) ;
+- baromètres du marché du travail (API Marché du travail de France Travail) ;
 - opportunités du profil `artiste` (jeux de données de data.culture.gouv.fr et flux publics) ;
 - annonce des nouvelles versions du client desktop, cherchées sur GitHub Releases ;
 - corrélation, alertes, résumés, recherche et radar des standards ;
