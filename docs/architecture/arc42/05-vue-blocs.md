@@ -5,30 +5,30 @@ Cette section décrit les niveaux **C4 Container** puis **C4 Component**. La sta
 ## 5.1 C4 Container
 
 ```mermaid
-flowchart LR
-    USER["«Person»\nUtilisateur ARGOS"]
+flowchart TB
+    USER["«Person»<br/>Utilisateur"]
 
     subgraph ARGOS["«Software System» ARGOS"]
-        WEB["«Container»\nVue.js 3 SPA\nInterface utilisateur"]
-        DESK["«Container»\nClient desktop Electron\nemballe la SPA (ARCH-0061)"]
-        BACK["«Container»\nQuarkus Backend\nAPI, métier, ingestion, MCP, IA"]
-        DB["«database»\nPostgreSQL\nMétier, audit, recherche"]
+        WEB["«Container»<br/>IHM Vue.js 3"]
+        DESK["«Container»<br/>Client desktop Electron"]
+        BACK["«Container»<br/>Serveur Quarkus"]
+        DB["«database»<br/>PostgreSQL"]
     end
 
-    EXT["«Software System»\nSources externes\nRSS, Web, GitHub, GitLab, CVE"]
-    AI["«Software System»\nOllama, modèle d'IA local\n(BE-0029, accepté ; facultatif)"]
-    IDP["«Software System»\nKeycloak auto-hébergé\n(SEC-0057, accepté)"]
+    IDP["«Software System»<br/>Keycloak"]
+    EXT["«Software System»<br/>Sources externes"]
+    AI["«Software System»<br/>Ollama, facultatif"]
 
     USER -->|HTTPS| WEB
     USER -->|poste de travail| DESK
-    DESK -->|REST/OpenAPI| BACK
-    WEB -->|REST/OpenAPI| BACK
+    WEB -->|REST| BACK
+    DESK -->|REST| BACK
+    WEB -->|OIDC, PKCE| IDP
+    DESK -->|OIDC, navigateur du système| IDP
+    BACK -->|valide les jetons| IDP
     BACK -->|SQL| DB
     BACK -->|HTTPS| EXT
-    BACK -->|via la passerelle IA| AI
-    WEB -->|OIDC code + PKCE| IDP
-    DESK -->|OIDC via le navigateur du système| IDP
-    BACK -->|valide les identités| IDP
+    BACK -->|HTTP, ai-gateway| AI
 ```
 
 ### Vue.js 3 SPA
@@ -37,6 +37,38 @@ flowchart LR
 - socle de veille d’équipe + veille personnelle ;
 - aucune logique métier critique dans l’IHM ;
 - session OIDC (exigences ACC-07 à ACC-10 de la capacité [`comptes-acces`](../../specifications/comptes-acces.md), livrées ; SEC-0057, Accepté) : code d’autorisation + PKCE S256 auprès de Keycloak, jetons en mémoire seulement, jeton porteur joint aux appels de `/api/v1` sauf l’identité du serveur ; trois vues sont publiques (« À propos », « Connexion » à `/connexion` et « Compte non créé » à `/compte-non-cree`, ACC-07 ; `argos-ui/src/router.ts`) ; toute autre vue exige une session.
+
+#### D-30 — Couches de l'IHM
+
+```mermaid
+flowchart TB
+    APP["«Component»<br/>App.vue, router.ts<br/>cadre et adresses"]
+    VIEWS["«Component» views/<br/>écrans"]
+    MEP["«Component» mises-en-page/<br/>quatre présentations"]
+    CONTENU["«Component» contenu/<br/>modèles de vue"]
+    SESSION["«Component» session/<br/>OIDC et garde"]
+    API["«Component» api/<br/>appelerApi"]
+    PF["«Component» platform.ts<br/>capacités du poste"]
+    SRV["«Container»<br/>Serveur Quarkus"]
+    KC["«Software System»<br/>Keycloak"]
+    PONT["«interface»<br/>window.argosDesktop"]
+
+    APP -->|ouvre| VIEWS
+    APP -->|garde les adresses| SESSION
+    VIEWS -->|modèle de vue| MEP
+    VIEWS -->|prépare| CONTENU
+    VIEWS -->|appelle| API
+    CONTENU -->|appelle| API
+    CONTENU -->|modèle, composants partagés| MEP
+    SESSION -->|vérifie le compte| API
+    APP --> PF
+    PF -->|si présent| PONT
+    SESSION -->|connexion du desktop| PONT
+    API -->|REST, jeton porteur| SRV
+    SESSION -->|OIDC, jetons| KC
+```
+
+Une flèche est un import ou un appel. Une mise en page ne connaît que son modèle (`mises-en-page/modele.ts`) et le composant des mentions obligatoires : elle n'appelle jamais l'API (`argos-ui/tests/architecture.test.mjs`). Le diagramme trace les liens principaux ; `api/client.ts` (adresse du serveur) et `theme.ts` (thème) lisent aussi le pont ; marche à suivre : [guide du développeur](../../developer/ihm-et-desktop.md).
 
 ### Client desktop Electron (ARCH-0061)
 
@@ -49,6 +81,37 @@ flowchart LR
 - alertes du poste (capacité [`notifications-poste`](../../specifications/notifications-poste.md)) : la couche contenu de l’IHM lit les alertes `DESKTOP` en attente et confirme leur remise ; le processus principal affiche la notification (titre, gravité, nombre de projets), tient le compteur d’alertes ouvertes de la zone de notification et les réglages du poste (notifications du poste, démarrage avec la session désactivé par défaut) ; il n’appelle pas l’API ;
 - fenêtre fermée, l’application reste dans la zone de notification ; quittée, plus rien ne tourne (aucun service en arrière-plan) ;
 - connexion OIDC (SEC-0057, Accepté) : l’autorisation s’ouvre dans le navigateur du système ; le processus principal écoute le retour sur `127.0.0.1` (port éphémère, RFC 8252) et le rend à l’IHM, qui échange le code ; la CSP n’ajoute que l’origine du fournisseur d’identité configuré.
+
+#### D-31 — Processus du client desktop
+
+```mermaid
+flowchart TB
+    subgraph RENDU["Page, isolée et sans Node.js"]
+        IHM["«Component»<br/>IHM Vue.js 3<br/>app://argos"]
+        PRE["«interface» preload.js<br/>window.argosDesktop"]
+    end
+    subgraph PRINCIPAL["Processus principal"]
+        CAN["«Component» canaux.js<br/>vérifie l'émetteur"]
+        POSTE["«Component» poste.js<br/>notifications, compteur"]
+        CONN["«Component» connexion.js<br/>écoute sur 127.0.0.1"]
+        PREF["«Component» preferences.js<br/>réglages du poste"]
+        MAJ["«Component» mise-a-jour.js<br/>annonce de version"]
+    end
+    SRV["«Container»<br/>Serveur Quarkus"]
+    NAVIG["«Application»<br/>Navigateur du système"]
+    REL["«Software System»<br/>GitHub Releases"]
+
+    IHM -->|appelle| PRE
+    PRE -->|canaux IPC argos:*| CAN
+    CAN --> POSTE
+    CAN --> CONN
+    POSTE --> PREF
+    CONN -->|ouvre l'autorisation| NAVIG
+    MAJ -->|cherche une version| REL
+    IHM -->|REST, jeton porteur| SRV
+```
+
+La page parle seule au serveur : le processus principal n'appelle pas l'API. Tout message d'un autre émetteur que la fenêtre principale est refusé (`canaux.js`).
 
 ### Quarkus Backend
 
@@ -66,70 +129,94 @@ flowchart LR
 
 ## 5.2 C4 Component — Quarkus Backend
 
+Trois vues : les couches, puis les dépendances de la chaîne de sécurité et celles des veilles spécialisées.
+
+#### D-04.1 — Couches
+
 ```mermaid
 flowchart TB
-    API["«Component»\nAPI & Security\nQuarkus REST/OpenAPI"]
-    WORK["«Component»\nWorkspace\nÉquipes, rôles, socle + veille perso"]
-    INGEST["«Component»\nsource-ingestion"]
-    CATALOG["«Component»\ncatalog"]
-    INVENTORY["«Component»\ninventory / SBOM"]
-    SIGNAL["«Component»\nsignal"]
-    VULN["«Component»\nvuln-intel"]
-    RELEASE["«Component»\nrelease-radar"]
-    REG["«Component»\nreg-intel"]
-    IMPACT["«Component»\nimpact-engine"]
-    ALERT["«Component»\nalerting"]
-    MCP["«Component»\nmcp-server\nlecture seule"]
-    AI["«Component»\nai-gateway"]
-    SCM["«adapter»\nscm-connector"]
-    PROJ["«Component»\nproject-intel"]
-    AUDIT["«Component»\naudit"]
-    COMMUN["«Component»\ncommun\ncontexte RLS, transaction, JDBC, erreurs, appelant"]
-    DB["«adapter»\nPostgreSQL"]
+    ENTREES["«Component» Entrées<br/>api, mcp"]
+    DIFF["«Component» Diffusion<br/>alerting"]
+    METIER["«Component» Métier<br/>impact, inventory, regintel, releaseradar,<br/>entites, emploi, projectintel, vulnintel"]
+    SIGNAUX["«Component» Signaux<br/>signal"]
+    PARTAGE["«Component» Partagés<br/>workspace, catalog, aigateway, audit"]
+    COLLECTE["«adapter» Collecte<br/>ingestion, scm"]
+    SOCLE["«Component» Socle technique<br/>commun, conservation, execution,<br/>horloge, observabilite"]
+    DB["«database»<br/>PostgreSQL"]
 
-    API --> WORK
-    API --> SIGNAL
-    SIGNAL --> INGEST
-    VULN --> SIGNAL
+    ENTREES --> DIFF
+    ENTREES --> METIER
+    DIFF --> METIER
+    METIER --> SIGNAUX
+    METIER --> COLLECTE
+    SIGNAUX --> COLLECTE
+    METIER --> PARTAGE
+    SIGNAUX --> PARTAGE
+    PARTAGE --> SOCLE
+    COLLECTE --> SOCLE
+    SOCLE --> DB
+```
+
+Une dépendance Java ne remonte jamais (`ModuleBoundariesTest`). Une lecture SQL remonte : `signal` lit la vue `impact_version_citee_public` d'`impact`, pour ne pas purger une version d'avis citée. Dans le diagramme, seules les arêtes les plus parlantes sont tracées, et la table de §5.6 dit lesquelles sont permises. Tous les modules peuvent employer le socle technique.
+
+#### D-04.2 — Chaîne de sécurité
+
+```mermaid
+flowchart TB
+    ALERT["«Component»<br/>alerting"]
+    IMPACT["«Component»<br/>impact-engine"]
+    VULN["«Component»<br/>vuln-intel"]
+    SIGNAL["«Component»<br/>signal"]
+    INVENTORY["«Component»<br/>inventory"]
+    RELEASE["«Component»<br/>release-radar"]
+    INGEST["«adapter»<br/>source-ingestion"]
+    SCM["«adapter»<br/>scm-connector"]
+
+    ALERT --> IMPACT
     IMPACT --> SIGNAL
     IMPACT --> INVENTORY
     IMPACT --> RELEASE
-    ALERT --> IMPACT
-    MCP --> IMPACT
-    REG --> AI
-    REG --> INGEST
-    REG --> SCM
-    REG --> CATALOG
-    ALERT --> REG
-    MCP --> REG
-    REG --> DB
-    IMPACT --> AI
-    ALERT --> AI
-    SIGNAL --> AI
-    AI --> AUDIT
+    VULN --> SIGNAL
+    SIGNAL --> INGEST
     INVENTORY --> SCM
-    PROJ --> SCM
-    PROJ --> INVENTORY
-    API --> PROJ
-    PROJ --> DB
-    PROJ -.->|SyntheseIa, adaptateur non livré| AI
-    ALERT --> WORK
-    MCP --> WORK
-    WORK --> DB
-    SIGNAL --> DB
-    INVENTORY --> DB
-    IMPACT --> DB
-    AUDIT --> DB
-    API --> COMMUN
-    WORK --> COMMUN
-    IMPACT --> COMMUN
-    SIGNAL --> COMMUN
-    ALERT --> COMMUN
-    MCP --> COMMUN
-    COMMUN --> DB
 ```
 
-**Légende.** Une flèche `A --> B` se lit « A dépend de B » : appel Java dans le processus unique du serveur, sans protocole réseau, et lecture ou écriture SQL pour `PostgreSQL` ; elle suit le sens de la table `ALLOWED` de §5.6 (`ModuleBoundariesTest`), non celui du flux des données (un avis va de `source-ingestion` à `signal`, et `signal` dépend de `source-ingestion`). La flèche en pointillé n'est pas une dépendance : `SyntheseIa` est un point d'extension de `project-intel` sans adaptateur. Le diagramme trace les dépendances principales ; la table de §5.6 est la liste complète, et tous les modules métier dépendent de `commun` (ARCH-0053), dont seules quelques arêtes sont tracées.
+#### D-04.3 — Veilles spécialisées et activité
+
+```mermaid
+flowchart TB
+    ALERT["«Component»<br/>alerting"]
+    REG["«Component»<br/>reg-intel"]
+    ENTITES["«Component»<br/>entites"]
+    EMPLOI["«Component»<br/>emploi"]
+    PROJ["«Component»<br/>project-intel"]
+    SIGNAL["«Component»<br/>signal"]
+    INVENTORY["«Component»<br/>inventory"]
+    INGEST["«adapter»<br/>source-ingestion"]
+    SCM["«adapter»<br/>scm-connector"]
+
+    ALERT --> REG
+    REG --> INGEST
+    REG --> SCM
+    ENTITES --> SIGNAL
+    ENTITES --> INGEST
+    EMPLOI --> INGEST
+    PROJ --> INVENTORY
+    PROJ --> SCM
+    SIGNAL --> INGEST
+    INVENTORY --> SCM
+```
+
+D-04.2 et D-04.3 omettent les dépendances vers les modules partagés :
+
+| Module partagé | Employé par |
+|---|---|
+| `workspace` | `alerting`, `catalog`, `inventory` |
+| `catalog` | `impact`, `inventory`, `signal`, `releaseradar`, `regintel`, `entites`, `emploi` |
+| `aigateway` | `alerting`, `impact`, `signal`, `regintel` |
+| `audit` | `aigateway` |
+
+**Légende.** Une flèche `A --> B` se lit « A dépend de B » : appel Java dans le processus unique du serveur, sans protocole réseau. Elle suit le sens de la table `ALLOWED` de §5.6 (`ModuleBoundariesTest`), non celui du flux des données : un avis va de `source-ingestion` à `signal`, et `signal` dépend de `source-ingestion`. La table de §5.6 est la liste complète, `api` et `mcp` compris. `SyntheseIa` est un point d'extension de `project-intel` sans adaptateur : aucune flèche ne le relie à `ai-gateway`.
 
 ## 5.3 Responsabilités et frontières
 
@@ -225,20 +312,20 @@ La barre de navigation du cadre de l’IHM (`argos-ui/src/App.vue`, entrées dan
 **D-15 — Type : C4 Component. Portée : préférences d’affichage et de veille, du serveur à l’IHM. Statut : implémenté pour le catalogue, les préférences, les couches de l’IHM et la restitution de la veille par profils (`api.veille`).**
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph UI["«Container» argos-ui"]
-        CONTENU["«Component»\ncouche contenu\nappels API, modèles de vue,\nmentions obligatoires"]
-        MEP["«Component»\ncouche mise en page\nclassique, journal,\nfantaisie, gazette"]
+        MEP["«Component»<br/>mises-en-page<br/>quatre présentations"]
+        CONTENU["«Component»<br/>couche contenu<br/>modèles de vue"]
     end
-    subgraph BACK["«Container» Quarkus Backend"]
-        API["«Component»\nAPI & Security\n/api/v1/preferences\n/api/v1/catalogue"]
-        CAT["«Component»\ncatalog\nmanifestes de profils,\nmises en page"]
-        PREF["«Component»\nworkspace.preference\nmise en page, profils actifs"]
+    subgraph BACK["«Container» Serveur Quarkus"]
+        API["«Component» api<br/>/api/v1/preferences<br/>/api/v1/catalogue"]
+        CAT["«Component» catalog<br/>manifestes de profils"]
+        PREF["«Component»<br/>workspace.preference"]
     end
-    DB["«database»\nPostgreSQL\nworkspace_preference_utilisateur"]
+    DB["«database» PostgreSQL<br/>workspace_preference_utilisateur"]
 
-    CONTENU -->|REST/OpenAPI| API
     CONTENU -->|modèles de vue| MEP
+    CONTENU -->|REST| API
     API -->|lit les publiés| CAT
     API -->|lit et remplace| PREF
     PREF -->|SQL| DB
@@ -362,6 +449,135 @@ Les modules techniques transverses (table `TRANSVERSES` de `ModuleBoundariesTest
 Chaque module de la table a un `package-info.java` dont la phrase « Dépendances autorisées : … Vérifiées par `ModuleBoundariesTest` » la reprend : les modules cités, par leur nom, un sous-paquet ou une classe, sont ceux de sa ligne (le module lui-même et les modules transverses peuvent s'y citer en plus) ; un module métier sans dépendance écrit exactement « aucune. », un module transverse « modules techniques transverses seulement. » et `commun` « aucun module. ». Un fichier absent ou une phrase divergente fait échouer `ModuleBoundariesTest` (contrôle `chaquePackageInfoConcordeAvecLaTable`, prouvé par `ConcordancePackageInfoTest`), avec la phrase attendue dans le message.
 
 Les paquets `ingestion`, `signal`, `vulnintel`, `scm`, `inventory`, `impact`, `workspace`, `audit` et `api` portent la chaîne sécurité du POC (changement `formaliser-chaine-securite-poc`) ainsi que les comptes, les espaces et les rôles (changement `gerer-comptes-et-acces`) ; `catalog`, `workspace.preference` et `api` portent le catalogue des profils et des mises en page et les préférences utilisateur (§5.4.1) ; `mcp` porte le serveur MCP (changement `exposer-serveur-mcp`), qui lit le référentiel des standards, le calendrier des sorties et les fiches réglementaires par les points d'extension `catalog.standard`, `releaseradar` et `regintel` ; `ingestion.web`, `signal.web` et `impact` portent la veille RSS/Atom et les pages surveillées (changement `collecter-veille-rss-web`, BE-0028) ; `signal.analyse` (`PlacesAnalyse`, `DemandesParCompte`) borne les analyses simultanées des contenus de `signal.web` et `signal.opportunite` et les demandes d'un compte (risque R-19, §8.3) ; `alerting` porte les alertes et les résumés (changement `diffuser-alertes-et-digests`) ; `signal.recherche` (`RechercheVeille`) porte la recherche plein texte et ses filtres, `impact` (`ProjetsConcernes`) complète chaque élément trouvé des projets visibles qu'il concerne, `api.recherche` et `workspace.vue` portent le point d'accès et les vues enregistrées, et l'outil MCP `search_signals` emploie la même requête (changement `rechercher-et-filtrer`) ; `catalog.standard`, `releaseradar`, `impact` (`RadarProjets`, `SuggestionsRadar`) et `alerting` (`RappelsRadar`) portent le référentiel des standards, le radar des sorties et les suggestions de l'IA (changements `construire-radar-et-standards` et `alimenter-inventaire-et-completer-ihm`, §8.15) ; `impact` lit le référentiel de `catalog` pour la dette de version et les annonces ; `aigateway` porte la passerelle IA (changement `encadrer-appels-ia`), appelée par `alerting`, `signal.web`, `impact` et `regintel` par son seul contrat, l'adaptateur Ollama et les quotas restant internes (règle `seuleLaPasserelleConnaitLeFournisseur`) ; `projectintel`, `scm` et `api` portent l'activité des projets (changement `mesurer-activite-projets`) ; `catalog.profil`, `workspace.suivi`, `ingestion.culture`, `signal.opportunite`, `impact` et `alerting` (`RappelsOpportunites`) portent le profil de veille `artiste` (changement `ajouter-profil-artiste`, §5.4.2) ; `ingestion.legi`, `catalog.dictionnaire`, `regintel`, `scm` (`DemandesEvolution`), `alerting` (`RappelsReglementaires`) et `api.reglementaire` portent la veille réglementaire (changement `suivre-veille-reglementaire`, §5.4.3) ; les autres paquets ne contiennent aucun code métier.
+
+### Classes à connaître
+
+Les diagrammes de classes suivants montrent les types qu'un changement du serveur rencontre le plus souvent. Ils ne gardent que les membres utiles à la lecture ; la hiérarchie des erreurs est D-23 (§8.5) et la passerelle IA D-29 (§8.8).
+
+#### D-27 — Collecter une source
+
+```mermaid
+classDiagram
+    direction TB
+    class SourceSynchronizer {
+        +synchronize(sourceId) SyncReport
+    }
+    class SyncStore {
+        état, curseur, traitements
+    }
+    class AdvisoryPersister {
+        +persist(sourceId, runId, avis, position)
+    }
+    class AdvisoryFeed {
+        <<interface>>
+        +changesSince(position) List~FeedEntry~
+        +fetch(entree) RawAdvisory
+        +normalize(brut) NormalizedAdvisory
+    }
+    class AdvisorySink {
+        <<interface>>
+        +record(sourceId, avis) Outcome
+    }
+    class OsvAdvisoryFeed
+    class HttpSourceClient
+    class SignalRecorder
+
+    SourceSynchronizer --> AdvisoryFeed : lit
+    SourceSynchronizer --> SyncStore : reprend
+    SourceSynchronizer --> AdvisoryPersister : confie l'avis
+    AdvisoryPersister --> AdvisorySink : enregistre
+    AdvisoryPersister --> SyncStore : avance le curseur
+    AdvisoryFeed <|.. OsvAdvisoryFeed
+    OsvAdvisoryFeed --> HttpSourceClient
+    AdvisorySink <|.. SignalRecorder : module signal
+```
+
+`ingestion` ne dépend pas de `signal` : il déclare le port `AdvisorySink`, que `signal` réalise. Une nouvelle source d'avis réalise `AdvisoryFeed`, sans toucher à la reprise ni à l'enregistrement.
+
+Les sources interrogées à la demande ou par passage (TMDB, MusicBrainz, France Travail) partagent un autre socle, ici montré sur TMDB :
+
+```mermaid
+classDiagram
+    direction LR
+    class ClientTmdb
+    class AppelBorne {
+        +envoyer(requete) Reponse
+        +json(corps) JsonNode
+    }
+    class EtatSource~M~ {
+        <<abstract>>
+        +suivre(horloge, appel, journal) T
+        +echecsConsecutifs() int
+    }
+    class EtatTmdb
+    class DebitSortant {
+        +prendre() boolean
+    }
+    class SanteTmdb
+    class SanteSource {
+        +reponse(nom, configure, etat)$ HealthCheckResponse
+    }
+    class ClientsHttp
+    class LectureBornee
+
+    ClientTmdb --> AppelBorne : délai et taille
+    ClientTmdb --> DebitSortant : débit
+    ClientTmdb --> EtatTmdb : réussites, échecs
+    EtatSource <|-- EtatTmdb
+    SanteTmdb --> EtatTmdb : lit
+    SanteTmdb --> SanteSource : compose
+    AppelBorne --> ClientsHttp : sans redirection
+    AppelBorne --> LectureBornee : corps borné
+```
+
+`ClientsHttp` et `LectureBornee` appartiennent à `commun.http`. Marche à suivre : [Brancher une source externe](../../developer/serveur.md#brancher-une-source-externe).
+
+#### D-28 — Contrôler l'appelant et ouvrir une transaction
+
+```mermaid
+classDiagram
+    direction TB
+    class Access {
+        +authenticated() Caller
+        +member(espaceId) Caller
+        +contributor(espaceId) Caller
+        +administrator(espaceId) Caller
+        +operator() Caller
+    }
+    class CallerResolver {
+        <<interface>>
+        +current() Optional~Caller~
+    }
+    class OidcCallerResolver
+    class Caller {
+        <<record>>
+        accountId
+        espacesMembre
+        espacesAdministres
+        operator
+    }
+    class ContexteBase {
+        +executer(contexte, travail) T
+    }
+    class Contexte {
+        <<record>>
+        compteId, sujet, email, espaceId
+    }
+    class Jdbc {
+        +lister(sql, liaison, lecture) List~T~
+        +unique(sql, liaison, lecture) Optional~T~
+        +modifier(sql, liaison) int
+    }
+
+    Access --> CallerResolver : identifie
+    CallerResolver <|.. OidcCallerResolver
+    CallerResolver ..> Caller : rend
+    ContexteBase ..> Contexte : applique
+    Jdbc ..> ContexteBase : même type de travail
+    Contexte ..> Caller : compteId vient de accountId
+```
+
+La ressource appelle `Access` avant toute écriture. Le service ouvre ensuite sa transaction par `ContexteBase.executer` : elle passe sous `argos_app` avec le compte en contexte, et la RLS filtre les lignes. Dans cette transaction, le SQL passe par les variantes statiques de `Jdbc` qui reçoivent la connexion. `Jdbc` injecté et employé seul ne pose aucun contexte : il sert aux traitements sans utilisateur. Le déroulé d'une requête est D-14 (§8.1).
 
 ## 5.7 Modèle métier conceptuel (D-05)
 

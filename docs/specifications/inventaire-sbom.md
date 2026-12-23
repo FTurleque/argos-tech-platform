@@ -116,6 +116,7 @@ L'inventaire appartient au projet et suit le cloisonnement par espace (SEC-0055)
 - **Exigences** : INV-01, INV-02, INV-05, INV-07, INV-08, INV-09
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     participant Plan as quarkus-scheduler (passage quotidien)
     participant Inv as inventory (ImportPlanifie, InventoryService)
@@ -178,6 +179,7 @@ Le diagramme relie l'origine de l'inventaire au niveau d'impact défini par `cor
 - **Exigences** : INV-06, INV-03
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     actor U as Utilisateur
     participant IHM as argos-ui (vue d'inventaire)
@@ -254,6 +256,7 @@ L'inventaire du projet est l'union des inventaires de ses dépôts (J6) : un com
 - **Exigences** : INV-15
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     participant Api as API et Security
     participant Inv as inventory
