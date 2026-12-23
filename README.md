@@ -25,6 +25,7 @@ Le dépôt contient l'application et sa documentation :
 - **Keycloak** comme fournisseur d'identité OIDC ;
 - **Electron** pour le client desktop, qui réutilise l’IHM Vue.js 3 ;
 - **Ollama** comme modèle d'IA local, derrière la passerelle IA, facultatif ;
+- **HEIMDALL**, passerelle IA locale facultative pour les trois résumés, désactivée par défaut [PROPOSITION — [BE-0052](docs/architecture/adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md), Proposé] ;
 - **Docker Compose** sur le PC et sur le serveur Synology du porteur.
 
 Voir [GEN-0019](docs/architecture/adr/GEN-0019-stack-java17-quarkus-vue3-postgresql.md) et [ARCH-0061](docs/architecture/adr/ARCH-0061-client-desktop-electron.md).

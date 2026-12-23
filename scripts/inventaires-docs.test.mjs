@@ -3,9 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ecartsInterfacesSortantes, ecartsMigrations, ecartsRegistre, ecartsStatutsAdr, ecartsTachesPlanifiees, ecartsTagsPostgres,
-  identifiantDeFichierAdr, identitesPlanifiees, lignesDesFrontieres, proprietesAdresse, proprietesAdresseInjectees, sectionDe,
-  statutDeFichierAdr, statutsDeIndex, statutsDeSection91, versionPostgresDeCompose,
+  ecartsInterfacesSortantes, ecartsMigrations, ecartsPlageMigrations, ecartsRegistre, ecartsSkillsCites, ecartsStatutsAdr,
+  ecartsTachesPlanifiees, ecartsTagsPostgres, identifiantDeFichierAdr, identitesPlanifiees, lignesDesFrontieres, pluginsActives,
+  proprietesAdresse, proprietesAdresseInjectees, sectionDe, skillsDuPoste, statutDeFichierAdr, statutsDeIndex,
+  statutsDeSection91, versionPostgresDeCompose,
 } from './inventaires-docs.mjs';
 
 test("le statut d'un fichier d'ADR est le premier mot de sa ligne Statut", () => {
@@ -302,4 +303,47 @@ test("RI-14 : le nom d'une propriété est lu quel que soit son rang dans l'anno
     '@ConfigProperty(name = CONSTANTE) String autre, message("argos.message.url")',
   ].join('\n');
   assert.deepEqual(proprietesAdresseInjectees(source), ['argos.neuve.url']);
+});
+
+const INVENTAIRE_DIAGRAMMES = [
+  '| D-12 | frontières | V1 à V3 | x |', "| D-13 | erDiagram | migrations V1 à V9 du dépôt (V8 n'existe pas) | x |",
+].join('\r\n');
+
+test('RI-15 : la borne haute de la ligne D-13 est la dernière migration, comparée en nombre', () => {
+  assert.deepEqual(ecartsPlageMigrations(INVENTAIRE_DIAGRAMMES, ['V1__a.sql', 'V9__b.sql', 'README.md']), []);
+  assert.deepEqual(ecartsPlageMigrations(INVENTAIRE_DIAGRAMMES, ['V1__a.sql', 'V9__b.sql', 'V10__c.sql']),
+    ['ligne D-13 : migrations « V1 à V9 », la dernière du dépôt est V10']);
+});
+
+test('RI-15 : une ligne D-13 absente ou sans plage est relevée', () => {
+  const attendu = ['plage « V1 à V<n> » absente de la ligne D-13'];
+  assert.deepEqual(ecartsPlageMigrations('| D-12 | frontières | V1 à V9 | x |', ['V9__b.sql']), attendu);
+  assert.deepEqual(ecartsPlageMigrations('| D-13 | erDiagram | migrations du dépôt | x |', ['V9__b.sql']), attendu);
+});
+
+const SKILLS = { locaux: ['ecrire-tests', 'point-api'], declares: ['pr-autopilot'], plugins: ['archgate'] };
+const messagesSkills = (texte) => ecartsSkillsCites(texte, SKILLS).map((ecart) => `${ecart.ligne} ${ecart.message}`);
+
+test('RI-16 : un skill du dépôt, du poste déclaré ou d’un plugin activé est accepté', () => {
+  assert.deepEqual(messagesSkills('le skill `ecrire-tests`, préchargé, et `commun` ; skill `pr-autopilot` ; skill `archgate:reviewer`'), []);
+});
+
+test('RI-16 : un skill inconnu ou d’un plugin non activé est relevé avec sa ligne, liste et retour à la ligne compris', () => {
+  assert.deepEqual(messagesSkills('texte\r\nskill `adr-author`'), ['2 skill `adr-author` ni défini sous .claude/skills ni déclaré dans .claude/README.md']);
+  assert.deepEqual(messagesSkills('Skills `point-api`, `inconnu` et `perdu`\nskill\n`egare`').map((message) => message.split('`')[1]),
+    ['inconnu', 'perdu', 'egare']);
+  assert.deepEqual(messagesSkills('skill `figma:figma-use`'), ['1 skill `figma:figma-use` : plugin `figma` absent de enabledPlugins']);
+});
+
+test('RI-16 : les skills du poste se lisent dans leur seul tableau, avec leur origine', () => {
+  const lisezmoi = [
+    '## Agents', '', '| `relecteur` | x |', '', '### Skills du poste', '', '| Skill | Origine | Usage | Sans lui |', '|---|---|---|---|',
+    '| `pr-autopilot` | `~/.claude/skills` | livrer | règles |', '| `sans-origine` | | livrer | règles |', '', '## Plugins', '', '| `autre` | y |',
+  ].join('\n');
+  assert.deepEqual(skillsDuPoste(lisezmoi), ['pr-autopilot']);
+});
+
+test('RI-16 : les plugins activés se lisent dans enabledPlugins, un plugin désactivé est écarté', () => {
+  assert.deepEqual(pluginsActives('{"enabledPlugins": {"archgate@archgate": true, "figma@officiel": false}}'), ['archgate']);
+  assert.deepEqual(pluginsActives('{}'), []);
 });

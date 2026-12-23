@@ -1,7 +1,8 @@
 // Contrôle des statuts recopiés dans la documentation, appelé par scripts/verifier-docs.mjs. Le statut d'un ADR se lit
 // dans son fichier, celui d'un changement OpenSpec dans l'emplacement de son dossier ; toute recopie les suit :
 //   RI-7  statut cité à côté d'un identifiant d'ADR (« ADR-0016 (Accepté) », « ADR-0008, Accepté », « ADR-0011 accepté »,
-//         « ADR-0016 — accepté », « ADR-0016 est `Accepté` », « … sont acceptés ») ;
+//         « ADR-0016 — accepté », « ADR-0016 est `Accepté` », « … sont acceptés »), ou placé dans une
+//         cellule de tableau avant l'ADR (« | Proposé, non utilisé | ADR-0007 | », « Décision acceptée ») ;
 //   RI-8  un ADR accepté n'écrit pas sa décision « Proposition » ;
 //   RI-9  un changement cité « non archivé », « actif », « en cours » ou « archivé » ;
 //   RI-10 l'en-tête d'une fiche de capacité cite chaque changement qui porte un delta de sa spec.
@@ -12,6 +13,8 @@
 // Limites : seuls les statuts écrits juste après l'identifiant (parenthèse, virgule, espace, tiret, « est » ou « sont »)
 // sont lus, et « ADR-0016 est proposé comme modèle » se lit comme un statut ; le statut d'un point d'ADR (« point 6
 // [Proposé] », « (point 6, Proposé) ») n'est pas celui de l'ADR et n'est pas contrôlé.
+// Dans un tableau, une ligne qui cite plusieurs ADR hors parenthèses n'est pas lue, la cellule de statut non plus quand elle
+// suit celle de l'ADR.
 
 import { IDENTIFIANT_ADR as IDENTIFIANT_SEUL, sectionDe, statutDeFichierAdr } from './inventaires-docs.mjs';
 
@@ -20,6 +23,7 @@ const IDENTIFIANT_ADR = String.raw`${IDENTIFIANT_SEUL}(?: points? \d+(?: (?:et|�
 const LISTE_ADR = `${IDENTIFIANT_ADR}(?:(?:, | et )${IDENTIFIANT_ADR})*`;
 const MOT_STATUT = String.raw`(?:proposée?|acceptée?|remplacée?|dépréciée?|rejetée?)s?(?![\p{L}])`;
 const STATUT_CITE = new RegExp(String.raw`(${LISTE_ADR})(?:\s*\(|,?\s|\s+[—–-]\s+|\s+(?:est|sont)\s+)(${MOT_STATUT})`, 'giu');
+const STATUT_DE_CELLULE = new RegExp(String.raw`^(?:décision\s+)?(${MOT_STATUT})`, 'iu');
 // Lien Markdown, cible à parenthèses (titre entre guillemets) comprise.
 const LIEN_MARKDOWN = /\[([^[\]]*)\]\((?:[^()]|\([^()]*\))*\)/g;
 // Intitulé qui ne nomme aucun autre ADR, et cible d'un lien dont le libellé est coupé sur la ligne précédente.
@@ -45,6 +49,18 @@ function texteNu(ligne) {
     .replace(CIBLE_ORPHELINE, '').replace(/[\x60*]/g, '');
 }
 
+/** Ligne de tableau dont une cellule de statut précède la cellule du seul ADR cité hors parenthèses : [, ADR, statut]. */
+function citationsDeTableau(ligneNue) {
+  if (!ligneNue.startsWith('|')) return [];
+  const cellules = ligneNue.replace(/\([^()]*\)/g, '').split('|').map((cellule) => cellule.trim());
+  const cites = new Set(cellules.join('|').match(new RegExp(IDENTIFIANT_SEUL, 'g')));
+  if (cites.size !== 1) return [];
+  const [identifiant] = cites;
+  const avant = cellules.slice(0, cellules.findIndex((cellule) => cellule.includes(identifiant)));
+  const statut = avant.map((cellule) => STATUT_DE_CELLULE.exec(cellule)?.[1]).find(Boolean);
+  return statut ? [[ligneNue, identifiant, statut]] : [];
+}
+
 // Un statut au pluriel qualifie toute la liste qui le précède, au singulier le dernier ADR cité.
 function ecartsDUneCitation([, liste, mot], statuts) {
   const identifiants = [...liste.matchAll(new RegExp(IDENTIFIANT_SEUL, 'g'))].map((trouve) => trouve[0]);
@@ -56,8 +72,12 @@ function ecartsDUneCitation([, liste, mot], statuts) {
 
 /** RI-7 : statuts recopiés qui divergent ; `statuts` associe un identifiant (« SEC-0055 », « ADR-0042 ») au statut de son fichier. */
 export function ecartsStatutsAdrCites(texte, statuts) {
-  return ecartsParLigne(texte, (ligne) => [...texteNu(ligne).matchAll(STATUT_CITE)]
-    .flatMap((citation) => ecartsDUneCitation(citation, statuts)));
+  return ecartsParLigne(texte, (ligne) => {
+    const nue = texteNu(ligne);
+    const ecartsDe = (citations) => citations.flatMap((citation) => ecartsDUneCitation(citation, statuts));
+    const accoles = ecartsDe([...nue.matchAll(STATUT_CITE)]);
+    return [...accoles, ...ecartsDe(citationsDeTableau(nue)).filter((ecart) => !accoles.includes(ecart))];
+  });
 }
 
 const DECISION_PROPOSEE = /^\s*(?:(?:[-*+]|\d+\.)\s+)?\*{0,2}(?:Proposition\b|\[PROPOSITION\b)/;

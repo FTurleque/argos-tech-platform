@@ -52,6 +52,7 @@ flowchart TB
     end
     EXT["«Software System» GitHub / GitLab / sources publiques"]
     SMTP["«Software System» Relais SMTP de DSM"]
+    HEIMDALL["«Software System» HEIMDALL, passerelle IA\nfacultative, désactivée par défaut\nPROPOSITION (BE-0052, proposé)"]
 
     USER -->|HTTPS| RP
     RP --> BACK
@@ -60,6 +61,7 @@ flowchart TB
     KC --> DB
     BACK -->|valide les jetons| KC
     BACK -->|passerelle IA| LLM
+    BACK -.->|"trois résumés, si activé"| HEIMDALL
     BACK --> EXT
     BACK --> SMTP
 ```
@@ -73,6 +75,7 @@ flowchart TB
 - un compte par usage dans cette instance : administration (superutilisateur), propriétaire et rôle de connexion d'Argos, compte de Keycloak propriétaire de sa seule base ; aucun mot de passe par défaut (SEC-0055, Accepté ; EXP-05, EXP-06) ;
 - configuration transmise en entier au conteneur `argos` et décrite par `.env.example`, contrôlée par l'intégration continue ; profil `idp-local` refusé sans ses variables obligatoires (EXP-07, EXP-08) ;
 - contrôle de santé sur chaque service, hors l'outil `age`, et journaux bornés sur chaque conteneur ; plafonds mémoire cumulés de 4,75 Gio avec les profils `ia` et `idp-local` sur les 8 Go du DS1522+, pools de connexions sous `max_connections` ; conteneur `argos` en lecture seule, sans capacité système ni élévation de privilèges (EXP-09 à EXP-12), de même que `postgres`, `keycloak` (image optimisée construite localement) et `ollama` (EXP-16) ; conteneur `ollama` relié au seul réseau interne `ia` (`internal: true`), sans accès à l'extérieur, partagé avec `argos` ; modèle téléchargé par le service ponctuel `ollama-telechargement` (profil `outils`, EXP-29) ;
+- HEIMDALL hors de la pile Compose : passerelle IA facultative pour les trois résumés, désactivée par défaut, jointe à l'adresse configurée (`argos.ia.heimdall.url`) avec un jeton porteur [PROPOSITION — [BE-0052](../adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md), Proposé] ;
 - aucun port ouvert par défaut : accès distant par VPN ; exposition publique seulement via le reverse proxy de DSM en HTTPS ;
 - OIDC avec Keycloak auto-hébergé, fourni par le profil `idp-local` sur une machine sans Keycloak (SEC-0057) ;
 - image x86-64 unique (NAS DS1522+ et PC), même `compose.yaml` partout ; guide : [`/docs/user/deploiement/synology-et-pc.md`](/docs/user/deploiement/synology-et-pc.md) ;

@@ -37,6 +37,7 @@ flowchart LR
     subgraph Z4["Zone 4 — Services de confiance du porteur"]
         KC["«Software System» Keycloak, royaume argos"]
         OLL["«Container» Ollama local"]
+        HEIMDALL["«Software System» HEIMDALL, passerelle IA\nfacultative, désactivée par défaut\nPROPOSITION (BE-0052, proposé)"]
         SMTP["«Component» Relais SMTP DSM"]
     end
 
@@ -61,6 +62,7 @@ flowchart LR
     ADP -->|"contenu validé, marqué non fiable"| DOM
     DOM -->|"B8 entrées classées, secrets refusés,\ndonnées personnelles masquées"| AIG
     AIG -->|"HTTP, réseau interne ia"| OLL
+    AIG -.->|"B8 trois résumés, si activé,\njeton porteur, aucune redirection"| HEIMDALL
     DOM -->|"B9 SMTP STARTTLS"| SMTP
 ```
 

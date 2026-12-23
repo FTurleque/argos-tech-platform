@@ -22,6 +22,7 @@ ARGOS est un **Software System** autonome qui consomme des sources externes, con
 
 - Keycloak, fournisseur d’identité auto-hébergé ([SEC-0057](../adr/SEC-0057-authentification-oidc-keycloak-session-et-configuration-ihm.md)), déployé à côté d’Argos par le profil `idp-local` ou existant ;
 - Ollama, modèle d’IA local facultatif ([BE-0029](../adr/BE-0029-passerelle-ia-ollama-local.md)) ;
+- HEIMDALL, passerelle IA locale facultative pour les trois résumés, désactivée par défaut [PROPOSITION — [BE-0052](../adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md), Proposé] ;
 - GitHub et GitLab ;
 - sources d’avis de sécurité, calendrier des fins de support, archives JORF ;
 - sites qui publient les flux et les pages surveillés ;
@@ -78,6 +79,7 @@ flowchart LR
 
     IDP["«Software System»\nKeycloak\nAuthentifie les utilisateurs"]
     LLM["«Software System»\nOllama\nModèle d'IA local, facultatif"]
+    HEIMDALL["«Software System»\nHEIMDALL\nPasserelle IA, facultative, désactivée par défaut\nPROPOSITION (BE-0052, proposé)"]
     FORGE["«Software System»\nGitHub / GitLab\nDépôts, SBOM et activité"]
     AVIS["«Software System»\nSources d'avis de sécurité\nOSV, NVD, KEV, EPSS, CERT-FR"]
     EOL["«Software System»\nendoflife.date\nFins de support"]
@@ -100,6 +102,7 @@ flowchart LR
     USER -->|se connecte via OIDC| IDP
     ARGOS -->|valide les jetons via OIDC| IDP
     ARGOS -->|soumet un contexte filtré via HTTP| LLM
+    ARGOS -.->|"demande les trois résumés, si activé"| HEIMDALL
     ARGOS -->|lit SBOM et activité via API REST| FORGE
     ARGOS -->|collecte les avis via HTTPS| AVIS
     ARGOS -->|lit le calendrier via HTTPS| EOL

@@ -221,3 +221,22 @@ test('RI-7 : un statut écrit après « sont » vaut pour toute la liste', () =>
   ]);
   assert.deepEqual(messagesAdr('ADR-0016 et ADR-0022 sont `Acceptés` ; ADR-0016 et ADR-0007 sont des cadres proposés'), []);
 });
+
+const REJETE = new Map([...STATUTS, ['ADR-0012', 'Rejeté']]);
+const messagesTableau = (texte) => ecartsStatutsAdrCites(texte, REJETE).map((ecart) => `${ecart.ligne} ${ecart.message}`);
+
+test('RI-7 : un statut placé dans une cellule avant celle de son ADR est lu', () => {
+  assert.deepEqual(messagesTableau('| n8n | Proposé, non utilisé | ADR-0012 |\r\n| IA | n8n | Décision proposée | [ADR-0012 — n8n](a.md) |'), [
+    '1 ADR-0012 cité « Proposé », « Rejeté » dans son fichier',
+    '2 ADR-0012 cité « Proposé », « Rejeté » dans son fichier',
+  ]);
+  assert.deepEqual(messagesTableau('| IA | **Décision proposée** | ADR-0016 (remplace ADR-0004) |'), CITE_ACCEPTE);
+});
+
+test('RI-7 : un tableau au statut exact, à plusieurs ADR ou sans cellule de statut n’est pas relevé', () => {
+  for (const ligne of ['| n8n | Rejeté (2026-12-19) | ADR-0012 |', '| Stockage | Décision acceptée | ADR-0016 + ADR-0012 |',
+    '| ADR-0012 | Une proposition acceptée par lot | 3 |', '| Hébergement | Proposé | ADR à venir |',
+    'Proposé | ADR-0016 hors tableau']) {
+    assert.deepEqual(messagesTableau(ligne), [], ligne);
+  }
+});

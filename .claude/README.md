@@ -18,6 +18,17 @@ Les instructions communes sont dans [`CLAUDE.md`](../CLAUDE.md).
 
 `nouvelle-fonctionnalite`, `corriger-bug`, `refactorer`, `migration-flyway`, `point-api`, `source-externe`, `ecrire-tests`, `maintenance-dependances` ([`skills/`](skills/)).
 
+### Skills du poste
+
+Skills cités par la configuration et absents du dépôt : ils sont installés dans le dossier personnel du porteur. `scripts/verifier-docs.mjs` (RI-16) refuse un skill cité qui n'est ni défini sous [`skills/`](skills/), ni dans ce tableau, ni fourni par un plugin activé.
+
+| Skill | Origine | Usage | Sans lui |
+|---|---|---|---|
+| `pr-autopilot` | `~/.claude/skills` du porteur | mener une pull request jusqu'à la fusion, puis le ménage | suivre les règles de livraison de [`CLAUDE.md`](../CLAUDE.md) |
+| `adr-author` | `~/.claude/skills` du porteur | décider s'il faut un ADR et le rédiger | skill `archgate:adr-author`, ou les gabarits de [`docs/architecture/adr/gabarit/`](../docs/architecture/adr/gabarit/) |
+| `adr-audit` | `~/.claude/skills` du porteur | auditer le registre des ADR (`/auditer documentation`) | `archgate check`, `node scripts/verifier-docs.mjs`, puis relecture selon [`rules/documentation.md`](rules/documentation.md) |
+| `arc42-architecture` | `~/.claude/skills` du porteur | auditer la documentation arc42 (`/auditer documentation`) | `node scripts/verifier-docs.mjs`, puis relecture selon [`rules/documentation.md`](rules/documentation.md) |
+
 ## Agents ([`agents/`](agents/))
 
 | Agent | Rôle | Écrit |

@@ -10,7 +10,10 @@
 //         des changements actifs et des changements archivés du dépôt ;
 //   RI-14 interfaces sortantes : chaque adresse sortante configurée du serveur (propriété `argos.…` d'application.properties ou
 //         d'un @ConfigProperty) est rattachée à une interface d'INTERFACES_SORTANTES, ou en est exclue avec son motif, et
-//         chaque interface de cette table est nommée par arc42 §3.5 et par une ligne du tableau des frontières de D-12.
+//         chaque interface de cette table est nommée par arc42 §3.5 et par une ligne du tableau des frontières de D-12 ;
+//   RI-15 plage « V1 à V<n> » de la ligne D-13 de l'inventaire des diagrammes : <n> est la dernière migration du dépôt ;
+//   RI-16 skills cités par CLAUDE.md et la configuration de Claude : définis sous .claude/skills, déclarés dans le tableau
+//         « Skills du poste » de .claude/README.md, ou fournis par un plugin d'enabledPlugins (`plugin:skill`).
 // Les fonctions sont pures (texte en entrée, liste de messages en sortie) ; la lecture des fichiers est dans
 // scripts/verifier-docs.mjs. Source de vérité : le fichier de l'ADR, les fichiers de migration, les identités du code.
 // Un statut illisible, un numéro ou une identité listés deux fois sont des écarts, jamais un accord silencieux.
@@ -20,6 +23,8 @@
 // propre au client desktop (GitHub Releases) reste à tenir à la main. Une propriété que `@ConfigProperty` nomme par une
 // constante, ou qu'un @ConfigMapping porte, n'est vue que si application.properties la déclare. Les nœuds et les flux du
 // diagramme D-12 ne sont pas lus : seul son tableau l'est, sans vérifier que le nom est à la ligne de sa frontière.
+// RI-16 ne lit que « skill `nom` » et « skills `nom`, `nom` et `nom` » : un skill nommé autrement (`nom` seul, `/nom`) n'est
+// pas vu, et la présence d'un skill du poste ou d'un plugin n'est pas vérifiée.
 
 // Le statut est le premier mot du texte, en gras ou non dans l'index.
 const STATUT = /^\*{0,2}(Proposé|Accepté|Remplacé|Déprécié|Rejeté)/;
@@ -318,4 +323,47 @@ export function ecartsInterfacesSortantes(proprietes, documents, table = INTERFA
       .map((propriete) => `adresse sortante ${propriete} sans interface dans la table de scripts/inventaires-docs.mjs`),
     ...absentes,
   ];
+}
+
+/** RI-15 : borne haute de la plage de migrations de la ligne D-13 contre le plus grand numéro de `db/migration`. */
+export function ecartsPlageMigrations(texteInventaire, nomsDeFichiers) {
+  const ligne = texteInventaire.split('\n').find((candidate) => candidate.startsWith('| D-13 |')) ?? '';
+  const plage = /\bV1 à V(\d+)\b/.exec(ligne);
+  if (!plage) return ['plage « V1 à V<n> » absente de la ligne D-13'];
+  const versions = nomsDeFichiers.map((nom) => /^V(\d+)__.+\.sql$/.exec(nom)).filter(Boolean).map((nom) => Number(nom[1]));
+  const derniere = Math.max(...versions);
+  return Number(plage[1]) === derniere ? []
+    : [`ligne D-13 : migrations « V1 à V${plage[1]} », la dernière du dépôt est V${derniere}`];
+}
+
+const NOM_SKILL = String.raw`\x60[a-z0-9-]+(?::[a-z0-9-]+)?\x60`;
+const SKILLS_CITES = new RegExp(String.raw`\bskills?\s+(${NOM_SKILL}(?:(?:,\s+|\s+(?:et|ou)\s+)${NOM_SKILL})*)`, 'gi');
+
+/** Skills du tableau « Skills du poste » de .claude/README.md : lignes `| \`nom\` | origine | … |` dont l'origine est écrite. */
+export function skillsDuPoste(texteLisezmoi) {
+  return [...sectionDe(texteLisezmoi, '### Skills du poste', 3).matchAll(/^\| `([a-z0-9-]+)` \|[ \t]*[^|\s]/gm)]
+    .map((ligne) => ligne[1]);
+}
+
+/** Noms des plugins activés par .claude/settings.json (`nom@catalogue`). */
+export function pluginsActives(texteReglages) {
+  return Object.entries(JSON.parse(texteReglages).enabledPlugins ?? {}).filter(([, active]) => active === true)
+    .map(([cle]) => cle.split('@')[0]);
+}
+
+function ecartDeSkill(cite, { locaux, declares, plugins }) {
+  const [plugin, skill] = cite.split(':');
+  if (skill !== undefined) return plugins.includes(plugin) ? null : `skill \`${cite}\` : plugin \`${plugin}\` absent de enabledPlugins`;
+  return locaux.includes(cite) || declares.includes(cite) ? null
+    : `skill \`${cite}\` ni défini sous .claude/skills ni déclaré dans .claude/README.md`;
+}
+
+/** RI-16 : skills cités que rien ne définit ; `connus` donne les skills du dépôt, ceux du poste et les plugins activés. */
+export function ecartsSkillsCites(texte, connus) {
+  return [...texte.matchAll(SKILLS_CITES)].flatMap((citation) => {
+    const debut = citation.index + citation[0].length - citation[1].length;
+    return [...citation[1].matchAll(/`([^`]+)`/g)].map((nom) => ({
+      ligne: texte.slice(0, debut + nom.index).split('\n').length, message: ecartDeSkill(nom[1], connus),
+    }));
+  }).filter((ecart) => ecart.message !== null);
 }
