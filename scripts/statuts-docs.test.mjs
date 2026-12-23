@@ -199,3 +199,17 @@ test('RI-7 : une cible de lien orpheline et un intitulé qui porte un autre ADR 
 test('RI-9 : une ligne « Changement actif » qui dit « aucun » ne déclare aucun changement en cours', () => {
   assert.deepEqual(messagesChangements('| Changement actif | aucun (dernier : `paginer`, archivé) |'), []);
 });
+
+test('RI-7 : un statut écrit après un tiret ou après « est » est lu', () => {
+  const ecart = ['1 ADR-0016 cité « Proposé », « Accepté » dans son fichier'];
+  assert.deepEqual(messagesAdr('### 5.4.6 Baromètres (ADR-0016 — proposé)'), ecart);
+  assert.deepEqual(messagesAdr('Statut : [ADR-0016](../adr/0016-a.md) est `Proposé` et le code existe.'), ecart);
+  assert.deepEqual(messagesAdr('ADR-0016 – proposé'), ecart);
+});
+
+test('RI-7 : après un tiret ou « est », un statut exact et l’intitulé d’un lien ne sont pas relevés', () => {
+  for (const ligne of ['ADR-0016 — Accepté', 'ADR-0016 est `Accepté`', '[ADR-0016 — Profil emploi : proposé au porteur](a.md)',
+    'ADR-0016 est un cadre proposé', 'ADR-0016 — cadre proposé']) {
+    assert.deepEqual(messagesAdr(ligne), [], ligne);
+  }
+});

@@ -1,6 +1,7 @@
 // Contrôle des statuts recopiés dans la documentation, appelé par scripts/verifier-docs.mjs. Le statut d'un ADR se lit
 // dans son fichier, celui d'un changement OpenSpec dans l'emplacement de son dossier ; toute recopie les suit :
-//   RI-7  statut cité à côté d'un identifiant d'ADR (« ADR-0016 (Accepté) », « ADR-0008, Accepté », « ADR-0011 accepté ») ;
+//   RI-7  statut cité à côté d'un identifiant d'ADR (« ADR-0016 (Accepté) », « ADR-0008, Accepté », « ADR-0011 accepté »,
+//         « ADR-0016 — accepté », « ADR-0016 est `Accepté` ») ;
 //   RI-8  un ADR accepté n'écrit pas sa décision « Proposition » ;
 //   RI-9  un changement cité « non archivé », « actif », « en cours » ou « archivé » ;
 //   RI-10 l'en-tête d'une fiche de capacité cite chaque changement qui porte un delta de sa spec.
@@ -8,8 +9,9 @@
 // RI-7 lit la ligne sans son habillage Markdown (liens, accents graves, emphase) ; l'intitulé d'un lien « ADR-0016 — Titre »
 // est réduit à l'identifiant quand il ne nomme aucun autre ADR. RI-8 lit « Proposition » et « [PROPOSITION] » en tête de
 // ligne ou d'item de liste.
-// Limites : seuls les statuts écrits juste après l'identifiant (parenthèse, virgule ou espace) sont lus ; le statut d'un point
-// d'ADR (« point 6 [Proposé] », « (point 6, Proposé) ») n'est pas celui de l'ADR et n'est pas contrôlé.
+// Limites : seuls les statuts écrits juste après l'identifiant (parenthèse, virgule, espace, tiret ou « est ») sont lus, et
+// « ADR-0016 est proposé comme modèle » se lit comme un statut ; le statut d'un point d'ADR (« point 6 [Proposé] »,
+// « (point 6, Proposé) ») n'est pas celui de l'ADR et n'est pas contrôlé.
 
 import { IDENTIFIANT_ADR as IDENTIFIANT_SEUL, sectionDe, statutDeFichierAdr } from './inventaires-docs.mjs';
 
@@ -17,7 +19,7 @@ import { IDENTIFIANT_ADR as IDENTIFIANT_SEUL, sectionDe, statutDeFichierAdr } fr
 const IDENTIFIANT_ADR = String.raw`${IDENTIFIANT_SEUL}(?: points? \d+(?: (?:et|à) \d+)?)?`;
 const LISTE_ADR = `${IDENTIFIANT_ADR}(?:(?:, | et )${IDENTIFIANT_ADR})*`;
 const MOT_STATUT = String.raw`(?:proposée?|acceptée?|remplacée?|dépréciée?|rejetée?)s?(?![\p{L}])`;
-const STATUT_CITE = new RegExp(String.raw`(${LISTE_ADR})(?:\s*\(|,?\s)(${MOT_STATUT})`, 'giu');
+const STATUT_CITE = new RegExp(String.raw`(${LISTE_ADR})(?:\s*\(|,?\s|\s+[—–-]\s+|\s+est\s+)(${MOT_STATUT})`, 'giu');
 // Lien Markdown, cible à parenthèses (titre entre guillemets) comprise.
 const LIEN_MARKDOWN = /\[([^[\]]*)\]\((?:[^()]|\([^()]*\))*\)/g;
 // Intitulé qui ne nomme aucun autre ADR, et cible d'un lien dont le libellé est coupé sur la ligne précédente.

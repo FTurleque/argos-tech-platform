@@ -7,10 +7,11 @@ flowchart LR
     subgraph Z0["Zone 0 — Internet et postes : non fiable"]
         U["«Person» Utilisateur\nnavigateur ou client desktop"]
         A["«Software System» Assistant IA\nclient MCP"]
-        S["«Software System» Sources publiques\navis, flux, pages, JORF, endoflife.date,\ndata.culture.gouv.fr"]
+        S["«Software System» Sources publiques\navis (OSV, NVD, KEV, EPSS, CERT-FR),\nflux, pages, JORF, endoflife.date,\ndata.culture.gouv.fr"]
         F["«Software System» GitLab / GitHub"]
         T["«Software System» TMDB\nAPI v3, disponibilités JustWatch"]
         MB["«Software System» MusicBrainz\nAPI web v2, données CC0"]
+        EMPLOI["«Software System» France Travail\nAPI Marché du travail, OAuth2"]
         V["«Software System» GitHub Releases\nversions du client desktop"]
     end
 
@@ -21,7 +22,7 @@ flowchart LR
     subgraph Z2["Zone 2 — Processus Argos : fiable"]
         API["«Component» api\nREST et /mcp"]
         SEC["«Component» Contrôle d'accès\napi.security : Access, OidcCallerResolver\ncommun.securite : CallerResolver, LimiteurDebit\naudit : JournalRefus"]
-        ADP["«adapter» source-ingestion, vuln-intel,\nscm-connector, radar, reg-intel, entites"]
+        ADP["«adapter» source-ingestion, vuln-intel,\nscm-connector, radar, reg-intel, entites, emploi"]
         DOM["«Component» Domaine\nsignal, inventory, impact-engine, workspace,\nalerting, catalog"]
         AIG["«Component» ai-gateway"]
     end
@@ -56,6 +57,7 @@ flowchart LR
     ADP -->|"B7 GET HTTPS, jeton de lecture,\naucune redirection suivie"| F
     ADP -->|"B13 GET HTTPS, clé en en-tête,\ndébit borné, aucune redirection"| T
     ADP -->|"B14 GET HTTPS, une requête par seconde,\ncontact dans le User-Agent, cache 30 jours"| MB
+    ADP -->|"B15 POST jeton puis GET HTTPS,\nsecret OAuth2, débit borné, aucune redirection"| EMPLOI
     ADP -->|"contenu validé, marqué non fiable"| DOM
     DOM -->|"B8 entrées classées, secrets refusés,\ndonnées personnelles masquées"| AIG
     AIG -->|"HTTP, réseau interne ia"| OLL
@@ -75,6 +77,7 @@ flowchart LR
 | B7 Argos → forges | fuite du jeton, chemin hors du dépôt, quota | requêtes `GET` seulement ; aucune redirection suivie ; segments `.` et `..` retirés des chemins ; dépôt GitHub `owner/repo` validé ; réponse bornée (`argos.inventory.max-document-bytes`) ; jeton absent des messages ; jeton refusé (`AccesRefuse`) et dépôt introuvable (`DepotIntrouvable`) distingués d'un fichier absent ; quota épuisé signalé (`QuotaEpuise`) ; délai borné (`argos.sources.http-timeout`) | `chain/ScmContractTest`, `chain/ScmContratEnregistreTest` (réponses GitHub et GitLab enregistrées), `scm/RepositoryFilesTest#contratGitLabEtGitHub` |
 | B13 Argos → TMDB | fuite de la clé, contenu externe hostile, débit, dépendance à un tiers | requêtes `GET` seulement vers l'adresse de base configurée (`argos.entites.tmdb.url`), en https, http admis vers la machine locale seulement, démarrage refusé sinon ([EXISTANT] ENT-19, changement `mutualiser-clients-sources-externes`) ; clé d'API lue de la configuration d'environnement, transmise dans l'en-tête `Authorization`, jamais dans l'adresse, un message ou le journal ; aucune redirection suivie ; délai, taille de la réponse et débit local bornés ; identifiants numériques seulement ; texte réduit à du texte brut borné ; lien de bande-annonce construit par Argos d'après l'hébergeur (YouTube, Vimeo) et une clé contrôlée, adresse de plateforme gardée si elle est de `www.themoviedb.org` ; aucune image externe ; sans clé, aucun appel | `ClientTmdbTest`, `AdresseTmdbTest`, `AdressesControleesAuDemarrageTest`, `CollecteSortiesTest`, `SchemaEntitesTest` |
 | B14 Argos → MusicBrainz | contenu externe hostile, débit supérieur à la limite de la source, contact divulgué, dépendance à un tiers | requêtes `GET` seulement vers l'adresse de base configurée (`argos.entites.musicbrainz.url`), en https, http admis vers la machine locale seulement, démarrage refusé sinon ([EXISTANT] ENT-19, changement `mutualiser-clients-sources-externes`) ; une file unique pour toute l'instance espace deux requêtes d'au moins une seconde (`argos.entites.musicbrainz.intervalle`) et reprend sur 503 et 429 en suivant `Retry-After` ; le `User-Agent` `Argos/<version> ( contact )` vient de `ARGOS_ENTITES_MUSICBRAINZ_CONTACT`, sans contact aucun appel ne part ; aucune redirection suivie, sauf une fois vers l'identifiant courant d'une entité fusionnée de la même ressource ; délai et taille de la réponse bornés ; identifiants de la forme d'un MBID seulement ; texte réduit à du texte brut borné ; cache de 30 jours par identifiant ; aucune image externe | `ClientMusicBrainzTest`, `ParametresMusicBrainzTest`, `AdressesControleesAuDemarrageTest`, `CacheMusicBrainzTest`, `CollecteMusiqueCreditsEtPassagesTest`, `SourceMusicBrainzTest` |
+| B15 Argos → France Travail | fuite de l'identifiant, du secret ou du jeton, contenu externe hostile, contrat de l'API non relevé (question G-Q68), débit, dépendance à un tiers | `POST` vers le service d'authentification (OAuth2 `client_credentials`), puis requêtes `GET` seulement vers l'API ; les deux adresses (`argos.emploi.francetravail.url-jeton`, `argos.emploi.francetravail.url`) n'ont aucune valeur par défaut et sont en https, http admis vers la machine locale seulement, démarrage refusé sinon ; identifiant et secret lus de l'environnement, transmis dans le corps du formulaire de jeton, jeton dans l'en-tête `Authorization`, jamais dans une adresse, un message ou le journal ; aucune redirection suivie ; délai (`PT10S`), taille de la réponse (1 Mio) et débit local (8 appels par seconde, jeton compris) bornés ; code de métier et territoire contrôlés par motif ; réponse lue comme une donnée non fiable ; sans configuration, aucun appel | `ClientMarcheTravailTest`, `ParametresMarcheTravailTest`, `SanteMarcheTravailTest`, `AdressesControleesAuDemarrageTest`, `CollecteIndicateursTest` |
 | B8 domaine → IA | fuite de données, injection de consignes | entrées `CONFIDENTIAL` et `RESTRICTED` refusées, secrets refusés, données personnelles masquées, données séparées des consignes, sortie validée par schéma ; données transmises au seul modèle local (`ARGOS_OLLAMA_URL`, service `ollama` par défaut) ou, quand il est activé, à HEIMDALL (`argos.ia.heimdall.url`, boucle locale par défaut, jeton porteur jamais journalisé, aucune redirection suivie, [BE-0052](../adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md) Proposé) ; le conteneur `ollama` n'est relié qu'au réseau interne `ia` (`internal: true`), sans passerelle vers l'extérieur, et le modèle se télécharge par le service ponctuel `ollama-telechargement` (EXP-29) | arc42 §8.8, fiche [`passerelle-ia`](../../specifications/passerelle-ia.md) |
 | B9 Argos → messagerie | interception | relais SMTP du Synology, STARTTLS paramétrable (`ARGOS_SMTP_STARTTLS`) | fiche [`alertes-digests`](../../specifications/alertes-digests.md) |
 | B10 Argos → schéma | modification du schéma par une requête injectée | le rôle de connexion n'est ni propriétaire ni superutilisateur : aucun droit de DDL ; migrations sous le propriétaire, avec ses propres identifiants | `RolesBaseTest` (EXP-05-S4, S5) |

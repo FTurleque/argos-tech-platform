@@ -31,7 +31,8 @@ flowchart TB
     KC["«Software System» Keycloak, royaume argos\nauto-hébergé (SEC-0057, accepté)\nexistant (ARGOS_OIDC_URL) ou conteneur keycloak"]
     HB["«Software System» Copie hors site\nHyper Backup"]
     CLE["«artifact» Clé privée age\ngardée hors du NAS"]
-    EXT["«Software System» Sources publiques\nOSV, NVD, KEV, EPSS, CERT-FR, endoflife.date,\nDILA (JORF), data.culture.gouv.fr, flux et pages surveillés"]
+    EXT["«Software System» Sources publiques\nOSV, NVD, KEV, EPSS, CERT-FR, endoflife.date,\nDILA (JORF), data.culture.gouv.fr, flux et pages surveillés,\nTMDB, MusicBrainz, France Travail (facultatifs)"]
+    HEIMDALL["«Software System» HEIMDALL, passerelle IA\nPROPOSITION, facultatif, désactivé par défaut\n(BE-0052, proposé)"]
     FORGES["«Software System» GitLab / GitHub\nAPI REST en lecture seule"]
     VERSIONS["«Software System» GitHub Releases\nversions du client desktop"]
 
@@ -47,7 +48,8 @@ flowchart TB
     ARGOS -->|"découverte OIDC et clés JWKS, à l'adresse ARGOS_OIDC_URL"| KC
     DESK -->|"HTTPS, recherche d'une nouvelle version"| VERSIONS
     NAV -->|HTTPS, connexion OIDC| KC
-    ARGOS -->|HTTPS GET| EXT
+    ARGOS -->|"HTTPS GET, POST pour le jeton de France Travail"| EXT
+    ARGOS -.->|"trois résumés, adresse configurée, jeton porteur"| HEIMDALL
     ARGOS -->|HTTPS GET, jeton de lecture| FORGES
     PG --- VOLPG
     OLL --- VOLOL
@@ -71,6 +73,8 @@ flowchart TB
 | Conteneurs | `argos`, `postgres` (image `postgres:18`), `keycloak` (profil `idp-local`), `ollama` (profil `ia`, désactivé par défaut, réseau interne `ia` sans accès à l'extérieur) dans le projet compose `argos` ; outil `age` (profil `outils`, sans réseau), lancé le temps d'une sauvegarde ou d'une restauration ; `ollama-telechargement` (profil `outils`, réseau dédié `telechargement`), lancé le temps du téléchargement d'un modèle (EXP-29) | `compose.yaml` |
 | Comptes de base | superutilisateur d'administration (initialisation, sauvegarde, restauration) ; propriétaire de la base `argos` (migrations) ; rôle de connexion d'Argos, ni propriétaire ni BYPASSRLS ; compte `keycloak` propriétaire de sa seule base ; mots de passe obligatoires | [SEC-0055](../adr/SEC-0055-isolation-des-donnees-roles-rbac-et-rls.md) (Accepté), [`initialiser-bases.sh`](/deploiement/postgres/initialiser-bases.sh) |
 | Exploitation | contrôle de santé sur chaque service (hors l'outil `age`), journaux bornés (trois fichiers de 10 Mio) ; plafonds cumulés de 4,75 Gio avec les deux profils ; pools d'Argos et de Keycloak (10 chacun) sous `max_connections` (40) ; chaque conteneur en lecture seule, `cap_drop: [ALL]` sans réajout, `no-new-privileges` (`argos` : EXP-12 ; `postgres`, `keycloak`, `ollama` : EXP-16) ; toute variable lue en production transmise au conteneur | `compose.yaml`, fiche [`exploitation-plateforme`](../../specifications/exploitation-plateforme.md) (EXP-07 à EXP-12, EXP-16) |
+| Sources facultatives | TMDB, MusicBrainz et France Travail ne sont appelés que si leur accès est réglé : jeton de lecture, contact de l'exploitant, adresses et identifiants OAuth2 | `compose.yaml`, [`synology-et-pc.md`](/docs/user/deploiement/synology-et-pc.md), D-12 (B13 à B15) |
+| HEIMDALL | [PROPOSITION] passerelle IA hors du projet compose `argos`, pour trois résumés seulement ; désactivée par défaut (`ARGOS_IA_HEIMDALL_ACTIVE`), adresse et jeton porteur configurés | [BE-0052](../adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md) (Proposé), `compose.yaml` |
 | Volumes | `argos-pgdata` (base), `argos-ollama` (modèle), `argos-sync` (archives OSV de l'amorçage, hors du `/tmp` en mémoire d'`argos`) | `compose.yaml`, arc42 [§7.3](../arc42/07-vue-deploiement.md#73-serveur-synology-gen-0026) |
 | Exposition | ports d'Argos, de Keycloak et de PostgreSQL liés à `127.0.0.1` ; le réseau local et le VPN joignent Argos et Keycloak par le reverse proxy en HTTPS, sous deux noms ; `ARGOS_BIND=0.0.0.0` ne sert qu'au contrôle de la page HTTP de la recette R-7 ; Ollama ne publie aucun port | `compose.yaml`, [`synology-et-pc.md`](/docs/user/deploiement/synology-et-pc.md) |
 | Accès distant | VPN Server de DSM par défaut ; nom de domaine en HTTPS par le reverse proxy de DSM | [`synology-et-pc.md`](/docs/user/deploiement/synology-et-pc.md) |

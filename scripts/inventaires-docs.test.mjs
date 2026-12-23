@@ -3,8 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ecartsMigrations, ecartsRegistre, ecartsStatutsAdr, ecartsTachesPlanifiees, ecartsTagsPostgres, identifiantDeFichierAdr, identitesPlanifiees,
-  sectionDe, statutDeFichierAdr, statutsDeIndex, statutsDeSection91, versionPostgresDeCompose,
+  ecartsInterfacesSortantes, ecartsMigrations, ecartsRegistre, ecartsStatutsAdr, ecartsTachesPlanifiees, ecartsTagsPostgres,
+  identifiantDeFichierAdr, identitesPlanifiees, proprietesAdresse, proprietesAdresseInjectees, sectionDe, statutDeFichierAdr,
+  statutsDeIndex, statutsDeSection91, versionPostgresDeCompose,
 } from './inventaires-docs.mjs';
 
 test("le statut d'un fichier d'ADR est le premier mot de sa ligne Statut", () => {
@@ -224,4 +225,53 @@ test('RI-4 : seuls les tags numériques d\'image sont lus, un nom composé ou un
 test("la version de compose.yaml se lit avec une indentation quelconque et ignore un commentaire", () => {
   assert.equal(versionPostgresDeCompose('  postgres:\n      image: postgres:18\n'), '18');
   assert.equal(versionPostgresDeCompose('# image: postgres:17\nservices: {}\n'), null);
+});
+
+const TABLE_INTERFACES = new Map([
+  ['argos.emploi.francetravail', { nom: 'France Travail' }],
+  ['argos.entites.tmdb', { nom: 'TMDB' }],
+  ['argos.alerting.lien-base', { exclusion: "adresse de l'IHM dans les liens" }],
+]);
+const DOCUMENTS_COMPLETS = [
+  { libelle: 'arc42 §3.5', texte: '- TMDB ;\n- France\u00a0Travail (jeton\net API).' },
+  { libelle: 'D-12', texte: 'T["TMDB"]\nFT["France Travail"]' },
+];
+const PROPRIETES = ['argos.emploi.francetravail.url', 'argos.emploi.francetravail.url-jeton', 'argos.entites.tmdb.url',
+  'argos.alerting.lien-base'];
+
+test("RI-14 : une adresse rattachée à une interface citée, ou exclue avec son motif, est acceptée", () => {
+  assert.deepEqual(ecartsInterfacesSortantes(PROPRIETES, DOCUMENTS_COMPLETS, TABLE_INTERFACES), []);
+});
+
+test("RI-14 : une propriété d'adresse absente de la table est relevée, un préfixe partiel ne la couvre pas", () => {
+  assert.deepEqual(ecartsInterfacesSortantes(['argos.neuve.url', 'argos.entites.tmdbis.url'], DOCUMENTS_COMPLETS, TABLE_INTERFACES), [
+    "adresse sortante argos.neuve.url sans interface dans la table de scripts/inventaires-docs.mjs",
+    "adresse sortante argos.entites.tmdbis.url sans interface dans la table de scripts/inventaires-docs.mjs",
+  ]);
+});
+
+test('RI-14 : une interface de la table absente de §3.5 ou de D-12 est relevée pour chaque document', () => {
+  const [section, diagramme] = DOCUMENTS_COMPLETS;
+  assert.deepEqual(ecartsInterfacesSortantes([], [{ ...section, texte: '- TMDB' }, diagramme], TABLE_INTERFACES),
+    ['interface sortante « France Travail » absente de arc42 §3.5']);
+  assert.deepEqual(ecartsInterfacesSortantes([], [section, { ...diagramme, texte: 'France Travail' }], TABLE_INTERFACES),
+    ['interface sortante « TMDB » absente de D-12']);
+});
+
+test("RI-14 : les propriétés d'adresse se lisent dans application.properties, avec ou sans profil, hors commentaire", () => {
+  const texte = [
+    'argos.sources.osv.export-url=https://exemple.test', '%prod.argos.entites.tmdb.url = https://exemple.test',
+    'argos.entites.tmdb.url=https://exemple.test', '# argos.commentaire.url=x', 'argos.alerting.lien-base=${ARGOS_PUBLIC_URL}',
+    'quarkus.datasource.jdbc.url=x', 'argos.entites.tmdb.delai=PT10S', 'argos.curl=x',
+  ].join('\r\n');
+  assert.deepEqual(proprietesAdresse(texte), ['argos.sources.osv.export-url', 'argos.entites.tmdb.url', 'argos.alerting.lien-base']);
+});
+
+test("RI-14 : les propriétés d'adresse se lisent dans les annotations @ConfigProperty d'un source Java", () => {
+  const source = [
+    '@ConfigProperty(name = "argos.emploi.francetravail.url-jeton") Optional<String> adresse,',
+    '@ConfigProperty(', '    name = "argos.scm.github.web-url", defaultValue = "https://github.com")',
+    '@ConfigProperty(name = "argos.emploi.francetravail.delai") Duration delai,', 'message("argos.message.url invalide")',
+  ].join('\n');
+  assert.deepEqual(proprietesAdresseInjectees(source), ['argos.emploi.francetravail.url-jeton', 'argos.scm.github.web-url']);
 });

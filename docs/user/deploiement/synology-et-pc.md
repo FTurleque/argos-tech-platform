@@ -540,7 +540,7 @@ Expressions cron Quartz au fuseau `ARGOS_ALERTES_FUSEAU` ; la valeur `off` désa
 |---|---|---|
 | `ARGOS_ENTITES_TMDB_CLE` | vide | jeton de lecture de l'API TMDB (secret, à créer sur le compte TMDB du porteur du projet) ; vide, la recherche d'entités ne rend que les fiches locales avec la mention « Recherche externe indisponible » et la collecte des sorties est inactive |
 
-La clé ne se met jamais dans le dépôt ni dans une image ; elle s'écrit dans `.env` ([`.env.example`](../../../.env.example) ne la porte pas encore) et le conteneur du serveur est redémarré pour la lire. Les fiches d'univers et de médias, la cadence de collecte et le débit vers TMDB sont décrits dans [Univers et médias du cinéma et des séries](fiches-univers-et-medias.md).
+La clé ne se met jamais dans le dépôt ni dans une image ; elle s'écrit dans `.env` (modèle : [`.env.example`](../../../.env.example)) et le conteneur du serveur est redémarré pour la lire. Les fiches d'univers et de médias, la cadence de collecte et le débit vers TMDB sont décrits dans [Univers et médias du cinéma et des séries](fiches-univers-et-medias.md).
 
 ### Musique (MusicBrainz)
 
@@ -548,7 +548,7 @@ La clé ne se met jamais dans le dépôt ni dans une image ; elle s'écrit dans 
 |---|---|---|
 | `ARGOS_ENTITES_MUSICBRAINZ_CONTACT` | vide | contact de l'exploitant, adresse électronique ou adresse web sans parenthèse, repris dans le `User-Agent` `Argos/<version> ( contact )` que MusicBrainz exige ; vide, la recherche d'artistes et de labels ne rend que les fiches locales avec la mention « Recherche externe indisponible » et la collecte des parutions est inactive |
 
-MusicBrainz n'a pas de clé d'API : ses données de base sont sous licence CC0 et son service public limite à une requête par seconde et par adresse IP. Argos espace ses requêtes d'au moins une seconde pour toute l'instance ; la collecte des parutions lit une entité par passage, toutes les 6 heures par défaut (`ARGOS_ENTITES_MUSICBRAINZ_CADENCE`, `off` la désactive). Le contact s'écrit dans `.env` ([`.env.example`](../../../.env.example) ne le porte pas encore) et le conteneur du serveur est redémarré pour le lire. Les réponses de MusicBrainz sont gardées 30 jours en cache (`ARGOS_CONSERVATION_CACHE_MUSICBRAINZ`).
+MusicBrainz n'a pas de clé d'API : ses données de base sont sous licence CC0 et son service public limite à une requête par seconde et par adresse IP. Argos espace ses requêtes d'au moins une seconde pour toute l'instance ; la collecte des parutions passe toutes les 6 heures par défaut (propriété du serveur `argos.entites.musicbrainz.cadence`, `off` la désactive) et ne commence plus d'entité une heure après le début d'un passage, les restantes passant les premières au suivant. Le contact s'écrit dans `.env` (modèle : [`.env.example`](../../../.env.example)) et le conteneur du serveur est redémarré pour le lire. Les réponses de MusicBrainz sont gardées 30 jours en cache (propriété du serveur `argos.conservation.cache-musicbrainz`) ; ces deux propriétés n'ont pas de variable dans `.env`.
 
 ### Marché du travail (France Travail)
 
@@ -565,7 +565,7 @@ MusicBrainz n'a pas de clé d'API : ses données de base sont sous licence CC0 e
 
 Le référentiel des métiers (ROME) se place sur le serveur par un montage en lecture seule dans le conteneur `argos`, que l'exploitant ajoute à son déploiement ; son obtention et sa licence ne sont pas relevées (question G-Q69). Un fichier absent, illisible ou refusé ne bloque pas le démarrage : la copie en place est gardée et l'échec est journalisé sans le chemin du fichier. Sans copie, la recherche de métiers ne rend rien et aucun baromètre ne peut être suivi.
 
-L'accès à l'API se demande sur francetravail.io, avec le compte du porteur du projet : l'identifiant et le secret ne se mettent jamais dans le dépôt ni dans une image ; ils s'écrivent dans `.env` ([`.env.example`](../../../.env.example) ne les porte pas encore) et le conteneur du serveur est redémarré pour les lire. Sans adresses, identifiants ni ressource, aucune requête ne part et les baromètres suivis gardent leurs publications connues. Les chemins des ressources et la forme des réponses se relèvent sur la documentation obtenue avec l'accès ; le client attend, tant qu'elle n'est pas relevée, la forme provisoire décrite dans `argos-server/src/test/resources/fixtures/NOTICE` (question G-Q68). Le débit local est de 8 appels par seconde, sous la limite de 10 de l'API.
+L'accès à l'API se demande sur francetravail.io, avec le compte du porteur du projet : l'identifiant et le secret ne se mettent jamais dans le dépôt ni dans une image ; ils s'écrivent dans `.env` (modèle : [`.env.example`](../../../.env.example)) et le conteneur du serveur est redémarré pour les lire. Sans adresses, identifiants ni ressource, aucune requête ne part et les baromètres suivis gardent leurs publications connues. Les chemins des ressources et la forme des réponses se relèvent sur la documentation obtenue avec l'accès ; le client attend, tant qu'elle n'est pas relevée, la forme provisoire décrite dans `argos-server/src/test/resources/fixtures/NOTICE` (question G-Q68). Le débit local est de 8 appels par seconde, sous la limite de 10 de l'API.
 
 ### Passerelle IA (profil `ia`)
 

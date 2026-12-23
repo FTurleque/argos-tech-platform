@@ -7,12 +7,17 @@
 //   RI-4  tag d'image PostgreSQL cité par la documentation durable : même version majeure que compose.yaml ;
 //   RI-5  registre des spécifications : la ligne de chaque capacité cite les changements actifs qui portent un delta de sa spec ;
 //   RI-6  registre des spécifications : le tableau d'inventaire OpenSpec donne le nombre et les noms des specs de référence,
-//         des changements actifs et des changements archivés du dépôt.
+//         des changements actifs et des changements archivés du dépôt ;
+//   RI-14 interfaces sortantes : chaque adresse sortante configurée du serveur (propriété `argos.…` d'application.properties ou
+//         d'un @ConfigProperty) est rattachée à une interface d'INTERFACES_SORTANTES, ou en est exclue avec son motif, et
+//         chaque interface de cette table est nommée par arc42 §3.5 et par D-12.
 // Les fonctions sont pures (texte en entrée, liste de messages en sortie) ; la lecture des fichiers est dans
 // scripts/verifier-docs.mjs. Source de vérité : le fichier de l'ADR, les fichiers de migration, les identités du code.
 // Un statut illisible, un numéro ou une identité listés deux fois sont des écarts, jamais un accord silencieux.
 // Limites : une annotation @Scheduled sans identité littérale (identité calculée ou absente) n'est pas vue, et une
-// annotation en commentaire est comptée.
+// annotation en commentaire est comptée. RI-14 ne lit que les propriétés dont le dernier segment porte le mot `url`, ou est
+// `lien-base` : un hôte réglé par une liste (data.culture.gouv.fr), une adresse donnée par un utilisateur (veille web) ou
+// propre au client desktop (GitHub Releases) reste à tenir à la main ; elle cherche un nom dans le texte, pas une frontière.
 
 // Le statut est le premier mot du texte, en gras ou non dans l'index.
 const STATUT = /^\*{0,2}(Proposé|Accepté|Remplacé|Déprécié|Rejeté)/;
@@ -244,4 +249,62 @@ function ecartsTableauInventaire(lignes, depot) {
 export function ecartsRegistre(texte, depot) {
   const lignes = texte.split('\n').map((ligne) => ligne.trimEnd());
   return [...ecartsLignesCapacites(lignes, depot), ...ecartsTableauInventaire(lignes, depot)];
+}
+
+/**
+ * RI-14 : interface (`nom`, tel qu'arc42 §3.5 et D-12 l'écrivent) ou motif d'exclusion (`exclusion`) de chaque préfixe de
+ * propriété d'adresse sortante du serveur.
+ */
+export const INTERFACES_SORTANTES = new Map([
+  ['argos.sources.osv', { nom: 'OSV' }],
+  ['argos.sources.nvd', { nom: 'NVD' }],
+  ['argos.sources.kev', { nom: 'KEV' }],
+  ['argos.sources.epss', { nom: 'EPSS' }],
+  ['argos.sources.certfr', { nom: 'CERT-FR' }],
+  ['argos.radar.endoflife', { nom: 'endoflife.date' }],
+  ['argos.reglementaire.jorf', { nom: 'JORF' }],
+  ['argos.scm.github', { nom: 'GitHub' }],
+  ['argos.scm.gitlab', { nom: 'GitLab' }],
+  ['argos.entites.tmdb', { nom: 'TMDB' }],
+  ['argos.entites.musicbrainz', { nom: 'MusicBrainz' }],
+  ['argos.emploi.francetravail', { nom: 'France Travail' }],
+  ['argos.ia.ollama', { nom: 'Ollama' }],
+  ['argos.ia.heimdall', { nom: 'HEIMDALL' }],
+  ['argos.alerting.lien-base', { exclusion: "adresse de l'IHM écrite dans les liens des messages, aucun appel" }],
+  ['argos.reglementaire.legifrance', { exclusion: 'base des liens vers les textes de Légifrance, aucun appel' }],
+]);
+
+const PROPRIETE_ADRESSE = String.raw`argos\.(?:[a-z0-9-]+\.)*(?:(?:[a-z0-9]+-)*url(?:-[a-z0-9]+)*|lien-base)`;
+
+const sansDoublon = (valeurs) => [...new Set(valeurs)];
+
+/** Propriétés d'adresse déclarées dans un fichier application.properties, sans leur profil (`%prod.`), chacune une fois. */
+export function proprietesAdresse(texteProprietes) {
+  const declaration = new RegExp(String.raw`^(?:%[\w,-]+\.)?(${PROPRIETE_ADRESSE})[ \t]*[=:]`, 'gm');
+  return sansDoublon([...texteProprietes.matchAll(declaration)].map((trouve) => trouve[1]));
+}
+
+/** Propriétés d'adresse injectées par `@ConfigProperty(name = "…")` dans un source Java. */
+export function proprietesAdresseInjectees(sourceJava) {
+  const annotation = new RegExp(String.raw`@ConfigProperty\s*\(\s*name\s*=\s*"(${PROPRIETE_ADRESSE})"`, 'g');
+  return sansDoublon([...sourceJava.matchAll(annotation)].map((trouve) => trouve[1]));
+}
+
+/**
+ * RI-14 : propriétés d'adresse sans entrée dans la table, puis interfaces de la table que ne nomme pas un des `documents`
+ * (`{ libelle, texte }`).
+ */
+export function ecartsInterfacesSortantes(proprietes, documents, table = INTERFACES_SORTANTES) {
+  const prefixes = [...table.keys()];
+  const couverte = (propriete) => prefixes.some((prefixe) => propriete === prefixe || propriete.startsWith(`${prefixe}.`));
+  const noms = [...table.values()].map((entree) => entree.nom).filter(Boolean);
+  const absentes = documents.flatMap(({ libelle, texte }) => {
+    const contenu = texte.replace(/\s+/g, ' ');
+    return noms.filter((nom) => !contenu.includes(nom)).map((nom) => `interface sortante « ${nom} » absente de ${libelle}`);
+  });
+  return [
+    ...proprietes.filter((propriete) => !couverte(propriete))
+      .map((propriete) => `adresse sortante ${propriete} sans interface dans la table de scripts/inventaires-docs.mjs`),
+    ...absentes,
+  ];
 }
