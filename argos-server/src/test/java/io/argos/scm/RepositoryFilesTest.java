@@ -36,7 +36,7 @@ class RepositoryFilesTest {
     private static final List<String> GROUPES_GITLAB_ADMIS = List.of("groupe", "gitlab-org", "argos-poc-inexistant-7f3a");
     private static final List<String> PROPRIETAIRES_GITHUB_ADMIS = List.of("org", "cyclonedx", "argos-poc-inexistant-7f3a");
 
-    /** Délai de connexion et d'attente des en-têtes, large : aucun test n'attend son expiration. */
+    /** Délai de connexion, d'attente des en-têtes et de lecture, large : aucun test n'attend son expiration. */
     private static final Duration DELAI = Duration.ofSeconds(5);
     private static final Instant MAINTENANT = Instant.parse("2026-11-20T10:00:00Z");
     private static final Clock HORLOGE = Clock.fixed(MAINTENANT, ZoneOffset.UTC);

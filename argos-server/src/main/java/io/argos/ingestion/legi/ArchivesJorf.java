@@ -7,6 +7,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -26,6 +27,7 @@ import org.jboss.logging.Logger;
 
 import io.argos.commun.http.ClientsHttp;
 import io.argos.commun.http.LectureBornee;
+import io.argos.commun.http.LectureTropLongue;
 import io.argos.commun.http.ReponseTropVolumineuse;
 import io.argos.ingestion.SourceException;
 
@@ -152,11 +154,13 @@ public class ArchivesJorf {
                             ? SourceException.Kind.TRANSIENT : SourceException.Kind.PERMANENT,
                             reponse.statusCode(), null, "HTTP " + reponse.statusCode() + " de " + uri.getHost(), null);
                 }
-                return LectureBornee.octets(corps, max);
+                return LectureBornee.octets(corps, max, delai);
             }
         } catch (ReponseTropVolumineuse depassement) {
             throw new SourceException(SourceException.Kind.PERMANENT, 200, null,
                     "réponse de " + uri.getHost() + " supérieure à " + max + " octets", depassement);
+        } catch (HttpTimeoutException | LectureTropLongue erreur) {
+            throw SourceException.transientError("délai dépassé pour " + uri.getHost(), erreur);
         } catch (IOException erreur) {
             throw SourceException.transientError(uri.getHost() + " injoignable : " + erreur.getClass().getSimpleName(), erreur);
         } catch (InterruptedException erreur) {

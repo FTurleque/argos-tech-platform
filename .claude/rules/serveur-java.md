@@ -40,7 +40,7 @@ S'applique au code de production du serveur Quarkus (Java 17). Références : [a
 - Un seul modèle transactionnel : JTA (`@Transactional`, `QuarkusTransaction`). Aucun `setAutoCommit`, `commit` ni `rollback` sur une `Connection` (`TransactionsJtaTest`).
 - Aucun appel réseau transaction ouverte. `AppelsReseauHorsTransactionTest` ne vise que les sources d'enrichissement et d'avis ; la règle vaut pour tout appel sortant (forge, IA, sources).
 - Événements CDI (arc42 §8.9) : `@Observes` synchrone entre modules seulement dans la liste fermée `SYNCHRONES_ADMIS` (`ObservateursEvenementsTest`) ; `AFTER_SUCCESS` pour un travail en base seulement ; travail long, réseau ou IA en `@ObservesAsync` publié par `execution.PublicationAsynchrone`. Un travail qui doit survivre au redémarrage passe par une table d'attente et une tâche planifiée.
-- Clients HTTP construits par `commun.http.ClientsHttp` (`ClientsHttpCommunsTest`), corps lus par `commun.http.LectureBornee`, délais explicites, reprises bornées.
+- Clients HTTP construits par `commun.http.ClientsHttp` (`ClientsHttpCommunsTest`), corps lus par `commun.http.LectureBornee` sous le délai de la source (`LectureSousEcheanceTest`), délais explicites, reprises bornées.
 - Toute adresse fournie par un utilisateur passe par le contrôle SSRF (`ingestion.web.GardeAdresses`) et la connexion se fait à l'adresse contrôlée (`DestinationControlee`, `TransportEpingle`).
 - Aucune donnée `CONFIDENTIAL` ou `RESTRICTED` n'est remise à la passerelle IA (`aigateway.ClasseDonnee`) ; l'IA ne décide jamais d'un impact ni d'un indicateur.
 

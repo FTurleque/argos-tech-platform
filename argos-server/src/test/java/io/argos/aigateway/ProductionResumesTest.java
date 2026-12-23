@@ -455,10 +455,12 @@ class ProductionResumesTest {
     void iaDesactiveeFilePleineTraceeALaDemandeSuivante() {
         StubServer.programmer(CHAT, Stub.retenue(200, resumeProduit().body(), Map.of()));
         UUID element = UUID.randomUUID();
+        // Le fil unique est retenu par le modèle avant le remplissage : il ne libère plus aucune place de la file.
+        production.demander(demande(UUID.randomUUID(), null, "Texte retenu"));
+        attendreRequeteRecue();
         for (int rang = 0; rang < DEMANDES_AU_DELA_DE_LA_FILE; rang++) {
             production.demander(demande(UUID.randomUUID(), null, "Texte " + rang));
         }
-        attendreRequeteRecue();
         try (Substitution substitution = Substitution.remplacer(passerelle, "active", false)) {
             assertEquals(Declenchement.INACTIVE, production.demander(demande(element, null, "Texte.")));
             StubServer.programmer(CHAT, resumeProduit());

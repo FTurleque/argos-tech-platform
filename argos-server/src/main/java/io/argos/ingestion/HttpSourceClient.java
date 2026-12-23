@@ -26,11 +26,13 @@ import org.jboss.logging.Logger;
 
 import io.argos.commun.http.ClientsHttp;
 import io.argos.commun.http.LectureBornee;
+import io.argos.commun.http.LectureTropLongue;
 import io.argos.commun.http.ReponseTropVolumineuse;
 
 /**
  * Client HTTP des sources d'avis : délai maximal, classification des erreurs, lecture de {@code Retry-After}
- * (COL-06, arc42 §8.5) et lecture bornée du corps ({@code argos.sources.taille-max-octets}, AUD-PER-11). Aucune URL
+ * (COL-06, arc42 §8.5) et lecture du corps bornée en taille ({@code argos.sources.taille-max-octets}, AUD-PER-11) et par
+ * le délai {@code argos.sources.http-timeout} (EXP-30). Aucune URL
  * issue d'un avis n'est suivie (R-12) : seules les URL de base configurées sont appelées et les redirections sont
  * refusées ({@link ClientsHttp}).
  */
@@ -62,7 +64,7 @@ public class HttpSourceClient {
 
     /** Renvoie le corps d'une réponse 200, au plus la taille maximale ; toute autre réponse lève une {@link SourceException}. */
     public String telecharger(URI uri) {
-        return recevoir(uri, corps -> new String(LectureBornee.octets(corps, tailleMax), StandardCharsets.UTF_8));
+        return recevoir(uri, corps -> new String(LectureBornee.octets(corps, tailleMax, timeout), StandardCharsets.UTF_8));
     }
 
     /**
@@ -70,7 +72,7 @@ public class HttpSourceClient {
      * nombre de lignes lues.
      */
     public long lignes(URI uri, Consumer<String> consommateur) {
-        return recevoir(uri, corps -> LectureBornee.lignes(corps, tailleMax, consommateur));
+        return recevoir(uri, corps -> LectureBornee.lignes(corps, tailleMax, timeout, consommateur));
     }
 
     /**
@@ -78,7 +80,7 @@ public class HttpSourceClient {
      * {@code progression} à chaque tampon reçu ; renvoie la taille copiée.
      */
     public long telechargerVers(URI uri, Path cible, long tailleMaxFichier, Runnable progression) {
-        return recevoir(uri, corps -> LectureBornee.copier(corps, cible, tailleMaxFichier, progression));
+        return recevoir(uri, corps -> LectureBornee.copier(corps, cible, tailleMaxFichier, timeout, progression));
     }
 
     private <T> T recevoir(URI uri, LectureCorps<T> lecture) {
@@ -92,7 +94,7 @@ public class HttpSourceClient {
         } catch (ReponseTropVolumineuse depassement) {
             throw new SourceException(SourceException.Kind.PERMANENT, null, null,
                     "réponse de " + hostOf(uri) + " au-delà de " + depassement.tailleMax() + " octets", depassement);
-        } catch (HttpTimeoutException error) {
+        } catch (HttpTimeoutException | LectureTropLongue error) {
             throw SourceException.transientError("délai dépassé pour " + hostOf(uri), error);
         } catch (IOException error) {
             throw SourceException.transientError("erreur réseau pour " + hostOf(uri), error);

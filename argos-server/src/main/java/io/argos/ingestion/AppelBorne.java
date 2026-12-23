@@ -16,15 +16,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.commun.http.ClientsHttp;
 import io.argos.commun.http.LectureBornee;
+import io.argos.commun.http.LectureTropLongue;
 import io.argos.commun.http.ReponseTropVolumineuse;
 import io.argos.commun.http.StatutsHttp;
 
 /**
  * Appel borné d'une source externe (ARCH-0053) : client de {@link ClientsHttp} (aucune redirection suivie, délai de
- * connexion), corps lu sous la taille maximale par {@link LectureBornee} pour un statut 200 seulement. Un dépassement de
- * taille, un délai, une panne, une interruption ou un contenu JSON illisible deviennent une {@link Defaillance}, que la
- * source change en son propre motif ({@link Traduction}, en général {@link #traduction}). Le classement des statuts,
- * l'authentification, le débit et le décodage restent à la source.
+ * connexion), corps lu sous la taille maximale et le délai de la source par {@link LectureBornee} pour un statut 200
+ * seulement. Un dépassement de taille, un délai, une panne, une interruption ou un contenu JSON illisible deviennent une
+ * {@link Defaillance}, que la source change en son propre motif ({@link Traduction}, en général {@link #traduction}). Le
+ * classement des statuts, l'authentification, le débit et le décodage restent à la source.
  */
 public final class AppelBorne {
 
@@ -34,7 +35,7 @@ public final class AppelBorne {
     public enum Defaillance {
         /** Réponse au-delà de la taille maximale. */
         TROP_VOLUMINEUSE("REPONSE_TROP_VOLUMINEUSE"),
-        /** Délai dépassé. */
+        /** Délai dépassé, avant les en-têtes ou pendant la lecture du corps. */
         DELAI("DELAI"),
         /** Source injoignable. */
         INJOIGNABLE("INJOIGNABLE"),
@@ -71,18 +72,20 @@ public final class AppelBorne {
     }
 
     private final String source;
+    private final Duration delai;
     private final long tailleMax;
     private final Traduction traduction;
     private final HttpClient client;
 
     /**
      * @param source     nom de la source, en tête de chaque message
-     * @param delai      délai de connexion du client
+     * @param delai      délai de connexion du client, puis durée maximale de lecture d'un corps
      * @param tailleMax  taille maximale d'un corps, en octets
      * @param traduction changement d'une défaillance en erreur de la source
      */
     public AppelBorne(String source, Duration delai, long tailleMax, Traduction traduction) {
         this.source = source;
+        this.delai = delai;
         this.tailleMax = tailleMax;
         this.traduction = traduction;
         this.client = ClientsHttp.client(delai);
@@ -106,12 +109,13 @@ public final class AppelBorne {
         try {
             HttpResponse<InputStream> reponse = client.send(requete, HttpResponse.BodyHandlers.ofInputStream());
             try (InputStream flux = reponse.body()) {
-                byte[] corps = reponse.statusCode() == StatutsHttp.SUCCES ? LectureBornee.octets(flux, tailleMax) : new byte[0];
+                byte[] corps = reponse.statusCode() == StatutsHttp.SUCCES
+                        ? LectureBornee.octets(flux, tailleMax, delai) : new byte[0];
                 return new Reponse(reponse.statusCode(), reponse.headers(), corps);
             }
         } catch (ReponseTropVolumineuse depassement) {
             throw traduction.erreur(Defaillance.TROP_VOLUMINEUSE, source + " : réponse trop volumineuse", depassement);
-        } catch (HttpTimeoutException delaiDepasse) {
+        } catch (HttpTimeoutException | LectureTropLongue delaiDepasse) {
             throw traduction.erreur(Defaillance.DELAI, source + " : délai dépassé", delaiDepasse);
         } catch (IOException injoignable) {
             throw injoignable(injoignable);

@@ -140,7 +140,6 @@ Scénarios RAD-01-S1 à RAD-06-S1 du changement archivé ; RAD-07-S1 à RAD-07-S
 - La durée de la tâche quotidienne du radar dépend des appels à la passerelle IA (un par technologie en fin de support sans suggestion en attente), bornés par les quotas et le délai de la passerelle (IAG-03).
 - Une suggestion rejetée par un administrateur peut être proposée de nouveau au passage suivant si la version recommandée reste en fin de support : seul l'état `EN_ATTENTE` empêche une nouvelle demande.
 - Un rappel n'est calculé que pour le jour exact (aujourd'hui + N) : un jour où la tâche ne s'exécute pas, ses rappels ne sont pas rattrapés le lendemain.
-- La lecture du corps d'une réponse endoflife.date est bornée en taille, pas en durée.
 
 ## Questions ouvertes
 
