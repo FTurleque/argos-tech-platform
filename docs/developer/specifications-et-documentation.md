@@ -17,7 +17,7 @@ Une information n'a qu'une place ; les autres pages y renvoient.
 
 ## Conduire un changement avec OpenSpec
 
-1. **Proposer** : `openspec/changes/<nom>/` contient `proposal.md`, `design.md`, `tasks.md` et les exigences modifiées. Une valeur que les sources ne donnent pas devient une question numérotée, jamais une hypothèse.
+1. **Proposer** : `openspec/changes/<nom>/` contient `proposal.md`, `design.md`, `tasks.md` et les exigences modifiées. Une valeur que les sources ne donnent pas devient une question numérotée, jamais une hypothèse. `design.md` porte le tableau « Vues du changement » : les vues UML exigées selon ce qui change, chacune avec sa destination durable.
 2. **Réaliser** : chaque exigence a un test qui la nomme, et `tasks.md` garde la preuve exécutée.
 3. **Valider** : `openspec validate --all --strict`. Une exigence tient en 500 caractères.
 4. **Archiver** : sur demande du porteur seulement.
