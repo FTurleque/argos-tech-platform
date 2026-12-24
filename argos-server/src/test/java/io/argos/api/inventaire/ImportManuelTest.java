@@ -1,5 +1,6 @@
 package io.argos.api.inventaire;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
@@ -109,6 +110,27 @@ class ImportManuelTest {
                     .when().post(chemin("/manifests"))
                     .then().statusCode(400).body("attribut", equalTo("chemin"));
         }
+    }
+
+    /**
+     * INV-13-S11, INV-04 : l'import de manifestes est un repli ; sur un inventaire issu d'une SBOM il est refusé, l'échec
+     * est visible et l'inventaire de la SBOM reste en place.
+     */
+    @Test
+    void inv13S11ManifestesRefusesSurUnInventaireIssuDUneSbom() {
+        Api.enTantQue("hugo").contentType(ContentType.JSON).body(sbom("alpha", "beta", "gamma"))
+                .when().post(chemin("/sbom"))
+                .then().statusCode(200).body("status", equalTo("IMPORTED"));
+
+        Api.enTantQue("hugo").contentType(ContentType.JSON)
+                .body(Map.of("manifestes", List.of(Map.of("chemin", "package.json", "contenu",
+                        "{\"dependencies\":{\"express\":\"4.18.2\"}}"))))
+                .when().post(chemin("/manifests"))
+                .then().statusCode(200).body("status", equalTo("REJECTED")).body("reason", containsString("SBOM"));
+
+        Api.enTantQue("hugo").when().get(chemin("/components")).then().statusCode(200).body("total", equalTo(3));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM inventory WHERE project_id = ? AND origin = 'SBOM'", projet));
+        Api.enTantQue("hugo").when().get(chemin("/failures")).then().statusCode(200).body("items", hasSize(1));
     }
 
     @Test

@@ -397,6 +397,19 @@ public class InventoryQueries {
                 lignes -> lignes.getString(1));
     }
 
+    /**
+     * Origine de l'inventaire en place à l'emplacement d'un import manuel (traitement technique) : celle du dernier
+     * import du dépôt, ou celle de la ligne de synthèse du projet quand l'emplacement est sans dépôt.
+     */
+    @Transactional
+    public Optional<String> originEmplacement(UUID projectId, UUID repositoryId) {
+        if (repositoryId != null) {
+            return originDepot(repositoryId);
+        }
+        return jdbc.unique("SELECT origin FROM inventory WHERE project_id = ?", Jdbc.parametres(projectId),
+                lignes -> lignes.getString(1));
+    }
+
     /** Projets dont la recorrélation est restée en attente (marqueur posé, INV-09-S4), traitement technique. */
     @Transactional
     public List<UUID> projetsARecorreler() {
