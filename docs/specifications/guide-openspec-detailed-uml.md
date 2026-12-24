@@ -57,6 +57,29 @@ node scripts/verifier-docs.mjs
 
 L'archivage (`openspec archive <change-id>`) n'est lancé que sur décision explicite, après réalisation des tâches et bascule des statuts dans les fiches.
 
+## Vues UML d'un changement
+
+`design.md` porte un tableau « Vues du changement » : une ligne par vue, dessinée ou marquée « Non applicable » avec le fait qui le justifie. Les règles `design` de `/openspec/config.yaml` fixent les vues exigées.
+
+| Ce qui change | Vue | Type Mermaid |
+|---|---|---|
+| toujours, au niveau « complète » | composants : le changement parmi les parties | `flowchart` à stéréotypes C4 |
+| toujours, aux niveaux « complète » et « allégée » | séquence du scénario principal, refus compris | `sequenceDiagram` (UML) |
+| script, hook, workflow, règle de décision | activité | `flowchart` |
+| modèle de domaine, port, record public | classes | `classDiagram` (UML) |
+| cycle de vie, statut | états, échecs compris | `stateDiagram-v2` (UML) |
+| table, colonne, contrainte | persistance | `erDiagram` |
+| dépendance entre modules | paquets, confrontés à `ModuleBoundariesTest` | `flowchart` |
+| acteur, écran, route, outil MCP | cas d'utilisation | `flowchart` |
+| conteneur, réseau, volume, port | déploiement | `flowchart` à stéréotypes C4 |
+| système externe | contexte | `flowchart` à stéréotypes C4 |
+
+Une vue qui répète une liste, un diagramme de classes sans relation ou un diagramme d'états à deux états sans refus ne se dessine pas : la ligne du tableau le dit.
+
+Chaque vue dessinée nomme sa destination durable, et une tâche de `tasks.md` l'y reporte : `DF-<PRÉFIXE>-<n>` dans la fiche de la capacité, ou `D-<nn>` dans arc42 avec son inventaire. L'archivage ne reporte rien. Les règles de lisibilité sont dans l'[inventaire des diagrammes](../architecture/diagrams/README.md#lisibilité).
+
+Le modèle de `design.md` fournit un squelette par vue, aux noms commençant par « Exemple » : chacun se remplace par la vue réelle ou se supprime.
+
 ### Ce que contrôle `scripts/verifier-docs.mjs`
 
 | Règle | Portée | Limite |
@@ -102,6 +125,21 @@ Comportements constatés dans une copie isolée du dépôt (validation stricte p
 - Les préfixes sont enregistrés dans le [registre des capacités](README.md#registre-des-capacités-et-des-préfixes) ; un préfixe ou un identifiant retiré n'est jamais réutilisé.
 - Diagrammes : `DF-<PRÉFIXE>-<n>` (métier, fiches), `DC-<n>` (conception, `design.md` du changement), `D-<nn>` (architecture, arc42).
 - Chaîne de traçabilité : exigence → scénario → section de conception ou diagramme → tâche → test ou preuve, tenue dans la matrice de `tasks.md` puis reportée dans la fiche à l'archivage.
+
+## Maintenir `config.yaml`
+
+`/openspec/config.yaml` porte ce qui est propre au projet : contexte, carte des parties, invariants, effets en chaîne, faits constatés datés, règles par artefact. OpenSpec l'injecte dans chaque instruction.
+
+- Chaque règle est un bloc `>-`. Dans un scalaire nu, un deux-points suivi d'un espace crée une clé et un astérisque en tête crée un alias : OpenSpec ignore alors les règles, avec un simple avertissement.
+- Le contexte cite ses sources au lieu de les recopier : une règle vit dans `.claude/rules/`, une décision dans un ADR, une version dans le `pom.xml` ou le `package.json`.
+- Un fait constaté porte sa date et sa mesure ; il se relit avant de s'y appuyer.
+- Vérifier après chaque modification que les règles sont bien transmises :
+
+  ```bash
+  openspec instructions design --change <change-id> --json
+  ```
+
+  La réponse porte une entrée `rules` par règle de l'artefact et le `context` entier.
 
 ## Maintenir le schéma
 
@@ -151,3 +189,4 @@ Un fork ne reçoit pas les évolutions de `spec-driven` : `openspec update` ne t
 - Une validation OpenSpec réussie prouve la structure, pas la complétude des règles métier : la revue sémantique reste humaine.
 - Le script de contrôle vérifie la présence et le type déclaré des blocs Mermaid, pas leur rendu ; le rendu se vérifie avec un moteur Mermaid (voir le script, option `--rendu`).
 - Les fiches ne sont pas mises à jour par OpenSpec : leur cohérence repose sur les tâches et sur la revue.
+- Aucun contrôle ne vérifie que le tableau « Vues du changement » est rempli ni qu'une vue a atteint sa destination : la revue le lit.

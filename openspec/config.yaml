@@ -1,43 +1,267 @@
 schema: detailed-uml
 
-# Project context: constraints an agent cannot infer by reading the repository.
-# Detailed structures live in openspec/schemas/detailed-uml/templates/.
+# Le schéma dit comment remplir chaque artefact (openspec/schemas/detailed-uml/) ; ce fichier porte
+# ce qui est propre à ARGOS : contexte, carte des parties, vues UML exigées, règles de preuve.
+# Mode d'emploi : docs/specifications/guide-openspec-detailed-uml.md.
+#
+# Écriture : chaque règle est un bloc `>-`. Dans un scalaire nu, un deux-points suivi d'un espace
+# crée une clé et un astérisque en tête crée un alias ; OpenSpec ignore alors les règles de
+# l'artefact, ou le fichier entier, avec un simple avertissement.
 context: |
-  Rédiger tous les artefacts en français ; garder en anglais les marqueurs OpenSpec (## Why, ## What Changes, ## Capabilities, ## Purpose, ## ADDED/MODIFIED/REMOVED/RENAMED Requirements, ### Requirement:, #### Scenario:, GIVEN/WHEN/THEN/AND, MUST/SHALL, **Reason**, **Migration**, FROM/TO).
-  ARGOS est un POC fonctionnel, porté à titre personnel et ouvert à tous les publics (GEN-0062) : argos-server (monolithe
-  modulaire Quarkus), argos-ui, argos-desktop, déployés par compose.yaml avec Keycloak (SEC-0057) et Ollama facultatif
-  (BE-0029). Les capacités livrées sont dans openspec/specs/ ; rien n'est [EXISTANT] sans preuve versionnée.
-  Architecture consolidée : docs/architecture/ (arc42, C4, Mermaid). ADR : docs/architecture/adr/ ; un ADR « Proposé » reste une proposition.
-  Migrations : Flyway, un numéro V<n> réservé par changement avant son développement (DATA-0054).
-  Fiches fonctionnelles durables : docs/specifications/<capability-path>.md ; index, préfixes d'identifiants et couverture : docs/specifications/README.md.
-  Stack acceptée (GEN-0019) : Java 17+, Quarkus, Vue.js 3, PostgreSQL ; API REST + OpenAPI ; client desktop Electron (ARCH-0061).
-  Diagrammes : Mermaid uniquement, versionnés dans le Markdown qui les explique ; vues C4 en éléments stéréotypés (`«Person»`, `«Software System»`, `«Container»`, `«Component»`, `«interface»`, `«adapter»`, `«node»`, `«database»`).
-  Liens internes écrits depuis openspec/ : chemins depuis la racine du dépôt (/docs/...).
+  ARGOS — plateforme de veille technologique et projet. Elle collecte des avis de sécurité, des flux et des textes officiels, les rapproche de l'inventaire des projets d'un espace, puis alerte et restitue par une IHM, un client desktop, une API REST et un serveur MCP en lecture seule. POC fonctionnel, ouvert à tous les publics (GEN-0062).
 
-# Per-artifact rules: short reminders; the templates carry the structure.
+  Porteur unique : à chaque arbitrage, la question est « une seule personne peut-elle construire ET exploiter ça ? ».
+
+  Socle (GEN-0019) : argos-server (monolithe modulaire Quarkus, Java 17, PostgreSQL sous RLS), argos-ui (Vue.js 3, TypeScript), argos-desktop (Electron, ARCH-0061), déployés par compose.yaml avec Keycloak (SEC-0057) et Ollama facultatif (BE-0029). Les versions se lisent dans les pom.xml, les package.json et compose.yaml, jamais ici.
+
+  SOURCES OPPOSABLES, à lire et à citer sans les recopier (une copie divergerait) :
+  - règles : CLAUDE.md et .claude/rules/ ; elles nomment le test qui impose chaque consigne ;
+  - décisions : docs/architecture/adr/ (index README.md) ; un ADR « Proposé » reste une proposition ;
+  - architecture : docs/architecture/arc42/ et l'inventaire des diagrammes, docs/architecture/diagrams/README.md ;
+  - comportement exigé : openspec/specs/ ; fiches durables, préfixes d'identifiants et vues métier : docs/specifications/ (registre README.md) ;
+  - constats : le dernier audit sous docs/project/audits/.
+  Une proposition qui enfreint un ADR accepté est fausse, sauf si elle propose explicitement l'ADR qui le remplace. Le code fait foi sur ce qui existe, l'exigence sur ce qui est attendu.
+
+  CARTE DES PARTIES. Tout changement nomme les parties qu'il touche avec ces noms ; les diagrammes les reprennent. Les modules du serveur sont les paquets io.argos.<module>.
+  | Partie | Code | Capacités | Vues durables |
+  |---|---|---|---|
+  | Collecte et signaux | ingestion, signal, vulnintel | collecte-avis-securite | arc42 §6.1, D-27 |
+  | Inventaire et forges | inventory, scm | inventaire-sbom | arc42 §6 |
+  | Corrélation et impacts | impact | correlation-impact | D-06 |
+  | Alertes et diffusion | alerting | alertes-digests | D-18, D-26 |
+  | Comptes, espaces, abonnements | workspace | comptes-acces, abonnements-veille | D-14, D-28 |
+  | Catalogue et profils | catalog | catalogue-sujets, profils-veille | arc42 §5.4 |
+  | Veille web et recherche | signal (web, recherche, opportunite, analyse) | veille-rss-web, recherche-veille, profil-artiste | arc42 §5.4 |
+  | Veilles spécialisées | regintel, releaseradar, projectintel, entites, emploi | veille-reglementaire, radar-standards, activite-projets, entites-suivies, profil-emploi | D-04.3, D-19 |
+  | Passerelle IA | aigateway | passerelle-ia | D-29 |
+  | Surfaces | api, mcp | serveur-mcp, performance-api-mcp | D-04.1, arc42 §8 |
+  | Socle du serveur | commun, audit, conservation, execution, horloge, observabilite | transverse | D-28, arc42 §8 |
+  | IHM | argos-ui, workspace (preference) | affichage-personnalise, a-propos-aide | D-30 |
+  | Client desktop | argos-desktop | notifications-poste | D-31 |
+  | Données | argos-server/src/main/resources/db/migration | transverse | D-13 |
+  | Exploitation et livraison | compose.yaml, deploiement, scripts, .github | exploitation-plateforme | D-11, D-12, D-32 |
+  Vues d'ensemble : arc42 §3 (contexte), §5 (blocs), §6 (exécution), §7 (déploiement). Chaque capacité a sa fiche durable, docs/specifications/<capacité>.md.
+
+  INVARIANTS NON NÉGOCIABLES. Un changement qui en touche un le dit dès la proposition.
+  - Les dépendances entre modules sont une liste fermée (ALLOWED de ModuleBoundariesTest, ARCH-0053) ; commun ne dépend d'aucun module.
+  - Chaque table a un module propriétaire, seul à l'écrire (ProprieteTablesTest, arc42 §5.3.1) ; une lecture étrangère passe par un service ou une vue publiée.
+  - Toute donnée d'espace est lue et écrite sous RLS, contexte posé par ContexteBase (SEC-0055). Refus : 401 non authentifié, 404 non-membre ou ressource d'un autre espace, 403 rôle insuffisant.
+  - L'API est paginée et versionnée, le MCP est en lecture seule (ARCH-0059) ; le contrat argos-ui/src/api/openapi.json reste égal à celui du serveur.
+  - Seul aigateway appelle un modèle (BE-0029) ; un contenu produit par l'IA est marqué comme tel.
+  - Un contenu collecté est non fiable : validé, borné, restitué comme une citation, jamais interprété.
+  - Une migration fusionnée est immuable ; son numéro V<n> est réservé avant le développement (DATA-0054).
+  - Les quatre mises en page reçoivent le même modèle et n'omettent aucun élément (ARCH-0023).
+  - Le desktop n'a ni logique métier ni base ; il embarque l'IHM, donc une rupture du contrat REST casse les postes déjà installés.
+  - Dépendances et services gratuits, licences permissives ; tout le reste sur décision du porteur.
+
+  EFFETS EN CHAÎNE, souvent oubliés dans une proposition :
+  - route, champ ou code de réponse : OpenAPI régénéré, matrice des rôles, client IHM, desktop publié, docs/user/ (skill point-api) ;
+  - table ou colonne : migration, propriétaire de la table, politique RLS et sa politique technique, règle de conservation, arc42 §8.7, diagramme du sous-domaine dans D-13 (skill migration-flyway) ;
+  - appel sortant : propriété argos.*.url, inventaire des interfaces sortantes, arc42 §3.5, D-12 (skill source-externe) ;
+  - tâche planifiée : arc42 §8.5 ; événement entre modules : D-26 ;
+  - écran ou élément d'écran : les quatre mises en page, la maquette Figma, le guide du portail généré ;
+  - variable de configuration : application.properties, compose.yaml, .env.example et le guide de déploiement ;
+  - prompt de l'IA : sa version, et les tests qui la figent ;
+  - ADR créé ou changé de statut : son index et arc42 §9 ; diagramme créé ou découpé : son inventaire.
+
+  FAITS CONSTATÉS (relevé du 24 décembre 2026). Ils sont datés ; les relire avant de s'appuyer dessus.
+  - Demander des diagrammes sans dire lesquels ne suffit pas : 22 conceptions archivées sur 98 n'en portent aucun, et les vues de classes (11), d'états (11) et entité-relation (7) sont rares. D'où les vues exigées par les règles « design ».
+  - 13 fiches de capacité sur 23 n'avaient qu'un organigramme : la vue durable se reporte par une tâche, sinon elle reste dans le changement archivé.
+  - 32 diagrammes sur 90 étaient illisibles à la largeur d'une page ; les règles de lisibilité sont dans l'inventaire des diagrammes.
+  - Un diagramme affirmait « une dépendance ne remonte jamais » alors qu'une lecture SQL remonte : confronter une vue de dépendances au code, aux tests d'architecture et au SQL, pas au souvenir.
+  - Un `archgate check` qui répond « total 0 » ne prouve rien : aucune règle ne visait les fichiers.
+  - Une clé définie deux fois dans .env.example a survécu parce qu'aucun contrôle ne la détecte (AUD-DOC-60) : une règle sans contrôle se dit telle.
+  - Sous charge, un `mvn clean verify` local dépasse des délais sans défaut du code ; la CI tranche.
+
+  LIMITES ASSUMÉES, à ne pas présenter comme des défauts ni promettre de lever en passant : un seul hébergement cible, le NAS Synology (GEN-0026) ; IA facultative et locale (BE-0029) ; MCP sans écriture (ARCH-0059) ; desktop sans mise à jour automatique (ARCH-0061) ; pas de revue humaine distincte du porteur.
+
+  Langue : artefacts en français. Restent en anglais les marqueurs OpenSpec (## Why, ## What Changes, ## Capabilities, ## Purpose, ## ADDED/MODIFIED/REMOVED/RENAMED Requirements, ### Requirement:, #### Scenario:, GIVEN/WHEN/THEN/AND, MUST/SHALL, **Reason**, **Migration**, FROM/TO), les identifiants de code, les commandes et les chemins.
+
+  Étiqueter chaque information : [EXIGENCE], [EXISTANT] (avec sa preuve versionnée), [DÉCISION], [PROPOSITION], [QUESTION]. Un écart entre code, tests, specs et documentation se consigne, il ne se masque pas.
+
+  OÙ VIVENT LES DIAGRAMMES (Mermaid seulement) :
+  - spec, delta ou principale : aucun ; elle ne contient que des exigences ;
+  - proposition : aucun ; elle nomme les parties de la carte ;
+  - design.md : les vues du changement, DC-n, existant et cible ;
+  - fiche durable de la capacité : les vues en vigueur du comportement, DF-<PRÉFIXE>-n ;
+  - arc42 et docs/architecture/diagrams/ : les vues d'ensemble, D-nn, quand une frontière, un flux transverse, le modèle physique ou le déploiement change.
+  Liens écrits depuis openspec/ : chemins depuis la racine du dépôt (/docs/...).
+
 rules:
   proposal:
-    - Classer chaque fait avec [EXIGENCE], [EXISTANT], [DÉCISION], [PROPOSITION] ou [QUESTION] et citer sa source.
-    - Une valeur (seuil, délai, volumétrie) absente des sources devient une [QUESTION].
-  specs:
-    - Identifiants d'exigence PRÉFIXE-NN et de scénario PRÉFIXE-NN-Sn, préfixes déclarés dans docs/specifications/README.md.
-    - Chaque exigence porte une ligne Source et un Statut.
-    - Mettre à jour la fiche durable de la capacité et ses diagrammes métier.
-  design:
-    - Reprendre les noms de composants de docs/architecture/arc42/05-vue-blocs.md.
-    - Signaler les décisions candidates à un ADR sans les déclarer acceptées.
-  tasks:
-    - Inclure la mise à jour des fiches, des sections arc42, des diagrammes et de leur inventaire.
-    - Remplir la matrice de traçabilité avec des références réelles et les preuves manquantes.
+    - >-
+      Déclarer le type de changement (fonctionnel, architectural, documentaire, outillage), les
+      parties touchées selon la carte des parties, et toujours ce qui est hors périmètre.
+    - >-
+      Classer chaque fait avec [EXIGENCE], [EXISTANT], [DÉCISION], [PROPOSITION] ou [QUESTION] et
+      citer sa source. Une valeur absente des sources (seuil, délai, volumétrie, libellé) devient
+      une [QUESTION] numérotée, jamais une hypothèse.
+    - >-
+      Énumérer les surfaces concernées (IHM, desktop, API REST, MCP). Une règle valable sur l'une
+      vaut sur ses voisines, ou l'écart est justifié.
+    - >-
+      Signaler dès la proposition tout effet coûteux à inverser, à savoir migration, contrat REST
+      ou MCP, format conservé, appel sortant, modèle de droits, nouvelle dépendance, et l'ADR à
+      écrire ou à remplacer s'il en faut un (skill adr-author).
 
-# Per-operation guidance for apply and archive.
+  specs:
+    - >-
+      Identifiants d'exigence PRÉFIXE-NN et de scénario PRÉFIXE-NN-Sn, préfixes déclarés dans
+      docs/specifications/README.md ; chaque exigence porte une ligne Source et un Statut. Un
+      identifiant retiré n'est jamais réutilisé.
+    - >-
+      Une exigence énonce un comportement atomique et observable, en 500 caractères ou moins,
+      lignes Source et Statut comprises. Une exigence dont on ne sait pas écrire le scénario
+      d'échec n'est pas une exigence.
+    - >-
+      Couvrir le refus en plus du cas nominal. Chaque scénario donne la situation initiale,
+      l'événement, le résultat observable, l'erreur attendue s'il y en a une, et l'effet conservé
+      ou son absence. Pour une donnée d'espace, un scénario porte sur l'appelant d'un autre espace.
+    - >-
+      Les scénarios décrivent un comportement, pas des classes, sauf quand le nom est lui-même le
+      contrat (route, outil MCP, code de refus, test d'architecture).
+    - >-
+      Aucun seuil, règle métier ou performance sans source ; poser une [QUESTION] à la place. Une
+      borne sourcée a un scénario à la borne exacte et un autre juste au-delà.
+    - >-
+      Avant d'écrire un ADDED, chercher les termes centraux du comportement dans openspec/specs/ et
+      dans les deltas des changements actifs. Un cas ajouté à un comportement déjà décrit MODIFIE
+      son exigence. Une exigence qui dit « un seul », « seul X » ou « liste fermée » serait
+      contredite par un ADDED voisin, sans qu'aucune validation ne le voie.
+    - >-
+      Un MODIFIED reprend le bloc entier et garde le nom de chaque scénario ; l'archivage échoue
+      s'il en manque un. Un scénario dont le sens change garde son titre et voit son contenu
+      réécrit ; à défaut, REMOVED puis ADDED sous un autre nom. Ne jamais renommer une exigence
+      hors d'un RENAMED.
+    - >-
+      Ne pas réécrire une exigence pour la rendre conforme au code ; consigner l'écart dans la
+      fiche durable, section « Écarts constatés ».
+
+  design:
+    - >-
+      Annoncer le niveau en tête. « Non applicable » est réservé à un changement qui ne modifie
+      aucun comportement exécutable (prose, liens, archivage). « Allégée » vaut pour une évolution
+      locale à une partie. Tout le reste est au niveau « complète », scripts, hooks et workflows
+      compris.
+    - >-
+      Aux niveaux « complète » et « allégée », remplir le tableau « Vues du changement ». Chaque
+      vue exigée ci-dessous y a sa ligne, dessinée ou marquée « Non applicable » avec le fait qui
+      le justifie. Aucun squelette du modèle ni aucun nom commençant par « Exemple » ne reste.
+    - >-
+      Vues toujours exigées au niveau « complète ». (1) Une vue de composants qui situe le
+      changement parmi les parties de la carte, avec leurs dépendances. (2) Un sequenceDiagram UML
+      par scénario principal, de la surface d'entrée (IHM, desktop, API ou MCP) jusqu'à la base ou
+      à la sortie, avec ses refus en alt. Pour un script, un hook ou un workflow, la vue
+      d'activité de sa décision remplace la séquence. Au niveau « allégée », seule la vue (2) est
+      exigée.
+    - >-
+      Vues exigées selon ce qui change. Modèle de domaine, port ou record public, un classDiagram
+      UML. Cycle de vie ou statut, un stateDiagram-v2 UML avec les transitions d'échec et les
+      transitions interdites. Table, colonne ou contrainte, un erDiagram. Dépendance entre modules,
+      une vue de paquets confrontée à ALLOWED de ModuleBoundariesTest. Règle de décision ou
+      traitement à embranchements, une vue d'activité. Nouvel acteur, écran, route ou outil MCP,
+      une vue de cas d'utilisation. Conteneur, réseau, volume ou port, une vue de déploiement.
+      Système externe, une vue de contexte.
+    - >-
+      Vues inutiles, à ne pas dessiner. Un diagramme qui répète une liste ou une table, un
+      classDiagram sans relation ni invariant, un stateDiagram à deux états sans refus, une copie
+      d'une vue arc42 inchangée. Le dire dans la ligne du tableau suffit.
+    - >-
+      Notation. classDiagram, sequenceDiagram et stateDiagram-v2 sont de l'UML ; erDiagram est une
+      vue entité-relation. Composants, paquets, déploiement et contexte se dessinent en flowchart
+      à éléments stéréotypés C4 ; activité et cas d'utilisation en flowchart. Écrire le type réel
+      dans la ligne « Type ». Pas de PlantUML.
+    - >-
+      Chaque diagramme porte un identifiant DC-n, répond à une seule question, reprend les noms
+      réels du code et ceux d'arc42 §5, distingue l'existant de la cible (trait plein, trait
+      pointillé), cite les exigences couvertes et s'accompagne d'une explication. Il se lit à la
+      largeur d'une page, selon la section « Lisibilité » de l'inventaire des diagrammes ; au-delà
+      d'une dizaine d'éléments, le scinder.
+    - >-
+      Partir des diagrammes existants (fiche durable de la capacité, arc42, inventaire des
+      diagrammes) et les faire évoluer ; ne pas en dessiner une seconde version concurrente.
+    - >-
+      Chaque décision cite l'exigence qu'elle sert et ses alternatives écartées. Une décision
+      structurante est signalée comme candidate à un ADR, sans la déclarer acceptée ; un ADR
+      accepté ne change pas de décision, un nouvel ADR le remplace.
+    - >-
+      Avant de concevoir un mécanisme à la main, chercher dans le JDK, Quarkus, les dépendances
+      déjà déclarées et le socle d'ARGOS (commun, execution, horloge, conservation, client des
+      sources externes, appelerApi côté IHM). Écrire ce qui a été cherché, dans quelle version, et
+      ce qui n'y a pas été trouvé. Si la solution vit dans une dépendance absente, le signaler et
+      s'arrêter ; l'ajout est l'arbitrage du porteur.
+    - >-
+      N'introduire une interface que pour une entrée-sortie du module ou un remplacement réel ou
+      probable ; nommer les ports existants examinés.
+
+  tasks:
+    - >-
+      Chaque tâche nomme son exigence ou son scénario, le constat AUD-… s'il existe, les parties
+      touchées et sa preuve, un test ou une commande identifiable. « Ça compile » et « aucune
+      exception » ne sont pas des preuves.
+    - >-
+      Le test de reproduction précède le correctif, et les tests restent dans le groupe du code
+      qu'ils prouvent. Vérifier que le module nommé sait porter la preuve demandée, en citant un
+      test existant de même nature (application démarrée, base réelle, architecture, E2E).
+    - >-
+      Toute assertion négative est appariée à une assertion positive qui prouve que le mécanisme
+      existe et que l'ensemble examiné n'est pas vide. Un test sauté n'est pas une preuve.
+    - >-
+      La vérification ciblée couvre l'union des modules touchés depuis le début du changement, pas
+      seulement ceux du groupe courant. Ajouter un composant à un record ou à un contrat partagé
+      impose de lister les modules qui le construisent, tests compris, par une recherche sur son
+      constructeur.
+    - >-
+      Reporter chaque ligne dessinée de « Vues du changement » à sa destination durable par une
+      tâche du groupe qui livre le comportement, fiche de la capacité (DF) ou arc42 (D-nn), et
+      mettre à jour l'inventaire concerné. L'archivage ne reporte rien.
+    - >-
+      Inclure la mise à jour des fiches, des sections arc42 et du glossaire, et remplir la matrice
+      de traçabilité avec des références réelles ; une preuve absente s'écrit « preuve manquante ».
+    - >-
+      Une tâche dont la preuve revient à deux acteurs (agent et porteur, local et CI, poste et
+      NAS) porte une case par preuve.
+    - >-
+      Terminer par `node .claude/scripts/verifier-changements.mjs`, `openspec validate` du
+      changement en mode strict et `archgate check`, une case par commande. Les tâches
+      intermédiaires n'emploient que des tests ciblés.
+    - >-
+      Au-delà d'une quarantaine de fichiers touchés, le signaler et proposer un découpage par
+      partie ; la revue devient un échantillonnage. Un contrôle mécanique reste avec le travail
+      qu'il gouverne.
+
 operations:
   apply:
     guidance:
-      - Ne pas adapter une exigence pour la rendre conforme au code ; consigner l'écart.
-      - Exécuter node scripts/verifier-docs.mjs avant de cocher une tâche de documentation.
+      - >-
+        Ne pas adapter une exigence pour la rendre conforme au code ; consigner l'écart. Ne jamais
+        affaiblir un test, un seuil ou un contrôle.
+      - >-
+        Une divergence ou une décision découverte en implémentant s'écrit d'abord dans les
+        artefacts (design et tasks, specs si l'exigence change), puis dans le code. Relire alors
+        les quatre artefacts et les diagrammes, y compris ceux qu'on croit à jour.
+      - >-
+        Ne cocher une tâche qu'avec sa preuve ; écrire « test non écrit » ou « preuve manquante »
+        sinon. Une preuve de construction porte dans la tâche la commande, le commit, la date et
+        les décomptes de tests, sautés compris. Une modification postérieure la périme.
+      - >-
+        « Vérifié » et « écarté » nomment l'observation qui les fonde. Une cause attribuée à
+        l'environnement n'est recevable qu'après reproduction hors de cet environnement.
+      - >-
+        Maven toujours avec clean, et un seul Maven à la fois par worktree. Exécuter
+        `node scripts/verifier-docs.mjs` avant de cocher une tâche de documentation.
   archive:
     guidance:
-      - N'archiver que sur demande explicite de l'utilisateur.
-      - Après archivage, vérifier le lien vers la fiche durable dans Purpose et basculer les statuts de la fiche selon les preuves.
-      - Après archivage, repointer les liens des fiches vers les specs principales, puis exécuter node scripts/verifier-docs.mjs.
+      - >-
+        N'archiver que sur demande explicite du porteur, et ne jamais présenter comme livré un
+        comportement seulement proposé.
+      - >-
+        Vérifier d'abord que la fiche durable de chaque capacité est conforme au comportement
+        livré et que chaque ligne dessinée de « Vues du changement » a atteint sa destination.
+      - >-
+        Vérifier que toute décision prise en cours de route figure dans le design, ou dans un ADR
+        si elle est structurante.
+      - >-
+        Après archivage, vérifier le lien vers la fiche durable dans Purpose, basculer les statuts
+        de la fiche selon les preuves, repointer les liens des fiches vers les specs principales,
+        puis exécuter `node scripts/verifier-docs.mjs`.
