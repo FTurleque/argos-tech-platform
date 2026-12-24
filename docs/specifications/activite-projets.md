@@ -5,6 +5,7 @@
 | Préfixe d'exigences | `PIN` |
 | Spec de référence | [`/openspec/specs/activite-projets/spec.md`](/openspec/specs/activite-projets/spec.md) |
 | Changements archivés | [`2026-11-17-mesurer-activite-projets`](/openspec/changes/archive/2026-11-17-mesurer-activite-projets/proposal.md) ; [`2026-11-26-alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/proposal.md) (PIN-06) |
+| Changement en cours | [`inscrire-cadence-et-refus-de-l-activite-des-projets`](/openspec/changes/inscrire-cadence-et-refus-de-l-activite-des-projets/proposal.md) (PIN-01, PIN-04 et PIN-06 modifiées, PIN-08 et PIN-09) |
 | Statut de la capacité | livrée ; section « Activité » de la vue d'inventaire d'`argos-ui` ; aucun adaptateur de la synthèse vers la passerelle IA |
 | Composants (arc42 §5) | `project-intel`, `scm-connector`, `ai-gateway`, `API & Security`, IHM `argos-ui` |
 | Autres changements archivés | [`2026-12-07-restreindre-rattachement-depots`](/openspec/changes/archive/2026-12-07-restreindre-rattachement-depots/proposal.md) (PIN-07, archivé) |

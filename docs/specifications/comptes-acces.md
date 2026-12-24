@@ -12,6 +12,7 @@
 | Changement archivé du 2026-12-13 | [`completer-le-parametrage`](/openspec/changes/archive/2026-12-13-completer-le-parametrage/proposal.md) (ACC-20 à ACC-25) |
 | Changement archivé du 2026-12-18 | [`mettre-en-cache-les-fichiers-de-l-ihm`](/openspec/changes/archive/2026-12-18-mettre-en-cache-les-fichiers-de-l-ihm/proposal.md) (ACC-26) |
 | Changement archivé du 2026-12-22 | [`retirer-inscription-ouverte`](/openspec/changes/archive/2026-12-22-retirer-inscription-ouverte/proposal.md) (ACC-02 modifiée, ACC-27) |
+| Changement en cours | [`preciser-refus-et-roles-des-comptes`](/openspec/changes/preciser-refus-et-roles-des-comptes/proposal.md) (ACC-03 à ACC-05, ACC-09, ACC-20, ACC-21, ACC-24 et ACC-25 modifiées, ACC-28 à ACC-30) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `API & Security`, `workspace`, `audit` ; `Vue.js 3 SPA` et `Client desktop Electron` (ACC-07 à ACC-10) |
 
