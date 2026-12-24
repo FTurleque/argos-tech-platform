@@ -228,6 +228,93 @@ Les deux lectures d'`AvisImpactants` parcourent par sauts l'index `project_impac
 
 Chaque source est lue triée selon l'ordre de la veille : la page demandée est contenue dans la fusion de leurs préfixes. Quand les profils actifs retiennent les avis impactants, la base les compte en une requête : tous, et hors abonnements ; quand ils retiennent les fiches, la base compte les fiches validées visibles. Le total additionne le nombre d'avis impactants hors abonnements, les avis des abonnements retenus et le nombre de fiches : un avis présent dans deux sources est compté une fois. Le sommaire attribue chaque décompte aux rubriques de sa source, les mêmes pour tous ses éléments. Le nombre de requêtes d'une page ne dépend que des sources lues (PRF-17).
 
+### DF-PRF-4 — Choix des profils actifs
+
+- **Question** : que traverse le choix des profils actifs, de la page « Profil » à la base, et qu'est-ce qui le refuse ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] vérifié (`argos-ui/src/views/profil/ChoixProfils.vue`, `argos-ui/src/contenu/profil-affiche.ts`, `argos-ui/src/api/veille.ts`, `io.argos.api.preference.PreferencesResource` et `ResolutionPreferences`, `io.argos.catalog.profil.CatalogueProfils`, `io.argos.workspace.preference.PreferencesService` et `PreferencesRepository`, migration `V7__preferences_utilisateur.sql` ; `api/preference/PreferencesResourceUnitaireTest`, `argos-ui/tests/vues/profils-veille.spec.ts`)
+- **Exigences** : PRF-01, PRF-19, PRF-22
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    actor U as Utilisateur
+    participant V as ChoixProfils
+    participant R as PreferencesResource
+    participant C as CatalogueProfils
+    participant S as PreferencesService
+    participant DB as PostgreSQL
+    participant X as ResolutionPreferences
+
+    U->>V: coche ou décoche un profil
+    V->>R: PUT /api/v1/preferences/profils, ensemble entier
+    loop chaque profil demandé
+        R->>C: estPublie(profil)
+    end
+    alt un profil n'est pas publié
+        R-->>V: 400 PROFIL_INCONNU (PRF-01-S3)
+        V-->>U: message du refus, profils inchangés
+    else tous publiés
+        R->>S: remplacerProfils(compte, ensemble)
+        alt ensemble vide
+            S-->>R: AucunProfilActifException
+            R-->>V: 400 AU_MOINS_UN_PROFIL (PRF-01-S2)
+            V-->>U: message du refus, profils inchangés
+        else au moins un profil
+            S->>DB: écrire profils_actifs pour le compte
+            S->>DB: relire les préférences du compte
+            R->>X: resoudre(préférences enregistrées)
+            X-->>R: profils actifs et profil affiché
+            R-->>V: 200 PreferencesEffectives
+            V-->>U: profils à jour, sections artiste selon le profil (PRF-19-S2)
+        end
+    end
+```
+
+| Étape | Précision |
+|---|---|
+| Entrée | `activerProfils` de `argos-ui/src/contenu/profil-affiche.ts` envoie l'ensemble des profils actifs après bascule, jamais un seul profil ; corps `ChoixProfils`. |
+| Sans session | 401 de la ressource `@Authenticated`, avant tout contrôle. |
+| Écriture | Table `workspace_preference_utilisateur`, colonne `profils_actifs`, triée, sous le contexte du compte. La contrainte de la table refuse aussi un tableau vide (`cardinality(profils_actifs) >= 1`). |
+| Résolution | `ResolutionPreferences.resoudre` ne garde que les profils publiés, signale les autres dans `profilsIndisponibles`, et applique `argos.preferences.profils-par-defaut` quand aucun profil enregistré n'est publié. |
+| Profil affiché | Un profil affiché qui n'est plus actif laisse place au premier profil actif dans l'ordre du catalogue (PRF-22-S3). Son choix passe par `PUT /api/v1/preferences/profil-affiche`, refusé en 400 `DONNEE_INVALIDE` pour un profil inactif ou inconnu. |
+| Retour à l'IHM | `retenir` pose les profils reçus dans l'état partagé : la liste de la barre et les vues ouvertes se relisent sans rechargement. |
+
+### DF-PRF-5 — État d'un profil pour un compte
+
+- **Question** : par quels états un profil du catalogue passe-t-il pour un compte, et quelles transitions sont refusées ?
+- **Type** : UML états (stateDiagram-v2)
+- **Portée** : [EXISTANT] vérifié (`io.argos.workspace.preference.PreferencesService` et `PreferencesRepository`, `io.argos.api.preference.ResolutionPreferences`, `ActivationProfilParDefaut`, `io.argos.api.SuivisPersonnels` ; `api/preference/PreferencesResourceUnitaireTest`, `workspace/ActivationProfilAtomiqueTest`, `api/SujetsResourceTest#suj03S1PremierSuivi`)
+- **Exigences** : PRF-01, PRF-04, PRF-22, SUJ-03, SUJ-04
+
+```mermaid
+stateDiagram-v2
+    state "inactif" as Inactif
+    state "actif" as Actif
+    state "indisponible" as Indisponible
+
+    [*] --> Actif: compte créé, profil par défaut
+    [*] --> Inactif: autre profil publié
+    Inactif --> Actif: choix dans « Profil »
+    Inactif --> Actif: suivi d'un objet de ce profil
+    Actif --> Inactif: choix dans « Profil », un autre profil reste actif
+    Actif --> Actif: retrait du dernier profil refusé (400)
+    Actif --> Indisponible: profil retiré du catalogue
+    Indisponible --> Actif: profil publié de nouveau
+    Indisponible --> [*]: nouveau choix enregistré sans lui
+```
+
+| Transition | Mécanisme | Preuve |
+|---|---|---|
+| Compte créé | `ActivationProfilParDefaut` observe `CompteCree` et appelle `activerSiAucun` : sans effet si le compte a déjà des profils enregistrés | `api/comptes/PremiereConnexionTest`, `workspace/PreferencesServiceTest` |
+| Choix dans « Profil » | `PUT /api/v1/preferences/profils` remplace l'ensemble (DF-PRF-4) | `PreferencesResourceUnitaireTest#prf01S1CumulDeDeuxProfils` |
+| Suivi d'un objet | Suivre un sujet, une entité ou un baromètre ajoute le profil de l'abonnement, sous verrou de la ligne du compte ; ne plus suivre ne désactive rien (SUJ-04) | `workspace/ActivationProfilAtomiqueTest` |
+| Retrait du dernier profil | 400 `AU_MOINS_UN_PROFIL`, ensemble inchangé | `PreferencesResourceUnitaireTest#prf01S2DesactivationDuDernierProfil` |
+| Profil absent du catalogue | 400 `PROFIL_INCONNU` : un profil non publié n'entre jamais dans l'ensemble enregistré | `PreferencesResourceUnitaireTest#prf01S3ProfilAbsentDuCatalogue` |
+| Indisponible | Le profil reste enregistré mais `ResolutionPreferences` l'ignore et le rend dans `profilsIndisponibles` ; si aucun profil enregistré n'est publié, les profils par défaut de la plateforme s'appliquent | `io.argos.api.preference.ResolutionPreferences` |
+
+Aucun état ne laisse un compte sans profil actif : l'ensemble enregistré n'est jamais vide, et la résolution retombe sur les profils par défaut, eux-mêmes publiés (le démarrage échoue sinon). L'état d'un profil ne donne et ne retire aucun droit (PRF-05).
+
 ### Présentation par priorité (PRF-14)
 
 [EXISTANT — [`enrichir-ma-veille`](/openspec/changes/archive/2026-12-11-enrichir-ma-veille/proposal.md), tâche 3.2, côté serveur] `GET /api/v1/me/veille` accepte `ordre` : `DATE` (par défaut, ordre ci-dessus) ou `PRIORITE` ; toute autre valeur est refusée (400, `DONNEE_INVALIDE`, attribut `ordre`). Par priorité, la page range d'abord les avis impactants (impact ouvert ou confirmé sur un projet visible), du plus grave au moins grave (`LOW` 1, `MODERATE` et `MEDIUM` 2, `HIGH` 3, `CRITICAL` 4, gravité absente ou non graduée 0), puis les fiches réglementaires, puis tout le reste ; à rang égal, la date la plus récente d'abord, puis le type et l'identifiant (`io.argos.api.veille.OrdreVeille`). La base lit les avis impactants dans cet ordre (`AvisImpactants.premiers` avec `Tri.GRAVITE`, rang `gravite_rang` de `signal_public`, migration V46) : la page demandée est contenue dans le préfixe lu, sans lecture de toute la veille. La présentation est une préférence du compte, partagée entre web et desktop (PRF-14-S3, tâche 3.3) : `PUT /api/v1/preferences/presentation` avec `{presentation}` (`DATE` ou `PRIORITE`, casse indifférente ; autre valeur : 400 `PRESENTATION_INCONNUE`, sans effet sur le choix enregistré) l'enregistre (colonne `presentation_veille`, migration V47) et `GET /api/v1/preferences` la restitue (`presentation` appliquée, `DATE` par défaut ; `presentationChoisie`, nulle si jamais choisie). Sans `ordre`, `GET /api/v1/me/veille` applique la présentation enregistrée, pour tout client ; `ordre` la remplace pour une lecture. « Ma veille » propose le choix « Par date » / « Par priorité » (`VeilleView.vue`), l'enregistre puis relit la veille depuis sa première page.

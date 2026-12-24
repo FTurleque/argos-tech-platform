@@ -143,7 +143,7 @@ Source : AUD-DEP-29, AUD-DOC-04 (`/docs/project/audits/2026-11-28/findings.md`) 
 
 ### Requirement: NOT-08 Nouvelle version annoncée, jamais installée automatiquement
 Le client desktop NE DOIT PAS (MUST NOT) télécharger ni installer automatiquement une nouvelle version ; il DOIT (MUST) l'annoncer et renvoyer à la page de la release, où l'installeur est vérifiable par attestation de provenance.
-Source : AUD-SEC-33, AUD-DEP-15 (`/docs/project/audits/2026-11-28/findings.md`) ; sprint 2 ; [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D3] ; ARCH-0061 (Accepté) remplace la partie mise à jour d'ARCH-0061 (Accepté). Statut : [EXIGENCE].
+Source : AUD-SEC-33, AUD-DEP-15 (`/docs/project/audits/2026-11-28/findings.md`) ; sprint 2 ; [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D3] ; ARCH-0061 (Accepté), qui remplace ADR-0048 et ADR-0042. Statut : [EXIGENCE].
 
 #### Scenario: NOT-08-S1 Nouvelle version disponible
 - **GIVEN** une version plus récente publiée comme dernière version

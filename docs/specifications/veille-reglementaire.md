@@ -170,6 +170,157 @@ sequenceDiagram
 
 Les contrôles de la fiche (REG-09) puis du propriétaire du dépôt de la demande (REG-10) précèdent l'appel à la forge, hors de toute transaction ouverte pendant l'appel HTTP ; la transaction finale refait les contrôles de la fiche (l'expertise ou l'état peuvent changer entre-temps).
 
+### DF-REG-3 — Décision et suivi d'une fiche
+
+- **Question** : quels états une fiche traverse-t-elle, de sa préparation à la livraison, et quelles demandes sont refusées ?
+- **Type** : UML états (stateDiagram-v2)
+- **Portée** : [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/CycleVie.java` (`TRANSITIONS`, `apresValidation`), `argos-server/src/main/java/io/argos/regintel/ExpertiseFiches.java` (`valider`, `rejeter`, `transition`), contraintes `fiche_reglementaire_suivi_ck` et déclencheur `fiche_reglementaire_garde` de la migration `V16__veille_reglementaire.sql` ; `regintel/QualificationEtDatesTest`, `chain/VeilleReglementaireTest`
+- **Exigences** : REG-05, REG-06, REG-08
+
+```mermaid
+stateDiagram-v2
+    state "en attente de validation" as EnAttente
+    state "rejetée" as Rejetee
+    state "validée" as Validee {
+        state "en analyse" as EnAnalyse
+        state "sans impact" as SansImpact
+        state "impact produit" as ImpactProduit
+        state "spécifié" as Specifie
+        state "livré" as Livre
+        [*] --> EnAnalyse
+        EnAnalyse --> SansImpact: expert
+        EnAnalyse --> ImpactProduit: expert
+        ImpactProduit --> Specifie: expert, demande liée
+        Specifie --> Livre: expert
+    }
+
+    [*] --> EnAttente: fiche préparée, suivi « nouveau »
+    EnAttente --> EnAttente: correction historisée
+    EnAttente --> Validee: validation, résumé et domaine présents
+    EnAttente --> Rejetee: rejet avec motif
+    Rejetee --> [*]
+    SansImpact --> [*]
+    Livre --> [*]
+```
+
+Deux colonnes portent l'état : `etat_validation` (en attente, validée, rejetée) et `etat_suivi` (REG-06). Le suivi reste « nouveau » tant que la fiche n'est pas validée, et la validation le fait passer « en analyse » ; une fiche rejetée garde le suivi « nouveau » et n'est jamais diffusée. Toute transition absente du diagramme est refusée et l'état ne change pas (REG-06-S2).
+
+| Demande | Situation | Réponse |
+|---|---|---|
+| toute action d'expertise | fiche inexistante ou invisible de l'appelant | 404, refus journalisé |
+| toute action d'expertise | fiche visible, appelant non expert de ses domaines | 403, refus journalisé |
+| corriger, valider, rejeter | fiche déjà validée ou rejetée | 409 `FICHE_DECIDEE` |
+| valider | fiche sans résumé | 409 `RESUME_REQUIS` |
+| valider | fiche sans domaine | 409 `DOMAINE_REQUIS` |
+| rejeter | motif vide ou de plus de 500 caractères | 400 `DONNEE_INVALIDE` (`motif`) |
+| transition | fiche non validée, ou état d'arrivée hors de l'ordre | 409 `TRANSITION_REFUSEE` |
+| transition vers « spécifié » | aucune demande d'évolution associée | 409 `DEMANDE_EVOLUTION_REQUISE` |
+
+La base refuse elle aussi, sous `argos_app`, de modifier le contenu ou la décision d'une fiche décidée et d'attribuer une décision à un autre compte que le compte courant.
+
+### DF-REG-4 — État d'un jour de collecte
+
+- **Question** : que devient un jour de publication dont la collecte échoue ?
+- **Type** : UML états (stateDiagram-v2)
+- **Portée** : [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/CollecteReglementaire.java` (`marquerEchec`, `aAbandonner`, `abandonnerHorsFenetre`, `rejouer`), table `reg_collecte_jour` de la migration `V16__veille_reglementaire.sql` ; `regintel/CollecteReglementaireTest`
+- **Exigences** : REG-01
+
+```mermaid
+stateDiagram-v2
+    state "COLLECTE" as Collecte
+    state "EN_ECHEC" as EnEchec
+    state "ABANDONNE" as Abandonne
+
+    [*] --> Collecte: archives du jour lues
+    [*] --> EnEchec: source injoignable ou archive en échec
+    Collecte --> Collecte: relecture, un échec ne change pas l'état
+    EnEchec --> Collecte: reprise réussie
+    EnEchec --> EnEchec: nouvel échec
+    EnEchec --> Abandonne: cinquième échec consécutif
+    EnEchec --> Abandonne: jour sorti de la fenêtre de reprise
+    Abandonne --> Collecte: rejeu réussi
+    Abandonne --> EnEchec: rejeu en échec
+```
+
+| Élément | Règle | Preuve |
+|---|---|---|
+| Relecture | chaque collecte relit les trois derniers jours, sans retélécharger les archives de `archives_lues` | `argos.reglementaire.relecture-jours` |
+| Échec compté | seul un échec propre aux archives du jour incrémente `echecs` ; une source injoignable ne compte pas | `marquerEchec` |
+| Abandon | au cinquième échec consécutif (`argos.reglementaire.tentatives-max`), ou quand le jour en échec précède la fenêtre de 31 jours (`argos.reglementaire.reprise-jours-max`) | `aAbandonner`, `abandonnerHorsFenetre` |
+| Rejeu | réservé à l'administrateur plateforme (`POST /api/v1/reglementaire/collectes`) ; il relit toutes les archives du jour et n'abandonne jamais | `rejouer` |
+
+Un jour abandonné n'est plus repris par la tâche quotidienne. Chaque échec place la source `JORF` à l'état `DEGRADE` (`reg_source`) ; elle revient à `NOMINAL` après une exécution sans échec ni abandon (REG-01-S2). La séquence de la collecte est la vue D-19.1 d'arc42 §6.6.
+
+### DF-REG-5 — Modèle de domaine de la veille réglementaire
+
+- **Question** : quels objets relient un texte officiel, sa fiche et les domaines d'un espace, et quels invariants les tiennent ?
+- **Type** : UML classes (modèle conceptuel, pas un schéma de base)
+- **Portée** : [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/FicheAnalyse.java`, `argos-server/src/main/java/io/argos/regintel/TexteOfficiel.java`, `argos-server/src/main/java/io/argos/catalog/dictionnaire/DictionnaireMetier.java` (`Domaine`, `Regle`, `Expert`), migration `V16__veille_reglementaire.sql` ; `chain/VeilleReglementaireTest`
+- **Exigences** : REG-01, REG-02, REG-04, REG-05, REG-08, REG-12
+
+```mermaid
+classDiagram
+    class TexteOfficiel {
+        identifiant
+        datePublication
+        dateEffet
+    }
+    class FicheAnalyse {
+        espaceId
+        etatValidation
+        etatSuivi
+        resume
+        dateEffet
+    }
+    class DomaineRattache {
+        origine
+        confiance
+        motif
+    }
+    class Demande {
+        adresse
+        forge
+        etat
+    }
+    class EvenementHistorique {
+        action
+        auteur
+    }
+    class Domaine {
+        code
+        libelle
+    }
+    class Regle {
+        type
+        valeur
+    }
+    class Expert {
+        compteId
+    }
+
+    TexteOfficiel "1" <-- "0..*" FicheAnalyse : analyse
+    FicheAnalyse "1" *-- "0..*" DomaineRattache : rattachée à
+    FicheAnalyse "1" *-- "0..1" Demande : demande d'évolution
+    FicheAnalyse "1" *-- "1..*" EvenementHistorique : historique
+    DomaineRattache "0..*" --> "1" Domaine : domaine de l'espace
+    Domaine "1" *-- "0..200" Regle : règles
+    Domaine "1" o-- "0..50" Expert : experts
+```
+
+| Invariant | Où il est tenu |
+|---|---|
+| Un texte est enregistré une fois par identifiant officiel (REG-01) ; il n'appartient à aucun espace | `texte_officiel.identifiant` unique |
+| Une fiche au plus par texte et par espace | `fiche_reglementaire_texte_espace_uk` |
+| Le suivi ne quitte « nouveau » que sur une fiche validée (DF-REG-3) | `fiche_reglementaire_suivi_ck` |
+| `confiance` n'est renseignée que pour une origine `IA` ; les origines sont `REGLE`, `IA`, `EXPERT` (REG-02) | `fiche_domaine_confiance_ck` |
+| Un résumé absent a l'origine `AUCUN` ; une date d'effet a toujours son origine, `TEXTE` ou `EXPERT` | `fiche_reglementaire_resume_ck`, `fiche_reglementaire_date_ck` |
+| Un domaine rattaché est un domaine de l'espace de la fiche | clé étrangère de `fiche_domaine` vers `domaine_metier` |
+| Une règle a un type parmi `NATURE`, `MINISTERE`, `NOR`, `CODE`, `MOT_CLE` ; 200 règles et 50 experts au plus par domaine, 100 domaines au plus par espace | `DictionnaireMetier` (`REGLES_MAX`, `EXPERTS_MAX`, `DOMAINES_MAX`) |
+| Un expert est membre contributeur ou administrateur de l'espace, sinon 400 `EXPERT_NON_MEMBRE` (REG-12) | `DictionnaireMetier`, fonction `argos_expert_domaine` |
+| Une ligne d'historique n'est jamais modifiée ; la préparation écrit la première | table `fiche_historique` |
+
+Les domaines, leurs règles et leurs experts appartiennent au module `catalog`, les textes et les fiches au module `regintel`. Le modèle physique est la vue D-13.5 de [`d-13-modele-physique.md`](../architecture/diagrams/d-13-modele-physique.md).
+
 ## Critères d'acceptation
 
 Scénarios REG-01-S1 à REG-14-S2 de la [spec de référence](/openspec/specs/veille-reglementaire/spec.md) : REG-01 à REG-08 du changement `suivre-veille-reglementaire`, REG-09 de `durcir-autorisations-et-debits`, REG-10 de `restreindre-rattachement-depots`, REG-11 de `fiabiliser-ma-veille`, REG-12 à REG-14 de `completer-le-parametrage` ; chacun est couvert par un test (voir la traçabilité). Sur le poste, recette R-11 pour les écrans sans domaine ni fiche ; la recette R-13 (domaine, fiches, rappel) n’est pas jouée (`docs/project/validation/recette-poste.md`).

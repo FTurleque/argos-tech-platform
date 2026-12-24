@@ -130,6 +130,134 @@ La préférence est lue sur le serveur : le portail web et le desktop suivent le
 
 La présentation de « Ma veille », par date ou par priorité, est une seconde préférence du même compte, enregistrée et lue de la même façon (`PUT /api/v1/preferences/presentation`, colonne `presentation_veille`, [`profils-veille`](profils-veille.md), PRF-14-S3) : le choix fait sur le web est retrouvé sur le desktop.
 
+### DF-AFF-2 — Choix d'une mise en page
+
+- **Question** : que traverse le choix d'une mise en page, de l'écran à la base, et qu'est-ce qui le refuse ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] vérifié (`argos-ui/src/views/AffichageView.vue`, `argos-ui/src/api/veille.ts`, `io.argos.api.preference.PreferencesResource` et `ResolutionPreferences`, `io.argos.catalog.miseenpage.CatalogueMisesEnPage`, `io.argos.workspace.preference.PreferencesService` et `PreferencesRepository`, migration `V7__preferences_utilisateur.sql` ; `api/preference/PreferencesResourceUnitaireTest`, `argos-ui/tests/vues/affichage.spec.ts`)
+- **Exigences** : AFF-01, AFF-03, AFF-04
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    actor U as Utilisateur
+    participant V as AffichageView
+    participant R as PreferencesResource
+    participant C as CatalogueMisesEnPage
+    participant S as PreferencesService
+    participant DB as PostgreSQL
+    participant X as ResolutionPreferences
+
+    U->>V: choisit une mise en page
+    V->>R: PUT /api/v1/preferences/mise-en-page
+    alt sans session
+        R-->>V: 401
+        V-->>U: invite à se connecter, classique reste appliquée
+    else session ouverte
+        R->>C: estPubliee(identifiant)
+        alt absente du catalogue ou retirée
+            R-->>V: 400 MISE_EN_PAGE_INCONNUE
+            V-->>U: message du refus, mise en page inchangée (AFF-01-S2)
+        else publiée
+            R->>S: choisirMiseEnPage(compte, identifiant)
+            S->>DB: écrire mise_en_page pour le compte
+            S->>DB: relire les préférences du compte
+            R->>X: resoudre(préférences enregistrées)
+            X-->>R: PreferencesEffectives
+            R-->>V: 200 PreferencesEffectives
+            V-->>U: aperçu dans la mise en page choisie (AFF-01-S1)
+        end
+    end
+```
+
+| Étape | Précision |
+|---|---|
+| Entrée | Corps `ChoixMiseEnPage` ; `choisirMiseEnPage` de `argos-ui/src/api/veille.ts`. Le client desktop embarque la même IHM et suit le même chemin (AFF-03). |
+| 401 | Refus de la ressource `@Authenticated`, avant tout contrôle du catalogue (`argos-server/src/test/resources/securite/matrice-roles.tsv`). |
+| Catalogue | `catalog/mises-en-page.json`, moins les identifiants de `argos.catalogue.mises-en-page.retirees` ; `classique` ne peut pas être retirée. |
+| Écriture | Table `workspace_preference_utilisateur`, une ligne par compte (`compte_id`), insérée ou mise à jour, sous le contexte du compte (`ContexteBase`). |
+| Résolution | Une préférence absente ou retirée du catalogue rend `classique`, avec `miseEnPageIndisponible` et un message dans le second cas (AFF-04, DF-AFF-1). |
+| Affichage | `resoudreMiseEnPage` de `argos-ui/src/contenu/resolution.ts` ne retient que les identifiants de `argos-ui/src/mises-en-page/registre.ts`. |
+
+Le thème suit le même chemin par `PUT /api/v1/preferences/theme` (colonne `theme`, refus 400 `DONNEE_INVALIDE`, AFF-12-S5) ; `choisirEtAppliquerTheme` de `argos-ui/src/theme.ts` applique ensuite le thème rendu par le serveur, sans rechargement.
+
+### DF-AFF-3 — Modèle commun des mises en page
+
+- **Question** : que reçoit chaque mise en page, et qu'est-ce qui garantit les mêmes éléments et les mêmes mentions dans les quatre ?
+- **Type** : UML classes (interfaces TypeScript, toutes en lecture seule)
+- **Portée** : [EXISTANT] vérifié (`argos-ui/src/mises-en-page/modele.ts`, `argos-ui/src/mises-en-page/registre.ts`, `argos-ui/src/contenu/veille-affichee.ts` ; `argos-ui/tests/mises-en-page.test.mjs`, `argos-ui/tests/architecture.test.mjs`)
+- **Exigences** : AFF-02, AFF-06, AFF-09
+
+```mermaid
+classDiagram
+    class ProprietesMiseEnPage {
+        niveauTitre
+    }
+    class VeilleAffichee {
+        exemple
+        composeeLe
+    }
+    class RubriqueAffichee {
+        profil
+        identifiant
+        libelle
+    }
+    class RubriqueSommaire {
+        nombre
+    }
+    class ElementAffiche {
+        identifiant
+        titre
+        resume
+        type
+        gravite
+        action
+    }
+    class MentionsElement {
+        source
+        publieLe
+        niveauConfiance
+        resumeProduitParIA
+        attribution
+        validation
+    }
+    class FaitsElement {
+        extrait
+        precision
+    }
+    class PaquetAffiche {
+        nom
+        versions
+        correctif
+    }
+    class ProjetConcerne {
+        nom
+        niveau
+    }
+
+    ProprietesMiseEnPage "1" *-- "1" VeilleAffichee : veille
+    VeilleAffichee "1" *-- "0..*" RubriqueSommaire : rubriques
+    VeilleAffichee "1" *-- "0..*" ElementAffiche : elements, ordre reçu
+    RubriqueAffichee <|-- RubriqueSommaire
+    ElementAffiche "1" *-- "1" MentionsElement : mentions
+    ElementAffiche "1" *-- "0..1" FaitsElement : faits
+    ElementAffiche "1" *-- "0..*" RubriqueAffichee : rubriques
+    ElementAffiche "1" *-- "0..*" ProjetConcerne : projets
+    FaitsElement "1" *-- "0..*" PaquetAffiche : paquets
+```
+
+Les quatre composants de `MISES_EN_PAGE` (`classique`, `journal`, `fantaisie`, `gazette`) reçoivent `ProprietesMiseEnPage` et rien d'autre : ni client d'API ni règle de droits (`argos-ui/tests/architecture.test.mjs`). La couche contenu construit le modèle à partir de `GET /api/v1/me/veille` (`argos-ui/src/contenu/veille-affichee.ts`) ; le serveur a déjà appliqué droits, profils et garde-fous.
+
+| Invariant | Portée dans le modèle | Preuve |
+|---|---|---|
+| Tous les éléments, une fois chacun, dans l'ordre reçu | `VeilleAffichee.elements` | `argos-ui/tests/mises-en-page.test.mjs`, test « chaque mise en page restitue tous les éléments » |
+| Mentions jamais omises | `ElementAffiche.mentions` est obligatoire ; `source` et `resumeProduitParIA` n'admettent pas l'absence | même fichier, tests « mêmes faits, mêmes liens et mêmes mentions » et « résumé produit par l’IA » |
+| Libellés fournis par la couche contenu | `type`, `gravite` et `niveauConfiance` sont des `Libelle` (code et libellé) : une mise en page ne traduit aucun code | `argos-ui/src/mises-en-page/modele.ts` |
+| Nature de l'élément | `type.code` vaut `avis-securite`, `fiche-reglementaire`, `nouvelle-version`, `fin-de-support`, `echeance` ou `actualite` ; il choisit le décor (AFF-06) | `argos-ui/src/mises-en-page/modele.ts` |
+| Extrait entier dans le document | `FaitsElement.extrait` porte l'extrait complet ; le repli sur quatre lignes est une affaire de forme (AFF-09) | `argos-ui/src/mises-en-page/ASavoir.vue` |
+
+`MentionsElement` porte aussi `gardeFous`, `origines` et `sujets` (listes de textes) ; `ElementAffiche` porte `resumeAttendu`. Les vignettes de sujets, d'entités et de baromètres ont leurs propres modèles dans le même fichier (`VignetteSujet`, `VignetteEntite`, `VignetteBarometre`), sans relation avec `VeilleAffichee`.
+
 ## Critères d'acceptation
 
 Scénarios AFF-01-S1 à AFF-05-S1, AFF-08-S1 à S5, AFF-10-S1 à S6, AFF-11-S1 à S4, AFF-12-S1 à S6, AFF-13-S1 et AFF-14-S1 de la [spec de référence](/openspec/specs/affichage-personnalise/spec.md) ; [delta de `refondre-navigation-et-pages`](/openspec/changes/archive/2026-12-12-refondre-navigation-et-pages/specs/affichage-personnalise/spec.md). Sur le poste, AFF-10 est vue en recette R-11 ; la largeur de 320 px, le compte sans administration et le client desktop sont en recette R-13, non jouée (`docs/project/validation/recette-poste.md`).

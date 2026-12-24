@@ -38,7 +38,7 @@ Les exigences ENT-01 à ENT-22 portent le statut [EXIGENCE] dans la spec de réf
 - Utilisateur authentifié (401 sans jeton) ; aucun rôle d'espace n'est requis, un rôle d'exploitation pour les signalements seulement.
 - Sans clé TMDB, aucune requête externe ne part : la recherche rend les fiches locales avec « Recherche externe indisponible » et la collecte des sorties est inactive.
 - Sans contact d'exploitant (`ARGOS_ENTITES_MUSICBRAINZ_CONTACT`), aucune requête ne part vers MusicBrainz : la recherche d'artistes et de labels ne rend que les fiches locales et la collecte des parutions est inactive.
-- Déclencheurs : ouverture de « Gérer l'actualité » (`#/abonner/actualite`, menu « S'abonner ») puis bouton « Entités du cinéma et des séries » ; clic sur « Suivre », « Options » ou « Ne plus suivre » ; tâche `entites-collecte-sorties` (toutes les 6 heures) ; tâche `entites-collecte-medias` (toutes les heures) ; règle de conservation quotidienne.
+- Déclencheurs : ouverture de « Gérer l'actualité » (`#/abonner/actualite`, menu « S'abonner ») puis bouton « Entités du cinéma et des séries » ; clic sur « Suivre », « Options » ou « Ne plus suivre » ; tâche `entites-collecte-sorties` (toutes les 6 heures) ; tâche `entites-collecte-medias` (toutes les heures) ; tâche `entites-collecte-musique` (toutes les 6 heures) ; tâche `entites-reprise-noms` (toutes les heures) ; règle de conservation quotidienne.
 
 ## Entrées, sorties et validations
 
@@ -144,16 +144,20 @@ Le suivi sans option envoie un corps vide : le serveur complète par le territoi
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Annonce
+    [*] --> Annonce : date à venir
+    [*] --> Passe : date déjà dépassée
     Annonce --> Reporte : nouvelle date
     Reporte --> Reporte : nouvelle date
-    Annonce --> Passe : date atteinte
-    Reporte --> Passe : date atteinte
+    Annonce --> Passe : date dépassée
+    Reporte --> Passe : date dépassée
+    Passe --> Reporte : nouvelle date à venir
     Annonce --> Retire : disparaît de la source
     Reporte --> Retire : disparaît de la source
+    Passe --> Retire : disparaît de la source
+    Retire --> Annonce : réapparaît
 ```
 
-Un report garde l'ancienne date dans l'historique ; une date avancée est aussi étiquetée « reportée » (D-Q32).
+Un report garde l'ancienne date dans l'historique ; une date avancée est aussi étiquetée « reportée » (D-Q32). Une sortie est « passée » quand sa date précède le jour de la collecte ; le jour même, elle reste annoncée ou reportée. Une sortie retirée qui réapparaît reprend le statut que donne sa date : annoncée à date inchangée, reportée si la date a changé, passée si elle est dépassée. [EXISTANT] — `argos-server/src/main/java/io/argos/entites/StockOeuvres.java` (`ecrireSortie`).
 
 ### DF-ENT-3 — Un article est-il rattaché à une entité suivie ?
 
@@ -180,6 +184,170 @@ flowchart TD
 
 Les œuvres d'une entité viennent du port `ReferentielOeuvres` ; tant qu'il n'a pas d'implémentation de production, l'indice « œuvre » ne joue que pour les univers (B-Q8).
 
+### DF-ENT-4 — Identifiant d'une entité et options de son suivi
+
+- **Question** : de quoi sont faits l'identifiant d'une entité et les options d'un suivi, et quelles combinaisons sont refusées ?
+- **Type** : UML classes (modèle conceptuel, pas un schéma de base)
+- **Portée** : [EXISTANT] — `argos-server/src/main/java/io/argos/entites/IdentifiantEntite.java`, `argos-server/src/main/java/io/argos/entites/SourceEntite.java`, `argos-server/src/main/java/io/argos/entites/OptionsSuivi.java`, `argos-server/src/main/java/io/argos/entites/FamilleEvenement.java` ; `IdentifiantEntiteTest`, `OptionsSuiviTest`
+- **Exigences** : ENT-01, ENT-03, ENT-07, ENT-12, ENT-14, ENT-15
+
+```mermaid
+classDiagram
+    class Entite {
+        nom
+        alias
+        identifiantsExternes
+        misAJourLe
+    }
+    class IdentifiantEntite {
+        valeur
+        texte()
+    }
+    class SourceEntite {
+        <<enumeration>>
+        code
+        locale()
+        musicale()
+    }
+    class TypeEntite {
+        <<enumeration>>
+        musical()
+    }
+    class OptionsSuivi {
+        territoire
+    }
+    class FamilleEvenement {
+        <<enumeration>>
+        proposees(type)
+        parDefaut(type)
+    }
+    class FonctionPersonne {
+        <<enumeration>>
+    }
+    class FormatEdition {
+        <<enumeration>>
+    }
+
+    Entite "1" *-- "1" IdentifiantEntite : désignée par
+    IdentifiantEntite "0..*" --> "1" SourceEntite : source
+    SourceEntite "1..*" --> "1" TypeEntite : type
+    OptionsSuivi "0..*" o-- "1..*" FamilleEvenement : types d'événements
+    OptionsSuivi "0..*" o-- "0..5" FonctionPersonne : fonctions
+    OptionsSuivi "0..*" o-- "0..4" FormatEdition : formats
+    FamilleEvenement ..> TypeEntite : proposée selon le type
+```
+
+| Élément | Valeurs et invariants |
+|---|---|
+| `SourceEntite` | `tmdb-personne`, `tmdb-film`, `tmdb-collection`, `tmdb-serie`, `tmdb-societe`, `tmdb-fournisseur`, `mb-artiste`, `mb-label`, `univers`, `media` ; chaque source donne un seul type, et seul `tmdb-fournisseur` porte un type d'un autre nom, `PLATEFORME` |
+| `IdentifiantEntite` | texte `<source>:<valeur>` ; valeur de dix chiffres au plus sans zéro en tête pour TMDB, MBID en minuscules pour MusicBrainz, minuscules, chiffres et tirets pour une fiche locale ; 36 caractères au plus ; un texte mal formé ne désigne aucune entité (404) |
+| `FamilleEvenement` | cinéma et séries : `ACTUALITES`, `BANDES_ANNONCES`, `SORTIES`, toutes par défaut ; artiste : `ACTUALITES`, `PARUTIONS`, `REEDITIONS`, `PARTICIPATIONS` ; label : les mêmes sans `PARTICIPATIONS` ; musique par défaut : `ACTUALITES` et `PARUTIONS` (F-Q47) |
+| `FonctionPersonne` | `INTERPRETATION`, `REALISATION`, `SCENARIO`, `COMPOSITION`, `DOUBLAGE` ; toutes par défaut pour une personne, aucune pour un autre type |
+| `FormatEdition` | `VINYLE`, `CD`, `CASSETTE`, `NUMERIQUE` ; aucun par défaut |
+| `territoire` | code de pays ISO 3166-1, `FR` par défaut |
+
+`OptionsSuivi.lire` refuse par `OptionInvalideException`, rendue en 400 avec le nom de l'option (ENT-03-S3) : un type d'événement inconnu ou non proposé pour le type d'entité, une liste d'événements ou de fonctions vide, des fonctions pour une entité qui n'est pas une personne, des formats pour une entité qui n'est ni un artiste ni un label, un territoire inconnu. Les options vivent dans le filtre `ENTITE` de l'abonnement personnel (ABO-11) : la table `entite` ne porte aucune donnée de compte.
+
+### DF-ENT-5 — Recherche d'entités
+
+- **Question** : d'où viennent les résultats d'une recherche, et quand est-elle refusée ou dégradée ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] — `argos-server/src/main/java/io/argos/api/EntitesResource.java` (`rechercher`), `argos-server/src/main/java/io/argos/api/SuiviDesEntites.java`, `argos-server/src/main/java/io/argos/entites/RechercheEntites.java` (`chercher`, `copiesLocales`, `ajouterExternes`) ; `EntitesResourceTest`, `LimiteDebitEntitesTest`, `RechercheEntitesTest`, `TexteChercheMinimalTest`
+- **Exigences** : ENT-02, ENT-11, ENT-12, ENT-21, ENT-22
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    actor U as Utilisateur
+    participant API as EntitesResource
+    participant SUI as SuiviDesEntites
+    participant REC as RechercheEntites
+    participant DB as PostgreSQL
+    participant CAT as catalog
+    participant EXT as RechercheExterne
+    U->>API: GET /api/v1/entites?q=&type=
+    API->>API: authentifié, requête comptée pour le compte
+    alt débit du compte dépassé
+        API-->>U: 429, en-tête Retry-After
+    else texte hors de 2 à 100 caractères, type inconnu ou page invalide
+        API-->>U: 400 DONNEE_INVALIDE
+    else demande recevable
+        API->>SUI: rechercher
+        SUI->>REC: chercher(texte, type)
+        alt moins de 2 caractères une fois sans accents
+            REC-->>U: 400 DONNEE_INVALIDE (q), aucune lecture
+        else texte comparable
+            REC->>DB: copies locales, nom ou alias normalisé contenant le texte
+            REC->>CAT: fiches publiées des médias et des univers
+            REC->>EXT: candidats du type demandé
+            Note over REC,EXT: aucune source ne répond, externeIndisponible vrai
+            REC-->>SUI: résultats triés par nom, deux indicateurs
+            SUI->>DB: suivis de l'appelant, nombre de suiveurs
+            SUI-->>U: 200, page {items, page, size, total}
+        end
+    end
+```
+
+| Étape | Détail | Preuve |
+|---|---|---|
+| Débit | 60 requêtes par minute et par compte (`argos.entites.debit.requetes-par-minute`), comptées avant la lecture des paramètres | `RessourceLimiteeParCompte.appelant` |
+| Copies locales | filtre en base sur `nom_normalise` et `alias_normalises`, 200 copies rendues au plus, les premières par nom normalisé ; au-delà, `localesIncompletes` vaut vrai (ENT-21) ; une copie non reprise par `entites-reprise-noms` est comparée par le serveur | `RechercheEntites.copiesLocales` |
+| Fiches publiées | `CatalogueMedias` et `CatalogueUnivers`, hors de la borne des copies | `RechercheEntites.chercher` |
+| Sources externes | `SourceTmdb` et `SourceMusicBrainz`, interrogées si elles cherchent le type demandé, 200 candidats au plus chacune ; `externeIndisponible` vaut vrai quand aucune source interrogée n'a répondu (F-Q61) | `RechercheEntites.ajouterExternes` |
+| Suiveurs | nombre rendu par la fonction `argos_suiveurs_entites`, pour un univers ou un média et à partir de 5 comptes (ENT-11) | `RegistreEntites.nombreDeSuiveurs` |
+
+La recherche ne crée ni ne modifie aucune donnée (ENT-21-S1). Les deux indicateurs, `externeIndisponible` et `localesIncompletes`, sont portés par chaque résultat de la page (E-Q37).
+
+### DF-ENT-6 — Passage de collecte des parutions MusicBrainz
+
+- **Question** : comment un passage planifié lit-il les artistes et les labels suivis, et qu'est-ce qui l'arrête ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] — `argos-server/src/main/java/io/argos/entites/CollecteMusique.java` (`collecterAvecBilan`, `suivies`, `signaler`), `argos-server/src/main/java/io/argos/entites/PassageCollecte.java` (`parcourir`), `argos-server/src/main/java/io/argos/ingestion/musicbrainz/ClientMusicBrainz.java` (`envoyerAvecReprises`) ; `CollecteMusiqueCreditsEtPassagesTest`, `ClientMusicBrainzTest`
+- **Exigences** : ENT-10, ENT-13, ENT-17, ENT-20
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    participant T as tâche entites-collecte-musique
+    participant COL as CollecteMusique
+    participant DB as PostgreSQL
+    participant CLI as ClientMusicBrainz
+    participant MB as MusicBrainz
+    participant STO as StockMusique
+    T->>COL: passage, toutes les 6 heures
+    alt aucun contact d'exploitant configuré
+        COL-->>T: rapport CONTACT_ABSENT, aucune requête
+    else contact configuré
+        COL->>DB: artistes et labels suivis, jamais lus d'abord
+        loop chaque entité, tant que le passage n'est pas arrêté
+            COL->>COL: échéance atteinte ? arrêt DUREE_MAX_PASSAGE
+            COL->>CLI: identité, groupes de parutions, éditions, crédits
+            CLI->>MB: une requête par seconde, User-Agent avec contact
+            alt réponse 503 ou 429
+                CLI->>CLI: recule puis reprend la même requête
+                CLI-->>COL: LIMITEE après la dernière reprise, passage arrêté
+            else réponse lue
+                MB-->>CLI: données de l'entité
+                COL->>STO: enregistrer l'entité et ses lignes
+                STO->>DB: entite, entite_evenement
+            end
+        end
+        COL->>COL: jauge des entités non commencées
+        COL-->>T: rapport journalisé
+    end
+```
+
+| Élément | Règle | Preuve |
+|---|---|---|
+| Liste du passage | chaque artiste ou label désigné par au moins un abonnement actif, une seule fois (ENT-10, ENT-17), dans l'ordre de `parutions_collectees_le`, jamais lus d'abord | `CollecteMusique.suivies`, fonction `argos_entites_a_collecter` |
+| Échéance | relue avant chaque entité : passé `argos.entites.musicbrainz.duree-max-passage` (`PT1H`), aucune entité n'est commencée ; celle en cours va au bout (ENT-20) | `PassageCollecte.parcourir` |
+| Débit | une requête par `argos.entites.musicbrainz.intervalle` (`PT1S`) pour toute l'instance, par une file commune à la collecte et aux recherches | `ClientMusicBrainz` |
+| Arrêt du passage | motifs `LIMITEE`, `REFUSEE`, `CONTACT_ABSENT` ; une entité introuvable, un délai ou une panne réseau comptent un échec et le passage continue (F-Q56) | `CollecteMusique.signaler` |
+| Jauge | `argos_musicbrainz_collecte_restantes` : entités de la liste non commencées, 0 quand le passage va au bout | `CollecteMusique.enregistrerJauge` |
+| Cache | l'identité d'une entité et le groupe d'une édition sont relus du cache `cache_musicbrainz` pendant 30 jours ; les pages de groupes, d'éditions, de crédits et de sous-labels sont demandées à chaque passage | `ClientMusicBrainz.lireDuCacheOuDeLaSource` |
+
+Une entité dont la lecture est interrompue n'est pas enregistrée : sa date `parutions_collectees_le` ne change pas et elle passe parmi les premières au passage suivant, si bien qu'aucune n'est sautée (ENT-17-S2). La collecte des sorties de TMDB (`CollecteSorties`, tâche `entites-collecte-sorties`) suit le même parcours par `PassageCollecte`, sans échéance.
+
 ## Musique (`2026-12-10-suivre-des-entites-musique`, archivé)
 
 [EXIGENCE — `suivre-des-entites-musique` (archivé), ENT-12 à ENT-18] Les exigences ENT-12 à ENT-18 sont celles de la [spec de référence](/openspec/specs/entites-suivies/spec.md) ; la colonne « Statut » dit ce que le code fait. Le changement réutilise le socle des entités : table `entite`, filtre `ENTITE`, profil `culture`, rattachement des articles.
@@ -194,7 +362,7 @@ Les œuvres d'une entité viennent du port `ReferentielOeuvres` ; tant qu'il n'a
 | Détail `GET /api/v1/entites/{id}` | `options` : `evenements`, `evenementsParDefaut`, `formats`, `territoireParDefaut` ; `optionsChoisies` : `formats` | contrat régénéré (`argos-ui/src/api/openapi.json`) | [EXISTANT] — `EntitesResourceTest`, `ContratClientIhmTest` |
 | Parution restituée | élément d'« Actualités » de type `PARUTION`, section `PARUTIONS`, attribution `MusicBrainz`, texte : nature, entité, date à sa précision (jour, mois ou année), statut, format et label d'une édition, rôle d'une participation | citation non fiable ; aucun lien, aucune image ; aucun élément dans « Ma veille » (PRF-21) | [EXISTANT] — `ActualitesParThemeTest`, `argos-ui/tests/vues/actualites.spec.ts` ; format et label dans le texte seulement (F-Q55) |
 | Événement de parution | ligne d'`entite_evenement` : `type_evenement` `PARUTION`, `EDITION` ou `PARTICIPATION`, `reference` (MBID), `titre`, `format`, `label`, `role`, `precision_date`, `restitue` | unicité par entité, type, référence, rôle, pays et type de sortie ; contraintes de valeurs (V44) | [EXISTANT] — `SchemaEntitesTest`, `EvenementsEntitesTest` |
-| Cache `cache_musicbrainz` | réponse par MBID et ressource | remplacée à chaque lecture, purgée à 30 jours (`argos.conservation.cache-musicbrainz`) | [EXISTANT] — `CacheMusicBrainzTest`, `ConservationCompleteTest` |
+| Cache `cache_musicbrainz` | réponse par MBID et ressource | servie pendant 30 jours, puis relue à la source et remplacée ; purgée à 30 jours (`argos.conservation.cache-musicbrainz`) | [EXISTANT] — `CacheMusicBrainzTest`, `ConservationCompleteTest` |
 
 ### Règles métier
 

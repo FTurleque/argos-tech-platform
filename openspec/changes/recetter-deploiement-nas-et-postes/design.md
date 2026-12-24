@@ -8,6 +8,10 @@
 
 Non applicable — `skip_specs: true` ; scénarios existants recettés : voir le tableau « Inclus » de proposal.md et la matrice de tasks.md.
 
+## Vues du changement
+
+Non applicable — le changement ne modifie aucun comportement exécutable : il joue des recettes existantes sur un NAS et un second poste, et consigne leurs constats. Les vues en vigueur du déploiement restent D-11 et D-12.
+
 ## Déroulement
 
 - D1 [DÉCISION — décision du porteur du projet, 2026-12-09] : chaque recette suit la procédure de `/docs/project/validation/recette-poste.md` et le seul guide `/docs/user/deploiement/synology-et-pc.md`, sans étape hors guide ; une étape manquante au guide est un écart consigné et corrigé dans le guide.

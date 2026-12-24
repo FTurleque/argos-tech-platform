@@ -98,6 +98,122 @@ flowchart TD
 
 La campagne ne mesure que des opérations sans appel externe ni IA : les autres sont listées avec le motif de leur exclusion (PERF-01-S3). Le rapport écrit les paramètres de la campagne (volume, concurrence), fixés par la décision K3 et surchargeables.
 
+### DF-PERF-2 — Une page de dettes de version, de l'API à la base
+
+- **Question** : que traverse la demande d'une page d'une liste paginée, et où chaque refus est-il prononcé ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] — `argos-server/src/main/java/io/argos/api/RadarResource.java` (`dettes`), `argos-server/src/main/java/io/argos/api/DemandePage.java`, `argos-server/src/main/java/io/argos/api/ParametresPagination.java` (`entier`), `argos-server/src/main/java/io/argos/api/security/Access.java` (`member`), `argos-server/src/main/java/io/argos/impact/RadarProjets.java` (`dettes`), `argos-server/src/main/java/io/argos/api/GestionErreurs.java` ; `argos-server/src/test/java/io/argos/api/DettesEtVeillePagineesTest.java`
+- **Exigences** : PERF-03, PERF-04
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    actor Membre as Membre de l'espace
+    participant Api as RadarResource
+    participant Dem as DemandePage
+    participant Acc as Access
+    participant Rad as RadarProjets
+    participant DB as PostgreSQL
+
+    Membre->>Api: GET /api/v1/radar/espaces/{espaceId}/dettes (page, size)
+    Api->>Dem: pagination()
+    alt page ou size non entier
+        Dem-->>Api: DonneeInvalide
+        Api-->>Membre: 400 DONNEE_INVALIDE, attribut en cause (PERF-04-S3)
+    else valeurs entières ou absentes
+        Dem-->>Api: Pagination, page et taille ramenées dans leurs bornes
+        Api->>Acc: member(espaceId)
+        alt appelant non membre de l'espace
+            Acc-->>Api: AccesRefuse NON_MEMBRE
+            Api-->>Membre: 404 INTROUVABLE, refus journalisé (PERF-04-S4)
+        else membre de l'espace
+            Api->>Rad: dettes(compte, espace, pagination)
+            Rad->>DB: ouvrir la transaction sous argos_app, compte courant (RLS)
+            Rad->>DB: compter les dettes de l'espace
+            Rad->>DB: lire la page triée, LIMIT taille OFFSET décalage
+            Rad-->>Api: Page.depuis(dettes, pagination, total)
+            Api-->>Membre: 200, items, page, size et total (PERF-04-S1)
+        end
+    end
+```
+
+| Étape | Précision | Preuve |
+|---|---|---|
+| Authentification | une requête sans jeton valide reçoit 401 avant la ressource (politique HTTP `authentifie` sur `/*`) | `argos-server/src/main/resources/application.properties` (`quarkus.http.auth.permission.authentifie`) |
+| Ordre des contrôles | les paramètres de page sont lus avant l'appartenance : un non-membre qui envoie `page=abc` reçoit 400, pas 404 | `RadarResource#dettes` |
+| Valeur absente ou vide | page 0, taille 50 | `ParametresPagination#entier`, `Pagination.TAILLE_DEFAUT` |
+| Valeur entière hors bornes | saturée aux bornes de `int`, puis page négative ramenée à 0 et taille ramenée entre 1 et 200 ; la réponse porte les valeurs appliquées (PERF-03-S2) | `ParametresPagination#entier`, constructeur de `Pagination` |
+| Réponses d'erreur | `DonneeInvalide` devient 400 avec `code` et `attribut` ; `AccesRefuse` de motif `NON_MEMBRE` devient 404 `INTROUVABLE` après écriture au journal des refus | `GestionErreurs#donneeInvalide`, `GestionErreurs#accesRefuse` |
+| Cloisonnement | `ContexteBase` pose `SET LOCAL ROLE argos_app` et le compte courant : la politique RLS de `dette_version` s'applique en plus du filtre `workspace_id` | `argos-server/src/main/java/io/argos/commun/ContexteBase.java`, `RadarProjets#dettes` |
+| Tri stable | fin de support, nom du projet, clé de la technologie, puis identifiant | `RadarProjets#dettes` |
+| Total | compté par une requête distincte de la lecture de la page, dans la même transaction | `RadarProjets#dettes` |
+
+Toutes les listes au format commun suivent ce trajet : la ressource lit `DemandePage` par `@BeanParam`, contrôle l'appelant, puis passe une `Pagination` au module propriétaire, qui rend une `Page`. Les dettes de version sont prises pour exemple parce qu'elles portent les deux refus (400 et 404) ; une liste réservée à un rôle, comme les invitations d'un espace (PERF-07), ajoute le 403 du rôle insuffisant entre le 404 et la lecture.
+
+### DF-PERF-3 — Demande de page et page rendue
+
+- **Question** : quels types portent la pagination commune, et quels invariants garantissent le format `{items, page, size, total}` ?
+- **Type** : UML classes
+- **Portée** : [EXISTANT] — `argos-server/src/main/java/io/argos/commun/Pagination.java`, `argos-server/src/main/java/io/argos/commun/Page.java`, `argos-server/src/main/java/io/argos/api/DemandePage.java`, `argos-server/src/main/java/io/argos/api/ParametresPagination.java`, `argos-server/src/main/java/io/argos/commun/DonneeInvalide.java`, `argos-server/src/main/java/io/argos/catalog/standard/LecturesReferentiel.java` (`PageSuggestions`) ; `argos-server/src/test/java/io/argos/commun/PaginationTest.java`, `argos-server/src/test/java/io/argos/api/ParametresPaginationUnitaireTest.java`
+- **Exigences** : PERF-03, PERF-06
+
+```mermaid
+classDiagram
+    class DemandePage {
+        ~String page
+        ~String taille
+        +pagination() Pagination
+    }
+    class ParametresPagination {
+        <<utility>>
+        +pagination(page, taille) Pagination
+        +entier(valeur, attribut, defaut) int
+    }
+    class Pagination {
+        <<record>>
+        +int page
+        +int taille
+        +decalage() long
+    }
+    class Page~T~ {
+        <<record>>
+        +List~T~ items
+        +int page
+        +int size
+        +long total
+        +depuis(items, pagination, total) Page~T~
+        +extraire(tous, pagination) Page~T~
+        +convertir(conversion) Page~R~
+    }
+    class PageSuggestions {
+        <<record>>
+        +long enAttente
+    }
+    class DonneeInvalide {
+        +code
+        +attribut
+    }
+
+    DemandePage ..> ParametresPagination : délègue la lecture
+    ParametresPagination ..> Pagination : crée
+    ParametresPagination ..> DonneeInvalide : lève si non entier
+    Page ..> Pagination : reprend page et taille appliquées
+    PageSuggestions ..> Pagination : reprend page et taille appliquées
+    PageSuggestions .. Page : mêmes champs, sans héritage
+```
+
+| Invariant | Règle | Preuve |
+|---|---|---|
+| Page | à partir de 0 ; une valeur négative vaut 0 | constructeur de `Pagination`, `PaginationTest#pageNegativeRameneeAZero` |
+| Taille | 50 par défaut, de 1 à 200 ; hors bornes, ramenée à la borne la plus proche | `Pagination.TAILLE_DEFAUT`, `TAILLE_MIN`, `TAILLE_MAX`, `PaginationTest#tailleRameneeDansLesBornes` |
+| Décalage | `page × taille` calculé en `long` : la page la plus lointaine ne déborde pas | `Pagination#decalage`, `PaginationTest#decalageSansDepassementDEntier` |
+| Valeur non entière | refusée par `DonneeInvalide` (`DONNEE_INVALIDE`, attribut `page` ou `size`), jamais par une conversion JAX-RS qui donnerait 404 | `ParametresPagination#entier` |
+| Page rendue | porte la page et la taille appliquées, pas celles demandées ; `items` est une copie immuable | `Page#depuis`, `PaginationTest#pageReprendLaDemandeAppliquee`, `#pageImmuableEtConvertible` |
+| Noms JSON | `items`, `page`, `size`, `total` sont les noms des composants du record ; le paramètre de requête de la taille s'appelle `size` | `Page`, `ParametresPagination.TAILLE` |
+| Page des suggestions | `PageSuggestions` reprend les quatre champs et ajoute `enAttente` (PERF-06) ; c'est un record distinct, sans lien d'héritage avec `Page` | `LecturesReferentiel.PageSuggestions` |
+
+`Pagination` et `Page` vivent dans `commun`, que tout module peut employer ; la lecture des paramètres HTTP reste dans `api`. `Page.extraire` sert une liste bornée en amont dont le filtre final s'applique hors de la base. La recherche (`page`, `taille`, `elements`) et les listes bornées par `limite` gardent leur propre format (voir « Écarts constatés »).
+
 ## Critères d'acceptation
 
 - Scénarios `PERF-01-S1` à `PERF-08-S1` de la spec de référence (PERF-02-S4, PERF-03-S5 et PERF-04-S5 compris ; PERF-07 et PERF-08 : changement [`borner-listes-mcp-et-invitations`](/openspec/changes/archive/2026-12-08-borner-listes-mcp-et-invitations/proposal.md), archivé le 2026-12-08).

@@ -51,7 +51,7 @@ Source : ALR-04 ; question Q-4. Statut : [EXIGENCE].
 
 ### Requirement: ART-05 Sources vérifiées
 Le système NE DOIT PAS (MUST NOT) collecter une source du profil `artiste` dont les conditions d'usage n'ont pas été vérifiées et enregistrées par l'administrateur plateforme.
-Source : ADR-0024 point 8 ; GEN-0062 (Accepté). Statut : [EXIGENCE].
+Source : ADR-0024 point 8 (Remplacé par ARCH-0060) ; GEN-0062 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: ART-05-S1 Source non vérifiée
 - **GIVEN** une source ajoutée au pack sans conditions d'usage enregistrées
@@ -61,7 +61,7 @@ Source : ADR-0024 point 8 ; GEN-0062 (Accepté). Statut : [EXIGENCE].
 
 ### Requirement: ART-06 Aucun avis d'éligibilité
 Le système NE DOIT PAS (MUST NOT) se prononcer sur l'éligibilité d'un utilisateur à un appel ou à une aide ; il renvoie au texte officiel.
-Source : ADR-0024 point 7. Statut : [EXIGENCE].
+Source : ADR-0024 point 7 (Remplacé par ARCH-0060, point 4). Statut : [EXIGENCE].
 
 #### Scenario: ART-06-S1 Résumé d'un appel
 - **WHEN** le résumé d'un appel est affiché

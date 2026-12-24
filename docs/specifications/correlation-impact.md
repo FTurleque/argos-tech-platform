@@ -234,6 +234,98 @@ stateDiagram-v2
 
 L'état de traitement est indépendant du niveau de confiance (DF-COR-3) : un impact `à vérifier` peut être confirmé, un impact `exact` écarté (COR-09). « Utilisateur autorisé » désigne un membre `CONTRIBUTEUR` ou `ADMINISTRATEUR` de l'espace du projet (P-5). Le système ne résout qu'un impact `ouvert` ou `confirmé` (J4 : composant retiré ou mis à jour hors plage ; P-3 : avis modifié ou retiré) et ne rouvre qu'un impact qu'il a lui-même résolu, de nouveau vérifié (P-6) : une résolution décidée par un utilisateur autorisé est respectée (J5, vérifié par `chain/EtatTraitementImpactTest#j5ResolutionHumaineConserveeALaRecorrelation`) ; il ne touche jamais un impact `écarté`. La liste des impacts d'un projet (`GET /api/v1/projects/{id}/impacts`) et celle d'un signal acceptent le filtre répétable `etat`, par défaut `ouvert` et `confirmé` (COR-12-S2 [EXIGENCE]). Chaque transition est historisée (COR-12). Seuls les impacts `ouvert` et `confirmé` donnent lieu à une alerte (ALR-07).
 
+### DF-COR-5 — Transition d'état demandée par un utilisateur
+
+- **Question** : que traverse une demande de changement d'état d'un impact, et où chaque refus est-il prononcé ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] — `argos-server/src/main/java/io/argos/api/ImpactResource.java` (`transition`, `visible`), `argos-server/src/main/java/io/argos/impact/TraitementImpacts.java` (`transitionner`), `argos-server/src/main/java/io/argos/impact/EtatImpact.java` (`suivants`), politiques `project_impact_etat` et `project_impact_transition_creation` de la migration `V20__etat_traitement_impacts.sql` ; `chain/EtatTraitementImpactTest`
+- **Exigences** : COR-08, COR-09, COR-10, COR-12 ; ALR-07
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    actor Membre as Membre de l'espace
+    participant Api as ImpactResource
+    participant Lect as ImpactQueries
+    participant Trait as TraitementImpacts
+    participant DB as PostgreSQL
+    participant Alert as alerting
+
+    Membre->>Api: POST /api/v1/impacts/{id}/transitions (vers, motif, commentaire)
+    Api->>Lect: find(id, compte, espaces du compte)
+    alt impact d'un autre espace
+        Api-->>Membre: 404, refus journalisé NON_MEMBRE (COR-10-S5)
+    else rôle LECTEUR
+        Api-->>Membre: 403, refus journalisé ROLE_INSUFFISANT (COR-10-S2)
+    else état inconnu, ECARTE sans motif ou texte trop long
+        Api-->>Membre: 400 DONNEE_INVALIDE (COR-10-S4)
+    else demande recevable
+        Api->>Trait: transitionner(Demande)
+        Trait->>DB: lire l'état sous le compte de l'appelant (RLS)
+        alt transition hors de EtatImpact.suivants, ou état changé entre-temps
+            Trait-->>Api: TransitionInterdite
+            Api-->>Membre: 409 TRANSITION_INTERDITE, transitions possibles (COR-10-S3)
+        else transition permise
+            Trait->>DB: UPDATE project_impact conditionné par l'état lu, INSERT project_impact_transition
+            opt état d'arrivée ECARTE ou RESOLU
+                Trait-)Alert: ImpactsTraites (signal)
+            end
+            Api-->>Membre: 200, impact, historique et transitions possibles
+        end
+    end
+```
+
+| Étape | Précision | Preuve |
+|---|---|---|
+| Ordre des contrôles | visibilité de l'impact, puis rôle, puis saisie, puis transition : un lecteur qui demande un état inconnu reçoit 403, pas 400 | `ImpactResource#transition` |
+| 404 sans journal | un identifiant qu'aucun impact ne porte donne 404 sans refus journalisé ; seul l'impact d'un autre espace est journalisé | `ImpactResource#visible` |
+| Motif et commentaire | 1 000 caractères au plus chacun (`TraitementImpacts.LONGUEUR_MAX`), contrôlés par l'API puis par le module | `ImpactResource#longueur`, `TraitementImpacts#validerTextes` |
+| Second contrôle du rôle | la base refuse l'écriture d'un lecteur sous `argos_app` ; `ModificationRefusee` devient 403 | `TraitementImpacts#transitionner` |
+| Impact sans composant | les états `OUVERT` et `CONFIRME` sortent des transitions possibles : 409 (INV-C3) | `EtatImpact#suivants(boolean)` |
+| Concurrence | la mise à jour porte `WHERE state = :de` : la seconde de deux demandes simultanées reçoit 409 | `TraitementImpacts#refusDuChangement` |
+
+Le rôle est contrôlé deux fois, par la couche API puis par les politiques de la base, parce que `impact` ne dépend pas de `workspace` et ne connaît pas les appartenances. L'événement `ImpactsTraites` part quand l'impact quitte les états actifs : `alerting` annule alors les alertes immédiates en attente qui n'ont plus d'objet (ALR-07-S1).
+
+### DF-COR-6 — Signal dans la file de corrélation
+
+- **Question** : quels états un signal traverse-t-il dans la file de corrélation, échecs et abandon compris ?
+- **Type** : UML états (stateDiagram-v2)
+- **Portée** : [EXISTANT] — table `correlation_attente` (migrations `V30__files_enrichissement_et_correlation.sql` et `V36__correlation_abandonnee.sql`), `argos-server/src/main/java/io/argos/impact/FileCorrelation.java`, `argos-server/src/main/java/io/argos/signal/FileAttente.java`, `argos-server/src/main/java/io/argos/impact/TraitementCorrelations.java` ; `chain/CorrelationDiffereeTest`
+- **Exigences** : COR-14, COR-16
+
+```mermaid
+stateDiagram-v2
+    state "échu" as Echu
+    state "reporté" as Reporte
+    state "abandonné" as Abandonne
+
+    [*] --> Echu: signal enregistré ou modifié
+    Echu --> [*]: corrélé, non redemandé
+    Echu --> Reporte: échec, tentatives restantes
+    Reporte --> Echu: délai écoulé
+    Reporte --> Echu: nouvelle demande
+    Echu --> Abandonne: échec à la dernière tentative
+    Abandonne --> Echu: nouvelle demande
+    Echu --> Echu: redemandé pendant le passage
+```
+
+| État | Lecture dans `correlation_attente` | Jauge `argos_correlation_file` |
+|---|---|---|
+| échu | `abandonne_le IS NULL` et `prochain_essai_le` atteint | `echus` |
+| reporté | `abandonne_le IS NULL` et `prochain_essai_le` à venir | `reportes` |
+| abandonné | `abandonne_le` renseigné | `abandonnes` |
+
+| Transition | Règle | Preuve |
+|---|---|---|
+| Entrée | inscription dans la transaction qui enregistre le signal ; elle échoue avec lui (COR-14-S4) | `FileCorrelation#demander` |
+| Sortie | la ligne est supprimée si `demande_le` est celle lue au début du passage | `FileCorrelation#terminer` |
+| Report | délai de 5 minutes doublé à chaque échec, 6 heures au plus (`argos.correlation.delai-initial`, `delai-max`) | `TraitementCorrelations#reporterErreur` |
+| Abandon | à la huitième tentative (`argos.correlation.tentatives-max`), journal au niveau erreur et compteur `argos_correlation_abandons_total` (COR-16-S1) | `TraitementCorrelations#abandonner` |
+| Nouvelle demande | tentatives à zéro, `abandonne_le` effacé, échéance immédiate (COR-16-S3, S4) | `FileCorrelation#demander` |
+| Redemandé pendant le passage | ni retiré, ni reporté, ni abandonné : la garde `demande_le` écarte l'écriture (COR-16-S5) | `FileAttente#reporter`, `FileAttente#abandonner` |
+
+Les trois états ne sont pas une colonne : ils se déduisent de `abandonne_le` et de `prochain_essai_le`, et un signal reporté redevient échu par le seul passage du temps. Un signal abandonné garde sa ligne hors des passages de la tâche `impact-correlation` et n'en sort que par une nouvelle demande, c'est-à-dire une modification de l'avis par sa source (COR-16-S2). Un report que la base refuse d'enregistrer laisse le signal échu pour le passage suivant.
+
 ## Critères d'acceptation
 
 - Scénarios `COR-01-S1` à `COR-08-S2` de la spec.
