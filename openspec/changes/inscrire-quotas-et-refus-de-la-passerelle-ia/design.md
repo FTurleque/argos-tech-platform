@@ -221,7 +221,7 @@ Non applicable — le changement n'écrit aucun mécanisme.
 
 ## Écarts code / tests / specs / documentation
 
-- Sortie complète arrêtée à la borne : écart entre IAG-07 et le code, défaut à corriger (D5, tâche 3.2) ; `aigateway/ollama/FournisseurOllamaTest#iag07S2SortieCoupeeALaBorneRendueTelleQuelle` fige le comportement actuel du fournisseur. La tâche 2.5 le consigne dans la fiche jusqu'au correctif.
+- Sortie complète arrêtée à la borne : le fournisseur transmet le signal d'arrêt (`aigateway/ollama/FournisseurOllamaTest#iag07S2SortieCoupeeALaBorneRendueTelleQuelleEtSignalee`) et la passerelle rejette la sortie sous le motif `COUPEE_A_LA_BORNE` (`aigateway/PasserelleIaUnitaireTest#iag07S2SortieCoupeeALaBorneRejeteeMemeAvecUnJsonComplet`) ; D5, tâche 3.2.
 - Refus sans ligne au journal des appels : comportement gardé, inscrit par IAG-01-S3 et IAG-01-S4 (D4) ; plus d'écart.
 - La fiche cite le quota par compte et le sous-budget sous IAG-03 et IAG-06 : à rattacher à IAG-18 et IAG-19 (tâche 2.5).
 - Plusieurs scénarios nouveaux sont déjà prouvés par un test qui ne porte pas leur identifiant : la stratégie ci-dessous dit lequel.
