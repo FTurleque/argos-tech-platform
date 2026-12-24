@@ -1,6 +1,8 @@
 package io.argos.alerting;
 
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -179,6 +181,23 @@ class AlertesImpactsTraitesTest {
         asynchrone.attendre();
         assertEquals(1, alertes(null, "DESKTOP", "EN_ATTENTE"), "même alerte remise en attente (ALR-03)");
         assertEquals(1, alertes("IMMEDIATE", null, null));
+    }
+
+    @Test
+    void alr07S1RemiseDemandeePourUneAlerteAnnuleeLaLaisseAnnulee() {
+        UUID projet = projet("app", recent(), LIB + "@1.2.0");
+        regle("jules", "desktop", "immediate");
+        publier("GHSA-ALR7-REMISE", "1.3.0");
+        String alerte = baseDeTest.string("SELECT id FROM alerte WHERE canal = 'DESKTOP'");
+        UUID impact = baseDeTest.uuid("SELECT id FROM project_impact WHERE project_id = ?", projet);
+        transition("karim", impact, Map.of("vers", "ECARTE", "motif", "Bibliothèque non chargée en production"));
+        assertEquals(1, alertes(null, "DESKTOP", "ANNULEE"));
+
+        // Le poste a lu l'alerte avant son annulation et confirme sa remise après.
+        Api.enTantQue("jules").when().post("/api/v1/alertes/" + alerte + "/remise")
+                .then().statusCode(200).body("etat", equalTo("ANNULEE")).body("envoyeLe", nullValue());
+
+        assertEquals(1, alertes(null, "DESKTOP", "ANNULEE"), "une alerte annulée n'est pas marquée envoyée");
     }
 
     @Test
