@@ -302,6 +302,22 @@ class PasserelleIaUnitaireTest {
         assertTrue(reponse.champs().isEmpty(), "aucun résumé coupé diffusé");
         assertEquals(1, journal.issues("SORTIE_INVALIDE"));
         assertEquals(1.0, rejets(RegistrePrompts.RESUME_AVIS, "COUPEE_A_LA_BORNE"));
+        assertEquals(1, journal.entrees.stream().filter(entree -> entree.issue().equals("SORTIE_INVALIDE")
+                && entree.jetonsSortie() == JETONS_SORTIE).count());
+    }
+
+    /** IAG-09-S2 : le rejet d'une sortie arrêtée à la borne est journalisé avec son motif, sans le texte du modèle. */
+    @Test
+    void iag09S2ArretALaBorneJournaliseSansTexteDuModele() {
+        fournisseur.sortie = "{\"resume\": \"Le paquet " + REPERE_SORTIE + " permet de contourner l'option d'exclusion.\"}";
+        fournisseur.coupeeALaBorne = true;
+        try (JournalCapture trace = JournalCapture.demarrer()) {
+            passerelle.demander(avis("glob CLI: Command injection"));
+
+            assertTrue(trace.contient(Level.INFO, "rejetée, motif COUPEE_A_LA_BORNE (" + JETONS_SORTIE
+                    + " jetons de sortie sur "), trace.texte());
+            assertFalse(trace.texte().contains(REPERE_SORTIE), trace.texte());
+        }
     }
 
     // ------------------------------------------------------------------ IAG-08 résumé en français, sans ajout

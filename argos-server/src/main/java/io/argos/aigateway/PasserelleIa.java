@@ -352,11 +352,11 @@ public class PasserelleIa {
             return ReponseIa.refus(issue, modele, prompt.version());
         }
 
-        /** Sortie rejetée par la validation : comptée et journalisée par son motif, sans le texte du modèle (IAG-09). */
+        /** Sortie rejetée : comptée et journalisée par son motif, sans le texte du modèle (IAG-09). */
         ReponseIa rejet(SortieNonConforme.Motif motif, FournisseurModele.Reponse brute, int masquees) {
             Counter.builder("argos.ia.sorties.rejetees").description("Sorties de modèle rejetées, par tâche et par motif")
                     .tag("tache", prompt.tache()).tag("motif", motif.name()).register(metriques).increment();
-            LOG.infof("sortie non conforme au schéma de la tâche %s v%d : rejetée, motif %s (%d jetons de sortie sur %d)",
+            LOG.infof("sortie du modèle pour la tâche %s v%d : rejetée, motif %s (%d jetons de sortie sur %d)",
                     prompt.tache(), prompt.version(), motif, brute.jetonsSortie(), bornes.jetonsSortieMax(prompt.tache()));
             enregistrer(Issue.SORTIE_INVALIDE, brute, masquees);
             return ReponseIa.refus(Issue.SORTIE_INVALIDE, brute.modele(), prompt.version());
