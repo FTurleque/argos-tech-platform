@@ -99,13 +99,16 @@ public class SuiviDesSujets {
 
     /**
      * Ne plus suivre le sujet : supprime l'abonnement personnel dont l'unique filtre est ce sujet, sans effet s'il n'existe
-     * pas ; les abonnements d'équipe et le profil actif ne changent pas (SUJ-04).
+     * pas ; les abonnements d'équipe et le profil actif ne changent pas (SUJ-04). Le suivi d'un sujet retiré du
+     * catalogue (SUJ-08) se supprime de la même façon.
      *
-     * @throws NotFoundException si le sujet n'est pas au catalogue
+     * @throws NotFoundException si le sujet n'est pas au catalogue et que l'appelant ne le suit pas
      */
     public void nePlusSuivre(Caller caller, String identifiant) {
-        catalogue.trouver(identifiant).orElseThrow(NotFoundException::new);
-        suivisPersonnels.nePlusSuivre(caller, FILTRE_SUJET, identifiant);
+        boolean supprime = suivisPersonnels.nePlusSuivre(caller, FILTRE_SUJET, identifiant);
+        if (!supprime && catalogue.trouver(identifiant).isEmpty()) {
+            throw new NotFoundException();
+        }
     }
 
     /** Sujets suivis personnellement et sujets inclus par l'équipe, lus en une requête. */
