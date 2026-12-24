@@ -9,6 +9,7 @@
 | Changements archivés | [`2026-11-16-collecter-veille-rss-web`](/openspec/changes/archive/2026-11-16-collecter-veille-rss-web/proposal.md) ; [`2026-11-25-epingler-adresse-veille-web`](/openspec/changes/archive/2026-11-25-epingler-adresse-veille-web/proposal.md) (WEB-07) ; [`2026-12-07-partager-analyse-veille-web`](/openspec/changes/archive/2026-12-07-partager-analyse-veille-web/proposal.md) (WEB-09, WEB-10) |
 | Changement archivé du 2026-12-11 | [`enrichir-ma-veille`](/openspec/changes/archive/2026-12-11-enrichir-ma-veille/proposal.md) (WEB-08) |
 | Changement archivé du 2026-12-12 | [`ranger-les-sources-automatiquement`](/openspec/changes/archive/2026-12-12-ranger-les-sources-automatiquement/proposal.md) (WEB-11) |
+| Changement en cours | [`inscrire-limites-et-refus-de-la-veille-web`](/openspec/changes/inscrire-limites-et-refus-de-la-veille-web/proposal.md) (WEB-01 à WEB-03, WEB-05 à WEB-08, WEB-10 et WEB-12 modifiées, WEB-14 à WEB-20) |
 | Statut de la capacité | livrée ; code et tests dans `argos-server` |
 | Composants (arc42 §5) | `source-ingestion`, `signal`, `impact-engine` |
 | Décision | [BE-0028](../architecture/adr/BE-0028-collecteur-veille-web-integre.md) (Accepté) : collecteur intégré au serveur |
