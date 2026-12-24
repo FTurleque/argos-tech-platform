@@ -133,6 +133,154 @@ flowchart TD
 
 Trois critères structurés suffisent à décider, sans IA ; le résumé ne juge jamais l'éligibilité.
 
+### DF-ART-2 — Lecture des opportunités par l'artiste
+
+- **Question** : par quelles étapes la page « Profil » obtient-elle les opportunités d'un compte, et quand la liste reste-t-elle vide ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] — `argos-ui/src/views/profil/BlocArtiste.vue`, `argos-ui/src/api/artiste.ts`, `ProfilArtisteResource` (`opportunites`, `compteActif`), `SuivisProfil` (`lire`), `RapprochementOpportunites` (`restituer`), `Opportunites` (`candidates`), `StrategieDisciplineTerritoire` (`evaluer`) ; `chain/ProfilArtisteTest#art03RapprochementParDisciplineTerritoireEtDateLimite`, `lesSuivisExigentLeProfilActif`, `art08OpportuniteSansDateLimiteRestitueePendantLAgeMaximal`, `argos-ui/tests/vues/profil-artiste.spec.ts`
+- **Exigences** : ART-02, ART-03, ART-06, ART-07, ART-08
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    actor Artiste
+    participant Ihm as BlocArtiste.vue
+    participant Api as ProfilArtisteResource
+    participant Suivis as SuivisProfil
+    participant Rappro as RapprochementOpportunites
+    participant Opp as Opportunites
+    participant Base as PostgreSQL
+
+    Artiste->>Ihm: ouvre la page « Profil »
+    Ihm->>Api: GET /api/v1/profils/artiste/opportunites
+    Api->>Api: profil publié et actif pour le compte
+    alt profil artiste inactif
+        Api-->>Ihm: 409 PROFIL_INACTIF
+    else profil actif
+        Api->>Suivis: lire(compte, artiste)
+        Suivis->>Base: suivi_profil du compte, sous RLS
+        alt aucune discipline ou aucun territoire suivi
+            Api-->>Ihm: 200, suivisRequis vrai, liste vide
+            Ihm-->>Artiste: message « suivis requis »
+        else suivis complets
+            Api->>Rappro: restituer(disciplines, territoires, aujourd'hui)
+            Rappro->>Opp: candidates(artiste, disciplines, aujourd'hui)
+            Opp->>Base: opportunite des sources vérifiées, encore ouvertes
+            Base-->>Opp: candidates, date limite la plus proche d'abord
+            Rappro->>Rappro: StrategieDisciplineTerritoire.evaluer pour chacune
+            Rappro-->>Api: restitutions avec décision et résumé
+            Api-->>Ihm: 200, page d'opportunités
+            Ihm-->>Artiste: liste, date limite ou « date à confirmer »
+        end
+    end
+```
+
+La base présélectionne par discipline et par échéance ; la stratégie décide ensuite du territoire et de la date (DF-ART-1). Le résumé joint à chaque opportunité est le gabarit sans avis d'éligibilité (ART-06), composé sans appel à un modèle.
+
+| Étape | Règle | Preuve |
+|---|---|---|
+| Pagination | `page` et `size` sont lus avant le contrôle du profil : une valeur non entière donne 400 | `ProfilArtisteResource` (`opportunites`) |
+| Profil | profil absent du catalogue : 404 ; profil inactif pour le compte : 409 `PROFIL_INACTIF` | `chain/ProfilArtisteTest#lesSuivisExigentLeProfilActif` |
+| Suivis | lus sous `argos_app` avec le compte courant ; un autre compte ne les lit pas | `chain/ProfilArtisteTest#lesSuivisSontCloisonnesParCompteSousArgosApp` |
+| Présélection | source aux conditions enregistrées, une discipline commune, date limite du jour ou à venir, ou sans date limite et première collecte depuis moins de `argos.profil-artiste.opportunites.age-max` | `Opportunites` (`candidates`) |
+| Décision | `OUVERTE` ou `DATE_A_CONFIRMER` : restituée ; `DISCIPLINE_NON_SUIVIE`, `TERRITOIRE_NON_SUIVI`, `DATE_LIMITE_DEPASSEE` : écartée | `impact/StrategieDisciplineTerritoireTest` |
+
+### DF-ART-3 — État d'une source du profil
+
+- **Question** : quand une source du profil devient-elle collectable, et que devient son état après une collecte ?
+- **Type** : UML états (stateDiagram-v2)
+- **Portée** : [EXISTANT] — `source_profil.etat` et contrainte `source_profil_etat_ck` (migration `V15__profil_artiste.sql`), `SourcesProfil` (`declarer`, `enregistrerConditions`), `CollecteOpportunites` (`collecter`, `etat`) ; `chain/ProfilArtisteTest#art05S1SourceNonVerifieeNonCollectee`, `r19SourceSansPlaceNonCollecteeEtEtatInchange`, `web12SourceNonRecupereeSansContenuWebLibre`
+- **Exigences** : ART-05
+
+```mermaid
+stateDiagram-v2
+    state "CONDITIONS_A_VERIFIER" as AVerifier
+    state "ACTIVE" as Active
+    state "EN_ERREUR" as EnErreur
+
+    [*] --> AVerifier: source déclarée
+    AVerifier --> AVerifier: collecte, aucune requête
+    AVerifier --> Active: conditions d'usage enregistrées
+    Active --> Active: collecte réussie
+    Active --> EnErreur: collecte en échec
+    EnErreur --> Active: collecte réussie
+    EnErreur --> EnErreur: collecte en échec
+```
+
+Seul l'administrateur plateforme déclare une source et enregistre ses conditions d'usage (`403` sinon). Aucune transition ne ramène à `CONDITIONS_A_VERIFIER` : la base refuse l'état `ACTIVE` ou `EN_ERREUR` sans date de vérification, et une collecte n'écrit l'état que d'une source vérifiée. Enregistrer de nouveau les conditions d'une source `EN_ERREUR` ne change pas son état.
+
+| Issue d'une collecte | État | Motif enregistré |
+|---|---|---|
+| Conditions d'usage absentes | inchangé, aucune requête émise | aucun |
+| Contenu lu et opportunités enregistrées | `ACTIVE` | effacé |
+| Récupération refusée (adresse, redirection, délai, taille, flux illisible) | `EN_ERREUR` | motif générique du refus, sans hôte ni adresse |
+| Réponse qui n'est pas celle de l'API data.culture.gouv.fr | `EN_ERREUR` | `REPONSE_INVALIDE` |
+| Panne d'accès aux données ou erreur imprévue | `EN_ERREUR` | `ERREUR_INTERNE` |
+| Aucune place de contenu web ou d'analyse (`ANALYSES_OCCUPEES`) | inchangé, reprise à la collecte suivante | aucun, le rapport porte le motif |
+| Profil absent du catalogue | inchangé | aucun, le rapport le dit |
+
+### DF-ART-4 — Sources, opportunités et suivis
+
+- **Question** : quelles données le profil artiste relie-t-il, et lesquelles appartiennent à un compte ?
+- **Type** : UML classes (modèle conceptuel, pas un schéma de base)
+- **Portée** : [EXISTANT] — tables `source_profil`, `opportunite`, `suivi_profil` et `suivi_rappels` (migration `V15__profil_artiste.sql`) ; records `SourceProfil`, `Opportunite`, `SuivisProfil.Suivis`, `RapprochementOpportunites.Restitution`, `StrategieDisciplineTerritoire.Decision`, `ResumeOpportunite.Resume` ; `chain/ProfilArtisteTest#lesSuivisSontCloisonnesParCompteSousArgosApp`
+- **Exigences** : ART-02, ART-03, ART-04, ART-05, ART-06
+
+```mermaid
+classDiagram
+    class SourceProfil {
+        type : DATA_CULTURE ou FLUX
+        adresse
+        rubrique
+        licence
+        conditionsVerifieesLe
+        etat
+    }
+    class Opportunite {
+        empreinte
+        titre
+        criteres
+        lien
+        disciplines
+        territoires
+        dateLimite
+        recuLe
+    }
+    class Suivis {
+        disciplines : 1 à 50
+        territoires : 1 à 50
+        rappelsJours : 1 à 10
+    }
+    class Compte
+    class Restitution
+    class Decision {
+        issue
+        explication
+    }
+    class Resume {
+        criteres
+        texteOfficiel
+        mention
+    }
+
+    SourceProfil "1" *-- "0..*" Opportunite : collecte
+    Compte "1" *-- "0..1" Suivis : sous RLS
+    Restitution "0..*" --> "1" Opportunite
+    Restitution "1" *-- "1" Decision
+    Restitution "1" *-- "1" Resume
+    Restitution ..> Suivis : calculée pour
+```
+
+Sources et opportunités sont des données publiques de la plateforme, sans espace ; seuls les suivis et les jours de rappel appartiennent à un compte, lus et écrits sous RLS. Une restitution n'est pas enregistrée : elle est recalculée à chaque lecture et à chaque passage des rappels (ART-04), à partir des suivis du compte.
+
+| Élément | Invariant | Preuve |
+|---|---|---|
+| `SourceProfil` | une adresse par profil (`source_profil_adresse_uk`) ; licence, texte et date de vérification enregistrés ensemble | migration V15 |
+| `Opportunite` | une ligne par source et par empreinte de l'identifiant : une nouvelle collecte met à jour l'existante ; supprimée avec sa source | `CollecteOpportunites` (`enregistrer`), `opportunite_source_empreinte_uk` |
+| `Opportunite.dateLimite` | absente : « date à confirmer », aucun rappel | `RappelsOpportunites` (`rappeler`) |
+| `Suivis` | valeurs des listes du pack, 1 à 50 par liste ; jours de rappel entre 0 et 365, valeurs par défaut `argos.profil-artiste.rappels-jours` sans choix du compte | `ProfilArtisteResource` (`valider`), `RappelsOpportunites` (`valider`) |
+| `Resume.mention` | texte fixe, sans avis d'éligibilité | `ResumeOpportunite` (`MENTION`), `impact/StrategieDisciplineTerritoireTest#art06LeGabaritDeResumeNeSePrononcePasSurLEligibilite` |
+
 ## Critères d'acceptation
 
 Scénarios ART-01-S1 à ART-06-S1 du changement ; ART-07-S1 à ART-07-S3 du changement [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/specs/profil-artiste/spec.md) [EXIGENCE] ; aucun scénario qualité transverse supplémentaire.

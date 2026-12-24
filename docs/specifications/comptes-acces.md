@@ -189,6 +189,169 @@ stateDiagram-v2
 
 L'écoute se ferme à la première des deux issues : le retour au bon state ou le délai. Un processus local qui frappe l'adresse de retour sans connaître le state obtient un 400 et ne change ni l'état de l'écoute ni ce que reçoit l'IHM.
 
+### DF-ACC-4 — Émission d'une invitation
+
+- **Question** : quels contrôles une invitation passe-t-elle avant d'être enregistrée, et quel refus chacun produit-il ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] `argos-server/src/main/java/io/argos/api/EspacesResource.java` (`inviter`), `argos-server/src/main/java/io/argos/workspace/EspacesService.java` (`inviter`, `exiger`, `verifierEmission`), `argos-server/src/main/java/io/argos/api/GestionErreurs.java`, `argos-server/src/main/java/io/argos/audit/JournalRefus.java` ; `api/comptes/InvitationsTest` (dont `acc24S4NombreMaximalDInvitationsEnAttente`)
+- **Exigences** : ACC-05, ACC-06, ACC-24
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    actor Adm as Administrateur d'espace
+    participant Res as EspacesResource
+    participant Svc as EspacesService
+    participant Err as GestionErreurs
+    participant Jou as JournalRefus
+    participant DB as PostgreSQL (RLS)
+
+    Adm->>Res: POST /api/v1/espaces/{espaceId}/invitations
+    Res->>Svc: inviter(compte, espace, e-mail, rôle)
+    Svc->>DB: exiger, rôle lu dans appartenance
+    alt non-membre ou rôle insuffisant
+        Svc-->>Err: AccesRefuse
+        Err->>Jou: enregistrer(compte, ressource, motif)
+        Err-->>Adm: 404 INTROUVABLE ou 403 INTERDIT
+    else administrateur de l'espace
+        Svc->>DB: verrou de l'espace, puis contrôles d'émission
+        alt émission refusée
+            Svc-->>Err: RegleViolee
+            Err-->>Adm: 409 avec le code de la règle
+        else émission admise
+            Svc->>DB: INSERT invitation, etat EN_ATTENTE, expire_le
+            Res-->>Adm: 201 invitation
+        end
+    end
+```
+
+Les contrôles d'émission s'exécutent sous le verrou de la ligne de l'espace (`SELECT … FOR UPDATE`), que la base réserve à ses administrateurs : deux demandes simultanées pour la même adresse passent l'une après l'autre et une seule crée l'invitation (ACC-24-S5). ARGOS n'envoie aucun e-mail : l'administrateur prévient lui-même la personne invitée.
+
+| Contrôle, dans l'ordre | Refus | Réponse |
+|---|---|---|
+| forme de l'adresse (254 caractères au plus) et rôle présent | adresse ou rôle invalide | 400 `DONNEE_INVALIDE` |
+| `exiger` : appartenance et rôle du compte | non-membre ou espace inconnu | 404 `INTROUVABLE`, journalisé (`refus_acces`) |
+| `exiger` | lecteur ou contributeur | 403 `INTERDIT`, journalisé |
+| `verifierEmission` : adresse d'un membre | déjà membre | 409 `DEJA_MEMBRE` (ACC-24-S3) |
+| `verifierEmission` : invitation en attente et non expirée pour cette adresse, casse ignorée | déjà invitée | 409 `INVITATION_DEJA_EMISE` (ACC-24-S1) |
+| `verifierEmission` : `argos.invitations.en-attente-max` invitations en attente et non expirées, 50 par défaut | nombre maximal atteint | 409 `INVITATIONS_TROP_NOMBREUSES` (ACC-24-S4) |
+
+L'invitation enregistrée expire `argos.invitations.validite-jours` jours après son émission, 14 par défaut.
+
+### DF-ACC-5 — Acceptation d'une invitation, première connexion comprise
+
+- **Question** : comment une personne invitée obtient-elle son compte puis son appartenance, et qu'est-ce qui l'en empêche ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] `argos-server/src/main/java/io/argos/api/InvitationsResource.java` (`accepter`), `argos-server/src/main/java/io/argos/api/UtilisateurCourant.java`, `argos-server/src/main/java/io/argos/workspace/ComptesService.java` (`obtenirOuCreer`), `argos-server/src/main/java/io/argos/workspace/EspacesService.java` (`accepter`) ; `api/comptes/PremiereConnexionTest`, `api/comptes/InvitationsTest#invitationAccepteeDonneUnAccesEnLectureSeule`, `argos-server/src/test/java/io/argos/workspace/EspacesServiceTest.java`
+- **Exigences** : ACC-02, ACC-05, ACC-19, ACC-27
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    actor Inv as Personne invitée
+    participant Res as InvitationsResource
+    participant Uti as UtilisateurCourant
+    participant Cpt as ComptesService
+    participant Svc as EspacesService
+    participant DB as PostgreSQL (RLS)
+
+    Inv->>Res: POST /api/v1/invitations/{invitationId}/acceptation
+    Res->>Uti: compte()
+    Uti->>Cpt: obtenirOuCreer(identité du jeton)
+    Cpt->>DB: lire le compte du sujet OIDC
+    alt ni compte, ni invitation en attente, ni administrateur initial
+        Cpt-->>Res: InscriptionRefusee
+        Res-->>Inv: 403 INSCRIPTION_SUR_INVITATION, journalisé
+    else compte existant ou inscription admise
+        Cpt->>DB: INSERT compte s'il manque, sans appartenance
+        Res->>Svc: accepter(compte, e-mail vérifié, invitation)
+        Svc->>DB: lire l'invitation adressée à cet e-mail
+        alt invitation absente, close ou expirée
+            Svc-->>Res: Introuvable ou RegleViolee
+            Res-->>Inv: 404, ou 409 avec le code de la règle
+        else en attente et non expirée
+            Svc->>DB: verrou de l'invitation, INSERT appartenance, etat ACCEPTEE
+            Res-->>Inv: 200 espace rejoint, rôle de l'invitation
+        end
+    end
+```
+
+Le compte naît au premier appel authentifié de l'API, quel qu'il soit, et non à l'acceptation : `UtilisateurCourant#compte` le crée si une invitation en attente et non expirée vise l'e-mail vérifié du jeton (ACC-02), par un `INSERT … ON CONFLICT (sujet_oidc) DO NOTHING` qui ne produit jamais de second compte (ACC-27). Le compte créé n'a aucune appartenance : seule l'acceptation en ajoute une, avec le rôle de l'invitation.
+
+| Situation à l'acceptation | Réponse | Journal des refus |
+|---|---|---|
+| e-mail du jeton non vérifié, invitation inconnue ou adressée à une autre personne | 404 `INTROUVABLE` | non |
+| invitation acceptée ou révoquée, y compris pendant la demande | 409 `INVITATION_INACTIVE` | non |
+| invitation en attente dont `expire_le` est passé | 409 `INVITATION_EXPIREE` | non |
+| compte déjà membre de l'espace | 409 `DEJA_MEMBRE`, l'invitation reste en attente | non |
+| aucun compte et inscription non admise | 403 `INSCRIPTION_SUR_INVITATION` | oui |
+
+### DF-ACC-6 — État d'une invitation
+
+- **Question** : quels états une invitation connaît-elle, et que devient une demande faite sur une invitation close ou expirée ?
+- **Type** : UML états (stateDiagram-v2)
+- **Portée** : [EXISTANT] colonne `invitation.etat` et sa contrainte (`V2__comptes_et_acces.sql`), `argos-server/src/main/java/io/argos/workspace/EspacesService.java` (`inviter`, `accepter`, `revoquerInvitation`) ; `api/comptes/InvitationsTest`, `argos-server/src/test/java/io/argos/workspace/EspacesServiceTest.java`
+- **Exigences** : ACC-02, ACC-05, ACC-22, ACC-24
+
+```mermaid
+stateDiagram-v2
+    [*] --> EN_ATTENTE: émission par un administrateur
+    EN_ATTENTE --> ACCEPTEE: acceptation par le destinataire avant expire_le
+    EN_ATTENTE --> REVOQUEE: révocation par un administrateur
+    EN_ATTENTE --> EN_ATTENTE: acceptation après expire_le / 409 INVITATION_EXPIREE
+    ACCEPTEE --> ACCEPTEE: acceptation ou révocation / 409 INVITATION_INACTIVE
+    REVOQUEE --> REVOQUEE: acceptation ou révocation / 409 INVITATION_INACTIVE
+```
+
+L'expiration n'est pas un état enregistré : une invitation `EN_ATTENTE` dont `expire_le` est passé garde son état en base et cesse seulement de produire ses effets. `ACCEPTEE` et `REVOQUEE` sont définitifs ; aucune purge ne supprime une invitation close (Q-16).
+
+| Effet d'une invitation | `EN_ATTENTE`, non expirée | `EN_ATTENTE`, expirée | `ACCEPTEE` ou `REVOQUEE` |
+|---|---|---|---|
+| admet la création du compte du destinataire (ACC-02) | oui | non | non |
+| paraît dans les invitations reçues, avec le nom de l'espace (ACC-22, ACC-25) | oui | non | non |
+| compte dans le nombre maximal et bloque une nouvelle invitation de l'adresse (ACC-24) | oui | non | non |
+| peut être acceptée | oui | non, 409 `INVITATION_EXPIREE` | non, 409 `INVITATION_INACTIVE` |
+| peut être révoquée par un administrateur | oui | oui | non, 409 `INVITATION_INACTIVE` |
+| paraît dans la liste de l'espace, lue par ses administrateurs (ACC-19) | oui | oui | oui |
+
+En base, le destinataire ne peut faire passer une invitation qu'à `ACCEPTEE`, à son nom (politique `invitation_acceptation`, V2) ; la révocation exige le rôle administrateur de l'espace.
+
+### DF-ACC-7 — État de la session dans l'IHM
+
+- **Question** : par quels états la session de l'IHM passe-t-elle, de la connexion à l'expiration ou à la déconnexion ?
+- **Type** : UML états (stateDiagram-v2)
+- **Portée** : [EXISTANT] type `EtatSession` et classe `GestionnaireSession` de `argos-ui/src/session/gestionnaire.ts`, traitement du 401 dans `argos-ui/src/session/session.ts`, délai de renouvellement dans `argos-ui/src/session/oidc.ts` ; `argos-ui/tests/session.test.mjs`, `argos-ui/tests/vues/sortie-session.spec.ts`
+- **Exigences** : ACC-07, ACC-08, ACC-09, ACC-16
+
+```mermaid
+stateDiagram-v2
+    [*] --> ANONYME
+    ANONYME --> CONNEXION_EN_COURS: seConnecter
+    ANONYME --> ERREUR: contexte non sécurisé
+    CONNEXION_EN_COURS --> CONNECTE: code échangé, jetons en mémoire
+    CONNEXION_EN_COURS --> REFUSEE: refus du fournisseur
+    CONNEXION_EN_COURS --> ERREUR: retour invalide ou fournisseur injoignable
+    CONNECTE --> CONNECTE: renouvellement réussi
+    CONNECTE --> EXPIREE: renouvellement refusé ou réponse 401
+    CONNECTE --> ANONYME: déconnexion, jetons oubliés
+    EXPIREE --> CONNEXION_EN_COURS: seConnecter
+    REFUSEE --> CONNEXION_EN_COURS: seConnecter
+    ERREUR --> CONNEXION_EN_COURS: seConnecter
+```
+
+Seul l'état `CONNECTE` détient des jetons, en mémoire ; toute sortie de cet état les oublie (ACC-08). Sur le portail web, la redirection vers le fournisseur recharge la page : le retour est repris (`reprendre`) par un gestionnaire neuf, à l'état `ANONYME`, et mène aux mêmes issues que depuis `CONNEXION_EN_COURS`. Le client desktop garde la page et attend le retour de l'écoute de bouclage (DF-ACC-3).
+
+| Transition | Déclencheur | Exigence |
+|---|---|---|
+| vers `ERREUR`, sans requête au fournisseur | `crypto.subtle` absent : page HTTP hors de l'hôte local | ACC-16-S1 |
+| vers `ERREUR` | state absent ou différent, découverte ou échange du code en échec ou sans réponse en 5 secondes | ACC-07-S3, ACC-16-S2 |
+| vers `REFUSEE` | `error` renvoyé par le fournisseur avec le bon state ; message choisi dans une liste fixe | ACC-07-S4 |
+| `CONNECTE` vers `CONNECTE` | minuterie posée à l'installation des jetons : avant l'expiration, d'une avance de 20 % de la durée restante, 60 secondes au plus | ACC-08-S2 |
+| vers `EXPIREE` | renouvellement refusé ou impossible, ou réponse 401 de l'API pendant une session ouverte | ACC-08-S3, ACC-09-S3 |
+| vers `ANONYME` | déconnexion, depuis tout état ; la fin de session du fournisseur est ouverte | ACC-08-S4 |
+
+Une réponse 403 de l'API ne change pas l'état de la session : elle affiche un refus, ou l'écran « aucun compte ARGOS » pour `INSCRIPTION_SUR_INVITATION` (ACC-09-S4, ACC-09-S5).
+
 ## Critères d'acceptation
 
 Scénarios ACC-01-S1 à ACC-06-S1 du changement, couverts par les tests de `argos-server/src/test/java/io/argos/api/comptes/`.

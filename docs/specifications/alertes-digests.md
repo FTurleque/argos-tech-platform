@@ -116,6 +116,136 @@ flowchart TD
 
 Seuls les impacts établis qui satisfont une règle immédiate déclenchent une alerte, une seule fois par canal. Un élément alerté immédiatement n'est pas repris dans un résumé.
 
+### DF-ALR-2 — État d'envoi d'un message
+
+- **Question** : quels états un message (alerte, résumé, rappel ou annonce) traverse-t-il entre son enregistrement et sa diffusion, échecs et annulation compris ?
+- **Type** : UML états (stateDiagram-v2)
+- **Portée** : [EXISTANT] — colonne `alerte.etat` (migrations `V8__alertes_et_resumes.sql` et `V20__etat_traitement_impacts.sql`), `argos-server/src/main/java/io/argos/alerting/EnvoiAlertes.java`, `argos-server/src/main/java/io/argos/alerting/AlertesSansObjet.java`, `argos-server/src/main/java/io/argos/alerting/MoteurAlertes.java` (`creerImmediates`), `argos-server/src/main/java/io/argos/alerting/ConsultationAlertes.java` (`remettre`) ; `alerting/EchecSmtpTest`, `alerting/AlertesImpactsTraitesTest`, `alerting/AdresseVerifieeTest`
+- **Exigences** : ALR-03, ALR-06, ALR-07, ALR-08, ALR-10
+
+```mermaid
+stateDiagram-v2
+    state "EN_ATTENTE" as Attente
+    state "ENVOYEE" as Envoyee
+    state "EN_ECHEC" as Echec
+    state "ANNULEE" as Annulee
+
+    [*] --> Attente: message enregistré
+    Attente --> Envoyee: e-mail accepté par le relais
+    Attente --> Envoyee: remise confirmée par le poste
+    Attente --> Attente: échec passager, tentative comptée
+    Attente --> Echec: échec définitif ou tentatives épuisées
+    Attente --> Annulee: plus aucun impact actif visible
+    Annulee --> Attente: impact de nouveau publié
+    Envoyee --> [*]
+    Echec --> [*]
+```
+
+| Transition | Règle | Preuve |
+|---|---|---|
+| Enregistrement | toute alerte, tout résumé, tout rappel et toute annonce naît `EN_ATTENTE` ; la tâche `argos-envoi-alertes` le diffuse (ALR-10-S2) | `MoteurAlertes#creerImmediates`, `ResumesPeriodiques`, `RappelsRadar` |
+| E-mail accepté | réservation du message (`FOR UPDATE SKIP LOCKED`, bail de 5 minutes), envoi hors transaction, puis enregistrement | `EnvoiAlertes#tenter` |
+| Remise par le poste | aucun canal `DESKTOP` n'est implémenté côté serveur : le message attend `POST /api/v1/alertes/{id}/remise` | `CanalDiffusion`, `ConsultationAlertes#remettre` |
+| Échec passager | relais injoignable ou panne d'accès aux données : prochain essai après 1 minute, délai doublé, 30 minutes au plus | `EnvoiAlertes#delai`, `argos.alerting.envoi.delai-initial`, `delai-max` |
+| Échec définitif | adresse vérifiée absente (ALR-08), contenu illisible, ou cinquième tentative en échec (`argos.alerting.envoi.tentatives-max`) ; le message reste consultable (ALR-06-S2) | `CanalEmail#diffuser`, `EnvoiAlertes#tenter` |
+| Annulation | alerte immédiate seulement : le destinataire voit des impacts du signal et aucun n'est `ouvert` ou `confirmé` ; contrôlée à l'événement `ImpactsTraites` et à chaque réservation (ALR-07-S1) | `AlertesSansObjet#annuler`, `AlertesSansObjet#annulerSiSansObjet` |
+| Rétablissement | la même ligne repasse `EN_ATTENTE`, tentatives à zéro ; une alerte dans un autre état n'est pas réécrite (ALR-03) | `MoteurAlertes#creerImmediates` |
+
+Un message `ENVOYEE` ou `EN_ECHEC` ne change plus d'état par l'envoi : un rejeu de l'évaluation ne recrée ni ne réécrit une alerte immédiate déjà enregistrée, la clé (signal, compte, canal) étant unique (ALR-03). `ANNULEE` ne concerne que les alertes immédiates ; un résumé dont tous les éléments ont perdu leur objet n'est pas créé (DF-ALR-3). La confirmation de remise écrit `ENVOYEE` sans lire l'état de départ : elle suppose que le poste ne confirme que les alertes qu'il a lues `EN_ATTENTE`.
+
+### DF-ALR-3 — Composition d'un résumé périodique
+
+- **Question** : comment un résumé est-il composé à l'heure dite, et quand n'en part-il aucun ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] — `argos-server/src/main/java/io/argos/alerting/ResumesPeriodiques.java` (`composer`, `trier`, `enregistrerResume`), `argos-server/src/main/java/io/argos/alerting/AbonnementsDesProfils.java`, `argos-server/src/main/java/io/argos/impact/ImpactQueries.java` (`forSignals`) ; `alerting/AlertesTest`, `alerting/AlertesImpactsTraitesTest`, `alerting/AlertesProfilsActifsTest`
+- **Exigences** : ALR-04, ALR-07, ALR-12
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    participant Plan as Quarkus Scheduler
+    participant Res as ResumesPeriodiques
+    participant DB as PostgreSQL
+    participant Imp as ImpactQueries
+    participant Prof as AbonnementsDesProfils
+    participant Env as EnvoiAlertes
+    participant Mail as Relais SMTP
+
+    Plan->>Res: argos-resume-quotidien ou argos-resume-hebdomadaire
+    Res->>DB: destinataires et canaux ayant des resume_element en attente
+    loop chaque destinataire et canal
+        Res->>DB: retirer les éléments déjà alertés immédiatement, lire les autres
+        Res->>Imp: forSignals sous le compte du destinataire (RLS, impacts actifs)
+        Res->>Prof: repartir les abonnements selon les profils actifs
+        Res->>DB: supprimer les éléments sans impact visible ou retenus par un seul profil inactif
+        alt aucun élément restant
+            Note over Res: aucun résumé (ALR-04-S2, ALR-07-S2, ALR-12-S1)
+        else au moins un élément
+            Res->>DB: INSERT alerte DAILY ou WEEKLY, EN_ATTENTE, éléments rattachés
+        end
+    end
+    Res->>Env: envoyer(résumés créés)
+    Env->>Mail: e-mail du résumé (canal EMAIL)
+```
+
+| Étape | Précision | Preuve |
+|---|---|---|
+| Déclenchement | 08:00 chaque jour et le lundi, fuseau `argos.alerting.fuseau`, sans exécution concurrente | `ResumesPeriodiques#quotidien`, `#hebdomadaire` |
+| Élément déjà alerté | retiré si une alerte immédiate non annulée du même signal existe pour le compte, quel que soit son canal | `ResumesPeriodiques#retirerDejaAlertes` |
+| Impacts relus | sous le rôle `argos_app` et le compte du destinataire : seuls les impacts `ouvert` et `confirmé` de ses espaces | `ImpactQueries#forSignals` |
+| Profil inactif | élément retiré s'il est retenu par une règle masquée et par aucune règle appliquée de même canal et de même fréquence | `ResumesPeriodiques.ReglesDuResume#masquent` |
+| Unicité | un résumé par compte, canal, fréquence et échéance : un rejeu de la tâche n'en crée pas un second | index `alerte_resume_uk`, `ResumesPeriodiques#creerAlerteResume` |
+| Isolation | l'échec du résumé d'un destinataire n'empêche pas les suivants ; une erreur imprévue est relancée en fin de passage | `ResumesPeriodiques#composer` |
+
+Le tri a lieu à la composition, pas à l'enregistrement de l'élément : un impact écarté ou un profil désactivé entre-temps retire l'élément sans laisser de trace dans le résumé. L'envoi suit ensuite les états de DF-ALR-2 ; un résumé au canal `DESKTOP` attend sa remise par le poste.
+
+### DF-ALR-4 — Messages et éléments de résumé
+
+- **Question** : quels objets le module enregistre-t-il, et quelles règles d'unicité les tiennent ?
+- **Type** : UML classes (modèle conceptuel, pas un schéma de base)
+- **Portée** : [EXISTANT] — tables `alerte` et `resume_element` (migrations `V8__alertes_et_resumes.sql`, `V12__radar_et_standards.sql`, `V20__etat_traitement_impacts.sql`), `argos-server/src/main/java/io/argos/alerting/CanalDiffusion.java`, `argos-server/src/main/java/io/argos/alerting/CanalEmail.java` ; `alerting/AlertesTest#cleDIdempotenceUniqueParSignalCompteEtCanal`
+- **Exigences** : ALR-03, ALR-04, ALR-06
+
+```mermaid
+classDiagram
+    class Message {
+        nature
+        canal : EMAIL ou DESKTOP
+        etat
+        tentatives
+        contenu
+    }
+    class ElementDeResume {
+        frequence : DAILY ou WEEKLY
+        canal
+        enregistreLe
+    }
+    class Compte
+    class Signal
+    class CanalDiffusion {
+        <<interface>>
+        code()
+        diffuser(MessageAlerte)
+    }
+    class CanalEmail
+
+    Message "0..*" --> "1" Compte : destinataire
+    Message "0..*" --> "0..1" Signal : alerte immédiate
+    ElementDeResume "0..*" --> "1" Compte : destinataire
+    ElementDeResume "0..*" --> "1" Signal : élément cité
+    ElementDeResume "0..*" --> "0..1" Message : résumé qui le reprend
+    CanalDiffusion <|.. CanalEmail
+    CanalDiffusion ..> Message : diffuse
+```
+
+| Nature du message | Champs propres | Unicité |
+|---|---|---|
+| `IMMEDIATE` | signal | un message par signal, compte et canal (`alerte_immediate_uk`) |
+| `DAILY`, `WEEKLY` | fin de période | un message par compte, canal, nature et fin de période (`alerte_resume_uk`) |
+| `RAPPEL`, `ANNONCE` | clé `cle_radar` | un message par compte, canal et clé (`alerte_radar_uk`) |
+
+`Message` est la table `alerte` et `ElementDeResume` la table `resume_element` ; `Compte` et `Signal` appartiennent aux modules `workspace` et `signal`. La contrainte `alerte_nature_ck` impose à chaque nature ses champs et interdit ceux des autres. Un élément de résumé est unique par compte, signal, fréquence et canal, et reste en attente tant qu'aucun résumé ne le reprend. `CanalEmail` est la seule implémentation de `CanalDiffusion` : un message `DESKTOP` n'est pas poussé par le serveur, le poste le lit et confirme sa remise.
+
 ## Critères d'acceptation
 
 Scénarios ALR-01-S1 à ALR-06-S2 du changement ; QS-10 (résilience sans IA) ; ALR-09-S1 à ALR-09-S3 du changement [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/specs/alertes-digests/spec.md) [EXIGENCE] ; ALR-11-S1 à ALR-12-S2 du changement [`limiter-alertes-aux-profils-actifs`](/openspec/changes/archive/2026-12-22-limiter-alertes-aux-profils-actifs/specs/alertes-digests/spec.md) [EXIGENCE].

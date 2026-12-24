@@ -144,7 +144,7 @@ Source : AUD-PER-33, réserve d'AUD-PER-10 (/docs/project/audits/2026-11-28/find
 
 ### Requirement: PERF-06 Historique des standards et suggestions paginés
 Le système DOIT (MUST) restituer l'historique d'une technologie du référentiel et les suggestions de l'IA d'un espace par pages au format commun (PERF-03), triées de façon stable, sans changer les éléments restitués. La page des suggestions DOIT (MUST) porter le nombre de suggestions en attente de l'espace.
-Source : ADR-0040 ; DÉCISION — porteur du projet, 2026-12-01. Statut : [EXIGENCE].
+Source : ARCH-0059 (Accepté ; remplace ADR-0040) ; DÉCISION — porteur du projet, 2026-12-01. Statut : [EXIGENCE].
 
 #### Scenario: PERF-06-S1 Historique par pages
 - **GIVEN** une technologie du référentiel qui porte trois valeurs successives

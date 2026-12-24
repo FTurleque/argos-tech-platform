@@ -10,6 +10,8 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », compt
 - [x] 1.3 Module `emploi` et arêtes `emploi → catalog`, `emploi → ingestion`, `api → emploi` dans `ModuleBoundariesTest` — vérification : `ModuleBoundariesTest` passe
 - [x] 1.4 Migration Flyway : `rome_metier`, `rome_appellation`, `emploi_publication` — couvre INV-8 — vérification : migration appliquée par les tests d'intégration
 - [x] 1.5 `ReferentielMetiers` : import versionné du ROME, recherche par intitulé ou appellation — couvre EMP-02 — vérification : `ReferentielMetiersTest` passe
+- [ ] 1.6 Reporter DC-8 (classDiagram : métier, territoire, publication, abonnement) dans la fiche [`profil-emploi`](/docs/specifications/profil-emploi.md) sous le numéro `DF-EMP-n` libre, avec les noms du code (`IdentifiantBarometre`, `IndicateursMarche.Barometre`, `Indicateur`, `Valeur`, `ReferentielMetiers.Metier`) ; inventaire de [`README`](/docs/specifications/README.md) complété — couvre EMP-02, EMP-05 — partie : Veilles spécialisées — vérification : `node scripts/verifier-docs.mjs` passe et le diagramme est rendu sans erreur par l'outil de validation Mermaid
+- [ ] 1.7 Reporter DC-12 (paquets : `api`, `emploi`, `catalog`, `ingestion`, port `ControleBarometres` de `workspace`) dans la fiche [`profil-emploi`](/docs/specifications/profil-emploi.md) sous le numéro `DF-EMP-n` libre ; inventaire de [`README`](/docs/specifications/README.md) complété — couvre ABO-12, EMP-07 — parties : Surfaces, Veilles spécialisées — vérification : `ModuleBoundariesTest` porte les arêtes dessinées et `node scripts/verifier-docs.mjs` passe
 
 ## 2. Suivi
 
@@ -17,6 +19,8 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », compt
 - [x] 2.2 Filtre `BAROMETRE` dans `SubscriptionService` : métier et territoire connus, territoire de France, refus pour une équipe — couvre ABO-12, EMP-03-S2 — vérification : `SubscriptionTest` passe
 - [x] 2.3 `BarometresResource` : métiers, territoires, suivre, ne plus suivre, activation du profil ; contrat OpenAPI — couvre EMP-03 — vérification : `BarometresResourceTest` et `ContratClientIhmTest` passent
 - [x] 2.4 Fonctions privilégiées des couples à collecter et du nombre de personnes avec seuil de 5 — couvre EMP-07 — vérification : `BarometresResourceTest` passe
+- [ ] 2.5 Reporter DC-9 (séquence : suivre un baromètre, refus 400 et plafond de 50) dans la fiche [`profil-emploi`](/docs/specifications/profil-emploi.md) sous le numéro `DF-EMP-n` libre ; inventaire de [`README`](/docs/specifications/README.md) complété — couvre EMP-03, EMP-07, ABO-12 — parties : Surfaces, Comptes, espaces, abonnements — vérification : `node scripts/verifier-docs.mjs` passe et le diagramme est rendu sans erreur par l'outil de validation Mermaid
+- [ ] 2.6 Reporter DC-13 (cas d'utilisation : utilisateur connecté, exploitant) dans la fiche [`profil-emploi`](/docs/specifications/profil-emploi.md) sous le numéro `DF-EMP-n` libre ; inventaire de [`README`](/docs/specifications/README.md) complété — couvre EMP-02, EMP-03, EMP-09 — parties : IHM, Surfaces, Exploitation et livraison — vérification : `node scripts/verifier-docs.mjs` passe et le diagramme est rendu sans erreur par l'outil de validation Mermaid
 
 ## 3. Collecte et restitution
 
@@ -25,6 +29,8 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », compt
 - [x] 3.3 Rubrique « Marché du travail » dans « Actualités », thème « Emploi », mention France Travail — couvre EMP-01, EMP-05 — vérification : `ActualitesEmploiTest` (nouvelle classe, thème « Emploi ») et `ActualitesParThemeTest` passent
 - [x] 3.4 Exclusion des éléments `BAROMETRE` des digests, alertes et notifications du poste — couvre EMP-08 — vérification : `BarometresHorsDigestsTest` (module `alerting`) et `BarometresHorsSignauxTest` passent
 - [x] 3.5 Journaux sans code ROME ni territoire liés à un compte ; baromètres absents des vues d'administration — couvre EMP-09 — vérification : `BarometresJournauxTest` (capture des journaux), `CollecteIndicateursTest` (journal de collecte) et `SubscriptionTest` passent
+- [ ] 3.6 Reporter DC-10 (séquence : passage de collecte, arrêt et échecs) dans la fiche [`profil-emploi`](/docs/specifications/profil-emploi.md) sous le numéro `DF-EMP-n` libre ; inventaire de [`README`](/docs/specifications/README.md) complété — couvre EMP-04, EMP-09 — parties : Veilles spécialisées, Collecte et signaux — vérification : `node scripts/verifier-docs.mjs` passe et le diagramme est rendu sans erreur par l'outil de validation Mermaid
+- [ ] 3.7 Reporter DC-11 (séquence : thème « Emploi » d'« Actualités » pour un seul compte) dans la fiche [`profil-emploi`](/docs/specifications/profil-emploi.md) sous le numéro `DF-EMP-n` libre ; inventaire de [`README`](/docs/specifications/README.md) complété — couvre EMP-01, EMP-05, EMP-06 — parties : Surfaces, Veilles spécialisées — vérification : `node scripts/verifier-docs.mjs` passe et le diagramme est rendu sans erreur par l'outil de validation Mermaid
 
 ## 4. IHM et documentation
 
@@ -47,16 +53,16 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », compt
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| EMP-01 | S1 à S3 | Composants / DC-7 | 2.1, 3.3, 5.2 | `ManifesteEmploiTest` ; `ActualitesEmploiTest` (EMP-01-S1 ; EMP-01-S3 : `lesBarometresSontCeuxDeLAppelantEtAbsentsDeMaVeille`) ; `ThemeSourceWebTest` (EMP-01-S2) | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
-| EMP-02 | S1, S2 | Modèle de domaine / DC-8 | 1.4, 1.5, 6.3 | `ReferentielMetiersTest`, `ImportReferentielMetiersTest` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
-| EMP-03 | S1 à S8 | Traitements ; Contrats d'interface | 2.2, 2.3, 4.1, 5.1, 6.1, 6.2, 6.3 | `BarometresResourceTest`, `SubscriptionTest`, Vitest `marche.spec.ts` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
-| EMP-04 | S1 à S3 | Traitements ; Performance | 1.2, 3.1 | `CollecteIndicateursTest`, `ClientMarcheTravailTest` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
-| EMP-05 | S1 à S3 | D8 / DC-8 | 3.2, 3.3, 5.3 | `IndicateursMarcheTest`, `ActualitesEmploiTest` (EMP-05-S3 : `unElementParBarometreEtParPublication`, `lElementPorteLaDateDePublicationDeFranceTravail`, `emp05S1Comparaison`), Vitest `actualites.spec.ts` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
-| EMP-06 | S1 | D8 | 3.2 | `IndicateursMarcheTest`, `ActualitesEmploiTest` (EMP-06-S1) | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
-| EMP-07 | S1 | Sécurité et isolation | 2.4, 4.1 | `BarometresResourceTest`, `SchemaEmploiTest` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
+| EMP-01 | S1 à S3 | Composants / DC-7 ; Traitements / DC-11 | 2.1, 3.3, 5.2 | `ManifesteEmploiTest` ; `ActualitesEmploiTest` (EMP-01-S1 ; EMP-01-S3 : `lesBarometresSontCeuxDeLAppelantEtAbsentsDeMaVeille`) ; `ThemeSourceWebTest` (EMP-01-S2) | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
+| EMP-02 | S1, S2 | Modèle de domaine / DC-8 ; Cas d'utilisation / DC-13 | 1.4, 1.5, 1.6, 2.6, 6.3 | `ReferentielMetiersTest`, `ImportReferentielMetiersTest` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
+| EMP-03 | S1 à S8 | Traitements / DC-9 ; Cas d'utilisation / DC-13 ; Contrats d'interface | 2.2, 2.3, 2.5, 2.6, 4.1, 5.1, 6.1, 6.2, 6.3 | `BarometresResourceTest`, `SubscriptionTest`, Vitest `marche.spec.ts` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
+| EMP-04 | S1 à S3 | Traitements / DC-10 ; Performance | 1.2, 3.1, 3.6 | `CollecteIndicateursTest`, `ClientMarcheTravailTest` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
+| EMP-05 | S1 à S3 | D8 / DC-8 ; Traitements / DC-11 | 1.6, 3.2, 3.3, 3.7, 5.3 | `IndicateursMarcheTest`, `ActualitesEmploiTest` (EMP-05-S3 : `unElementParBarometreEtParPublication`, `lElementPorteLaDateDePublicationDeFranceTravail`, `emp05S1Comparaison`), Vitest `actualites.spec.ts` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
+| EMP-06 | S1 | D8 ; Traitements / DC-11 | 3.2, 3.7 | `IndicateursMarcheTest`, `ActualitesEmploiTest` (EMP-06-S1) | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
+| EMP-07 | S1 | Sécurité et isolation ; Paquets / DC-12 ; Traitements / DC-9 | 1.7, 2.4, 2.5, 4.1 | `BarometresResourceTest`, `SchemaEmploiTest` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
 | EMP-08 | S1 | D9 | 3.4 | `BarometresHorsSignauxTest`, `BarometresHorsDigestsTest` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
-| EMP-09 | S1, S2 | Sécurité ; Observabilité | 3.5 | `SubscriptionTest`, `BarometresJournauxTest`, `GestionErreursRessourceTest` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
-| ABO-12 | S1 à S4 | Contrats d'interface | 2.2 | `SubscriptionTest`, `SubscriptionServiceTest` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
+| EMP-09 | S1, S2 | Sécurité ; Observabilité ; DC-10, DC-13 | 2.6, 3.5, 3.6 | `SubscriptionTest`, `BarometresJournauxTest`, `GestionErreursRessourceTest` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
+| ABO-12 | S1 à S4 | Contrats d'interface ; Traitements / DC-9 ; Paquets / DC-12 | 1.7, 2.2, 2.5 | `SubscriptionTest`, `SubscriptionServiceTest` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
 
 ## Workflow follow-up
 

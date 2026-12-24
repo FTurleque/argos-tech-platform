@@ -142,6 +142,109 @@ flowchart TD
 
 La page part toujours avant l'appel au modèle ; le résumé produit paraît à la consultation suivante, et à chaque refus les faits restent affichés.
 
+### DF-IAG-3 — Que fait la passerelle d'une demande, étape par étape ?
+
+- **Question** : dans quel ordre la passerelle contrôle, appelle et trace une demande, et que rend-elle à chaque refus ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] — `io.argos.aigateway.PasserelleIa` (`demander`, `appelerModele`, `conclure`), `QuotasIa`, `ValidationSortie`, `io.argos.audit.JournalAppelsIa` ; `aigateway/PasserelleIaUnitaireTest` (`iag01S1ResumeDAlerteTraceAvecModelePromptJetonsCoutEtEmpreinte`, `iag02S1DonneeConfidentielleRefuseeSansEnvoiEtJournalisee`, `iag03S1QuotaDEspaceEpuiseRefuseSansAppel`, `reservationRendueQuandLeFournisseurNEstPasJoint`, `iag04S1FicheSansDateDEffetRejeteeEtJournalisee`). L'entrée est un module du serveur : la passerelle n'a ni route ni outil MCP. Les classes sont en D-29, la production des résumés de veille autour de cet appel en D-25.
+- **Exigences** : IAG-01, IAG-02, IAG-03, IAG-04, IAG-05, IAG-07, IAG-09
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    participant App as module appelant
+    participant Pass as PasserelleIa
+    participant Filtre as FiltreDonnees
+    participant Quotas as QuotasIa (ia_quota_jour)
+    participant Four as FournisseurModele
+    participant Valid as ValidationSortie
+    participant Journal as JournalAppelsIa (ia_appel)
+
+    App->>Pass: demander(DemandeIa)
+    alt entrée CONFIDENTIAL ou RESTRICTED
+        Pass->>Journal: enregistrer REFUS_CLASSE
+        Pass-->>App: refus, rien n'est transmis
+    else classes PUBLIC et INTERNAL
+        Pass->>Filtre: filtrer chaque entrée
+        Filtre-->>Pass: texte masqué et borné
+        Pass->>Quotas: reserver(espace, compte, sous-budget)
+        alt un compteur est à sa limite
+            Quotas-->>Pass: plafond ou quota atteint
+            Pass->>Journal: enregistrer l'issue du quota
+            Pass-->>App: refus, aucun appel au modèle
+        else ACCORDEE
+            Pass->>Four: executer(Requete) avec la borne de jetons
+            alt panne ou refus du fournisseur
+                Pass->>Quotas: liberer si la demande n'est pas partie
+                Pass->>Journal: enregistrer INDISPONIBLE
+                Pass-->>App: refus
+            else réponse reçue
+                Pass->>Valid: valider(prompt, texte, entrées)
+                alt sortie rejetée
+                    Pass->>Journal: enregistrer SORTIE_INVALIDE
+                    Pass-->>App: refus, motif compté
+                else sortie conforme
+                    Pass->>Journal: enregistrer PRODUIT
+                    Pass-->>App: champs, mention et sources
+                end
+            end
+        end
+    end
+```
+
+Chaque branche rend une `ReponseIa` : l'appelant lit son `Issue` et poursuit sans IA dès qu'elle n'est pas `PRODUIT`. Le tableau reprend chaque refus ; les trois premiers ne figurent pas dans le diagramme.
+
+| Refus | Issue rendue | Ligne dans `ia_appel` | Compteur de quota |
+|---|---|---|---|
+| IA désactivée (`argos.ia.active=false`) | `DESACTIVEE` | aucune, sauf la trace demandée par `ProductionResumes` (`tracerDesactivee`) | intact |
+| Secret ou jeton dans une entrée | `REFUS_DONNEE_SENSIBLE` | oui | intact |
+| Compteurs de quota illisibles (panne de la base) | `INDISPONIBLE` | aucune | intact |
+| Classe interdite | `REFUS_CLASSE` | oui | intact |
+| Plafond ou quota atteint | `PLAFOND_INSTANCE`, `QUOTA_ESPACE`, `QUOTA_COMPTE` | oui | réservation annulée |
+| Fournisseur injoignable ou refus avant l'inférence | `INDISPONIBLE` | oui | rendu |
+| Fournisseur en erreur, trop lent ou appel interrompu | `INDISPONIBLE` | oui | compté |
+| Sortie rejetée par `ValidationSortie` | `SORTIE_INVALIDE` | oui, avec les jetons | compté |
+
+La ligne écrite porte la tâche, la version du prompt, le fournisseur, le modèle, l'espace, l'issue, les jetons, le coût, l'empreinte des entrées filtrées et le nombre de valeurs masquées (IAG-01). Un rejet incrémente en plus `argos_ia_sorties_rejetees_total` sous son motif (IAG-09). Le sous-budget des résumés de veille épuisé est rendu comme `QUOTA_ESPACE`, ou comme `PLAFOND_INSTANCE` pour un élément sans espace.
+
+### DF-IAG-4 — Par quels états passe la clé d'un résumé de veille ?
+
+- **Question** : que devient la demande de résumé d'un élément de veille, de la première lecture de la page à la purge, échecs compris ?
+- **Type** : UML états
+- **Portée** : [EXISTANT] — `io.argos.aigateway.ProductionResumes` (`demander`, `produire`, `cleADifferer`), `ResumesConserves`, `ConservationResumesIa`, migration `V49__resumes_ia_des_elements_de_veille.sql` ; `aigateway/ProductionResumesTest` (`demandeIdempotenteParSaCle`, `iag06S3ModeleEnPanneNouvelEssaiApresLeDelai`, `sortieRejeteeRedemandeeSeulementApresSonDelaiPropre`, `filePleineRefuseSansBloquerLAppelant`, `resumeDejaConserveParUneAutreInstance`)
+- **Exigences** : IAG-06, IAG-03, IAG-07, IAG-08
+
+```mermaid
+stateDiagram-v2
+    [*] --> SansResume
+    SansResume --> EnProduction : demande, file libre
+    SansResume --> SansResume : file pleine
+    EnProduction --> EnProduction : même clé redemandée
+    EnProduction --> Conserve : sortie validée
+    EnProduction --> Differe : refus, panne ou rejet
+    Differe --> Differe : demande avant le délai
+    Differe --> SansResume : délai de reprise écoulé
+    Conserve --> [*] : purge à 365 jours
+```
+
+La clé est le triplet nature, élément et version du prompt (`CleResume`) : une version nouvelle du prompt ouvre une clé neuve, sans résumé. Seul `Conserve` est écrit en base, dans `ia_resume` ; les états `EnProduction` et `Differe` vivent dans la mémoire du serveur et se perdent au redémarrage, la clé redevenant demandable. Aucune transition ne ramène un résumé conservé en production : `ResumesConserves#conserver` n'écrase jamais une ligne (`ON CONFLICT DO NOTHING`).
+
+| Transition | Suite rendue par `demander` | Compteur `argos_ia_resumes_total` | Précision |
+|---|---|---|---|
+| demande, file libre | `DEMANDEE` | selon l'issue de la production | la page est rendue sans attendre |
+| file pleine | `FILE_PLEINE` | `FILE_PLEINE` | file de `argos.ia.resumes.file` demandes (64) |
+| même clé redemandée | `DEJA_EN_COURS` | aucun | une seule production par clé |
+| sortie validée | sans objet | `PRODUIT`, ou `DEJA_CONSERVE` si une autre instance l'a écrit | résumé visible à la lecture suivante |
+| refus, panne ou rejet | sans objet | `REFUSE`, ou `ECHEC` pour une erreur imprévue | le motif fixe la portée et le délai du report |
+| demande avant le délai | `DIFFEREE` | `DIFFEREE` | aucun appel à la passerelle |
+| IA désactivée | `INACTIVE` | `DESACTIVEE` | la clé reste sans résumé, tracée une fois par délai |
+
+| Motif du report | Portée | Délai de reprise |
+|---|---|---|
+| Quota de l'espace, ou sous-budget des éléments sans espace | l'espace imputé seul, les autres espaces gardent la clé demandable | `argos.ia.resumes.nouvel-essai` (15 minutes) |
+| Plafond de l'instance, panne du fournisseur, refus de classe ou de secret, erreur imprévue | la clé, pour tous les espaces | `argos.ia.resumes.nouvel-essai` (15 minutes) |
+| Sortie rejetée (`SORTIE_INVALIDE`) | la clé, pour tous les espaces | `argos.ia.resumes.nouvel-essai-sortie-invalide` (24 heures) |
+
 ## Critères d'acceptation
 
 Scénarios IAG-01-S1 à IAG-05-S1 du changement ; IAG-06-S1 à S5 du changement `enrichir-ma-veille` ; IAG-07-S1 à IAG-08-S3 du changement `fiabiliser-resumes-ia` ; IAG-09-S1 et S2 du changement `motiver-les-rejets-ia` ; IAG-10-S1 à IAG-12-S1 du changement `fournisseur-heimdall` ; QS-08, QS-09, QS-15. Preuves : matrice de [`tasks.md`](/openspec/changes/archive/2026-11-17-encadrer-appels-ia/tasks.md#matrice-de-traçabilité).

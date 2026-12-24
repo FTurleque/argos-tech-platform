@@ -135,10 +135,10 @@ sequenceDiagram
             Ing->>Ing: normaliser (voir DF-COL-2)
             Ing->>Sig: créer ou historiser le signal (source + identifiant externe)
             Sig->>DB: enregistrer signal, version et provenance
+            Ing->>DB: avancer le curseur jusqu'à cet avis, dans la même transaction
             Sig--)Vuln: signal enregistré
             Vuln->>DB: placer le signal à CVE dans la file d'enrichissement
         end
-        Ing->>DB: avancer le curseur après persistance durable
     else 429 avec Retry-After, timeout ou 5xx
         OSV--xIng: erreur transitoire
         Ing->>DB: enregistrer tentative et erreur, curseur inchangé
@@ -160,7 +160,7 @@ sequenceDiagram
     end
 ```
 
-Le curseur n'avance qu'en fin de lot, après l'enregistrement durable des signaux (COL-05) : une panne entre deux avis fait rejouer le lot, et l'idempotence (COL-03) absorbe les avis déjà enregistrés. L'enrichissement est facultatif et différé : la synchronisation n'attend aucune source secondaire (COL-04-S4), et un enrichissement manquant est repris par la file (COL-04-S3). Le débit vers NVD est tenu en mémoire, propre à l'instance ; les CVE auxquelles NVD a répondu pour la demande en cours le sont aussi, si bien qu'un signal qui en porte plus qu'une fenêtre n'en admet progresse d'un passage à l'autre, et qu'elles sont réinterrogées après un redémarrage (DF-COL-4). La synchronisation se lance à la demande de l'exploitant par l'API d'exploitation, ou toutes les heures par le planificateur (COL-09, changement `automatiser-chaine-veille`) : la tâche planifiée suit la même séquence, saute une source déjà en cours de synchronisation (index unique `sync_run_one_running`) et retente une source `DEGRADED` [EXISTANT, 2026-11-19].
+Le curseur avance avec chaque avis, dans la transaction qui l'enregistre ou le met à l'écart (COL-05) [EXISTANT] — `argos-server/src/main/java/io/argos/ingestion/AdvisoryPersister.java` (`persist`, `persistFailure`), `SyncStore#advanceCursor` : une panne entre deux avis fait reprendre la lecture après le dernier avis enregistré, et l'idempotence (COL-03) absorbe un avis reçu deux fois. L'enrichissement est facultatif et différé : la synchronisation n'attend aucune source secondaire (COL-04-S4), et un enrichissement manquant est repris par la file (COL-04-S3). Le débit vers NVD est tenu en mémoire, propre à l'instance ; les CVE auxquelles NVD a répondu pour la demande en cours le sont aussi, si bien qu'un signal qui en porte plus qu'une fenêtre n'en admet progresse d'un passage à l'autre, et qu'elles sont réinterrogées après un redémarrage (DF-COL-4). La synchronisation se lance à la demande de l'exploitant par l'API d'exploitation, ou toutes les heures par le planificateur (COL-09, changement `automatiser-chaine-veille`) : la tâche planifiée suit la même séquence, saute une source déjà en cours de synchronisation (index unique `sync_run_one_running`) et retente une source `DEGRADED` [EXISTANT, 2026-11-19].
 
 ### DF-COL-2 — Traitement d'un avis reçu
 
@@ -232,6 +232,90 @@ stateDiagram-v2
 ```
 
 Un signal abandonné reste dans la table de la file, daté, hors des passages et du rattrapage. La jauge `argos_enrichissement_file` compte les signaux échus, reportés et abandonnés. Un signal demandé de nouveau (avis modifié) pendant un passage dont l'enrichissement échoue ou est différé par le débit vers NVD n'est ni reporté, ni différé, ni abandonné par ce passage : il reste échu pour le passage suivant, avec ses tentatives, sans compter la tentative ratée (COL-15 ; même garde que la file de corrélation, COR-16) [EXISTANT] — `signal/FileAttente#reporter` et `#abandonner` (gardés par `demande_le`), `vulnintel/FileEnrichissement#differer` ; vérifiée par `chain/EnrichmentTest#signalModifiePendantUnPassageEnEchecResteEchu` et `#signalModifiePendantUnPassageDiffereResteEchu` ; [DÉCISION] du porteur du projet, 2026-12-05 ; aucune exigence de la spec de référence ne l'énonce pour la file d'enrichissement (changement `garantir-correlation-signaux`, archivé le 2026-12-09 ; COL-15 inchangée) : ligne non classée [EXIGENCE]. Un avis souvent modifié et toujours en échec voit donc son abandon retardé [DÉCISION — décision du porteur du projet, 2026-12-05].
+
+### DF-COL-5 — Cycle de vie d'un traitement de synchronisation
+
+- **Question** : par quels états passe un traitement de synchronisation (`sync_run`), et quelles écritures lui sont refusées ?
+- **Type** : UML états (stateDiagram-v2)
+- **Portée** : existant vérifié [EXISTANT] — `argos-server/src/main/java/io/argos/ingestion/SyncStore.java` (`startOrResume`, `attendreReprise`, `abandonner`, `succeed`, `fail`, `recoverExpired`), `argos-server/src/main/java/io/argos/ingestion/SourceSynchronizer.java`, contrainte `state` et index `sync_run_one_running` de `argos-server/src/main/resources/db/migration/V3__collecte_avis_securite.sql` ; `argos-server/src/test/java/io/argos/chain/LancementSynchronisationTest.java`, `argos-server/src/test/java/io/argos/chain/TraitementTenuTest.java`, `argos-server/src/test/java/io/argos/ingestion/SyncRecoveryTest.java`
+- **Exigences** : COL-05, COL-06, COL-09, COL-11, COL-12, COL-14
+
+```mermaid
+stateDiagram-v2
+    [*] --> RUNNING: lancement accepté
+    RUNNING --> RUNNING: erreur transitoire, attente puis reprise
+    RUNNING --> SUCCEEDED: avis enregistrés
+    RUNNING --> FAILED: échec définitif
+    RUNNING --> FAILED: expiré, remplacé
+    RUNNING --> RETRYABLE: interrompu
+    RETRYABLE --> RUNNING: lancement suivant
+    SUCCEEDED --> [*]
+    FAILED --> [*]
+```
+
+Une source a au plus un traitement `RUNNING` (index unique `sync_run_one_running`) : tant qu'il existe et n'a pas expiré, un lancement est refusé, par 409 `SYNCHRONISATION_EN_COURS` pour l'exploitant, par un saut de la source pour l'échéance planifiée (COL-09-S2, COL-12-S2). L'attente d'une nouvelle tentative ne quitte pas `RUNNING` (COL-12-S3). Chaque écriture d'un traitement porte la garde `state = 'RUNNING'` : le fil d'un traitement qui n'est plus `RUNNING` n'avance pas le curseur, ne le marque ni réussi ni en échec, et s'arrête en journalisant la perte (`TraitementPerdu`, COL-14-S2). `SUCCEEDED` et `FAILED` sont terminaux ; aucune transition ne ramène un traitement terminé à `RUNNING`.
+
+| Transition | Déclencheur | Effet | Preuve |
+|---|---|---|---|
+| lancement accepté | demande de l'exploitant ou échéance planifiée, sans traitement `RUNNING` ni `RETRYABLE` | nouvelle ligne `sync_run`, tentatives à zéro | `SyncStore#startOrResume` |
+| erreur transitoire, attente puis reprise | 429, délai dépassé ou 5xx, tentatives restantes (COL-06) | tentative enregistrée dans `sync_attempt`, `next_attempt_at` posé, puis lecture reprise depuis le curseur | `SyncStore#attendreReprise`, `#reprendre` |
+| avis enregistrés | lecture terminée sans erreur | `finished_at` posé, source `NOMINAL` (DF-COL-3) | `SyncStore#succeed`, `#sourceSucceeded` |
+| échec définitif | erreur permanente de la source (`PERMANENT`), tentatives épuisées (`EXHAUSTED`), panne d'accès aux données ou erreur imprévue (`PERMANENT`, COL-11) | `error_kind` et `last_error` posés, échec compté pour l'état de la source (DF-COL-3) | `SourceSynchronizer#apresErreurDeSource`, `#echecPermanent`, `SyncStore#fail`, `#sourceFailed` |
+| expiré, remplacé | lancement suivant alors que la dernière marque de vie date de plus de `argos.ingestion.running-expiry` (30 minutes) | traitement clos, un nouveau traitement démarre depuis le curseur (COL-14) | `SyncStore#startOrResume` |
+| interrompu | attente d'une tentative interrompue ; file des lancements de l'exploitant pleine (409 `LANCEMENT_SATURE`) ; traitement expiré constaté au démarrage du serveur (COL-05-S2) | `next_attempt_at` effacé, tentatives conservées | `SyncStore#abandonner`, `#recoverExpired`, `SourceOperations#lancer`, `SyncRecovery` |
+| lancement suivant | demande de l'exploitant ou échéance planifiée | le traitement `RETRYABLE` le plus ancien de la source est repris, sans nouvelle ligne | `SyncStore#startOrResume` |
+
+### DF-COL-6 — Relance d'une synchronisation depuis « Sources officielles »
+
+- **Question** : que se passe-t-il, de l'écran à la base, quand l'administrateur plateforme relance la synchronisation d'une source, et quand la relance est-elle refusée ?
+- **Type** : UML séquence
+- **Portée** : existant vérifié [EXISTANT] — `argos-ui/src/views/exploitation/SourceAvis.vue`, `argos-ui/src/api/exploitation.ts` (`relancerSynchronisation`), `argos-server/src/main/java/io/argos/api/SourceOperationsResource.java`, `argos-server/src/main/java/io/argos/signal/SourceOperations.java`, `argos-server/src/main/java/io/argos/ingestion/LancementSynchronisation.java` ; `argos-server/src/test/java/io/argos/chain/LancementSynchronisationTest.java`, `argos-ui/tests/vues/sources-officielles.spec.ts`
+- **Exigences** : COL-12, COL-18
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    actor Adm as Administrateur plateforme
+    participant IHM as argos-ui (SourceAvis)
+    participant API as api (SourceOperationsResource)
+    participant Sig as signal (SourceOperations)
+    participant Ing as source-ingestion
+    participant DB as PostgreSQL
+
+    Adm->>IHM: « Relancer la synchronisation »
+    IHM->>API: POST /api/v1/ops/sources/{id}/synchronizations
+    alt compte sans le rôle d'administrateur plateforme
+        API-->>IHM: 403, refus journalisé
+    else source inconnue
+        API-->>IHM: 404
+    else demande recevable
+        API->>Sig: lancer(id)
+        Sig->>Ing: demarrer(id)
+        Ing->>DB: clore le traitement RUNNING expiré, chercher un traitement RUNNING
+        alt traitement RUNNING, attente de reprise comprise
+            API-->>IHM: 409 SYNCHRONISATION_EN_COURS
+        else aucun traitement en cours
+            Ing->>DB: reprendre le traitement RETRYABLE ou créer un traitement RUNNING
+            Sig->>Ing: poursuivreEnFond(id, runId)
+            alt file des lancements pleine
+                Sig->>DB: traitement RETRYABLE
+                API-->>IHM: 409 LANCEMENT_SATURE
+            else lancement admis
+                API-->>IHM: 202 avec sourceId et runId
+                IHM-->>Adm: « Synchronisation démarrée »
+                Ing->>DB: synchroniser en tâche de fond (DF-COL-1)
+            end
+        end
+    end
+```
+
+La réponse 202 précède la fin de la synchronisation : l'écran annonce le démarrage, et l'issue se lit dans l'état de la source après actualisation (COL-12-S1, COL-18-S2). Un refus du serveur est affiché par l'écran sans seconde tentative (COL-18-S3). Après `LANCEMENT_SATURE`, le traitement reste `RETRYABLE` et la prochaine échéance planifiée le reprend (DF-COL-5) ; ce refus n'est porté par aucune exigence de la spec de référence et n'a pas de test côté serveur [EXISTANT] — `SourceOperations#lancer`.
+
+| Élément | Précision | Preuve |
+|---|---|---|
+| Contrôle du rôle | `Access#operator` : compte authentifié, administrateur plateforme, sinon refus `ROLE_INSUFFISANT` | `argos-server/src/main/java/io/argos/api/security/Access.java` |
+| Exécuteur des lancements | un fil, deux au plus, file de huit traitements par défaut (`argos.ingestion.lancement.fils`, `.fils-max`, `.file`) | `LancementSynchronisation` |
+| Codes 409 | `RegleViolee` traduite en 409 avec son code | `argos-server/src/main/java/io/argos/api/GestionErreurs.java` |
 
 ## Critères d'acceptation
 

@@ -127,29 +127,33 @@ Aucune relation ne relie `Subscription` à `Role` : c'est la traduction structur
 
 - **Question** : dans quel ordre les droits et les abonnements s'appliquent-ils quand un utilisateur consulte sa veille ?
 - **Type** : UML séquence
-- **Portée** : existant vérifié (`io.argos.workspace.subscription.SubscriptionService` ; `chain/SubscriptionTest#abo05S1EtS2AucunDroitAccordeParUnAbonnement`)
+- **Portée** : [EXISTANT] `argos-server/src/main/java/io/argos/api/WatchResource.java` (`GET /api/v1/me/watch`), `argos-server/src/main/java/io/argos/api/SignauxAbonnements.java`, `io.argos.workspace.subscription.SubscriptionService#activeFor` ; `chain/SubscriptionTest#abo05S1EtS2AucunDroitAccordeParUnAbonnement`
 - **Exigences** : ABO-03, ABO-04, ABO-05, COR-08
 
 ```mermaid
 %%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     actor U as Utilisateur
-    participant API as API & Security
-    participant Work as workspace
+    participant API as WatchResource (API & Security)
+    participant Work as SubscriptionService (workspace)
+    participant Sig as SignauxAbonnements (API & Security)
+    participant Imp as ImpactQueries (impact)
     participant DB as PostgreSQL (RLS)
 
-    U->>API: consulter ma veille
-    API->>API: authentifier, résoudre les rôles par espace
-    API->>Work: demander la veille de l'utilisateur
-    Work->>DB: lire les abonnements TEAM de son équipe et PERSONAL de l'utilisateur
-    Work->>DB: lire les éléments correspondant aux filtres, dans le périmètre autorisé
+    U->>API: GET /api/v1/me/watch
+    API->>API: authentifier, relire les espaces et les rôles de l'appelant
+    API->>Work: activeFor(compte, espaces)
+    Work->>DB: lire les abonnements ACTIVE, TEAM de ses espaces et PERSONAL du compte
+    DB-->>Work: abonnements applicables, hors facultatifs quittés
+    API->>Sig: pour(abonnements, appelant)
+    Sig->>DB: lire les signaux publics que les filtres retiennent
+    API->>Imp: forSignals(signaux de la page, compte, espaces)
+    Imp->>DB: lire les impacts des seuls espaces de l'appelant
     Note over DB: la RLS limite les données d'espace aux espaces autorisés, quel que soit le filtre
-    DB-->>Work: signaux externes publics et données des seuls espaces autorisés
-    Work-->>API: veille filtrée
-    API-->>U: afficher la veille
+    API-->>U: page de la veille, signaux, motifs et impacts visibles
 ```
 
-Le filtre d'abonnement réduit le résultat, la RLS borne le périmètre : un filtre visant un projet non autorisé ne produit aucune donnée interne de ce projet (ABO-05-S2).
+Le filtre d'abonnement réduit le résultat, la RLS borne le périmètre : un filtre visant un projet non autorisé ne produit aucune donnée interne de ce projet (ABO-05-S2). Le module `workspace` ne lit que les abonnements : les signaux sont lus par `SignauxAbonnements` (par `io.argos.signal.SignalQueries`) et les impacts par `io.argos.impact.ImpactQueries`, pour les seuls signaux de la page.
 
 ### DF-ABO-3 — État d'un abonnement
 
@@ -171,6 +175,60 @@ stateDiagram-v2
 ```
 
 Un abonnement suspendu garde ses critères, son canal et sa fréquence, et ne produit plus de notification (J7) ; sa réactivation ne rejoue pas la période de suspension (ABO-07-S2) [EXIGENCE]. Il ne contribue plus non plus à « Ma veille » : `SubscriptionService#activeFor` ne lit que l'état `ACTIVE` [EXISTANT]. La suppression n'est pas un état : l'abonnement et ses retraits disparaissent (ABO-08). Suspendre, réactiver et supprimer relèvent du propriétaire d'un `PERSONAL` et d'un administrateur de l'espace d'un `TEAM` (ABO-07, ABO-08) [EXIGENCE] ; l'API répond 403 journalisé à un membre non administrateur et 404 à qui ne voit pas l'abonnement, et les politiques RLS `subscription_mise_a_jour` et `subscription_suppression` (V18) appliquent la même règle sous `argos_app` [EXISTANT]. Le retrait (`/leave`) d'un `PERSONAL` est une suspension (P-8 du changement) [EXISTANT — `SubscriptionService#leave`, `chain/SubscriptionTest`]. `GET /api/v1/subscriptions` restitue les abonnements actifs et suspendus, chacun avec son état ; seuls les actifs alimentent les alertes, les résumés et la veille (`activeFor`). La page « Abonnements » (`#/abonnements`) affiche l'état et propose suspendre, réactiver et supprimer (avec confirmation) sur les abonnements personnels ; les abonnements d'équipe y sont affichés sans action (`argos-ui/src/contenu/abonnements.ts`, `actionsAbonnement`) [EXISTANT]. « Ma veille » ne liste aucun abonnement (ABO-13).
+
+### DF-ABO-4 — Création d'un abonnement et ses refus
+
+- **Question** : dans quel ordre l'autorisation, le choix du profil et la validation s'appliquent-ils à une demande de création, et quel refus chacun produit-il ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] `argos-server/src/main/java/io/argos/api/SubscriptionResource.java` (`create`), `argos-server/src/main/java/io/argos/api/security/Access.java`, `argos-server/src/main/java/io/argos/api/ProfilsDesAbonnements.java`, `argos-server/src/main/java/io/argos/workspace/subscription/SuivisUniques.java`, `ValidationAbonnement.java` et `StockageAbonnements.java` du même paquet ; `chain/SubscriptionTest` (`abo01S1AbonnementSansPorteeRefuse`, `abo02S1AbonnementComplet`, `abo06SeulLAdministrateurDeLEspaceCreeUnAbonnementTeam`, `abo09S1NonMembreRecoitIntrouvable`), `api/veille/VeilleParProfilTest`
+- **Exigences** : ABO-01, ABO-02, ABO-06, ABO-09, ABO-10, ABO-11, ABO-14
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    actor U as Utilisateur
+    participant Res as SubscriptionResource
+    participant Acc as Access
+    participant Pro as ProfilsDesAbonnements
+    participant Svc as SubscriptionService
+    participant Val as ValidationAbonnement
+    participant DB as PostgreSQL (RLS)
+
+    U->>Res: POST /api/v1/subscriptions
+    Res->>Acc: authenticated(), puis administrator(espace) pour un TEAM
+    alt TEAM demandé par un non-membre ou un non-administrateur
+        Acc-->>Res: AccesRefuse
+        Res-->>U: 404 ou 403, refus journalisé
+    else appelant autorisé
+        Res->>Pro: aLaCreation(profil, filtres, compte) pour un PERSONAL
+        Res->>Svc: create(demande, compte)
+        Svc->>Val: validate, puis contrôle des filtres
+        alt attribut manquant ou filtre refusé
+            Val-->>Res: SubscriptionRejectedException
+            Res-->>U: 400 ABONNEMENT_INVALIDE, attribut nommé
+        else demande valide
+            Svc->>DB: INSERT subscription, state ACTIVE, sous le compte
+            Res-->>U: 201 abonnement créé
+        end
+    end
+```
+
+L'autorisation précède toute validation : un non-membre qui demande un `TEAM` reçoit 404 sans apprendre si sa demande était valide (ABO-09). Le module `workspace` ne décide d'aucun droit, il reçoit le compte de l'appelant et écrit sous lui, la politique RLS de `subscription` refaisant le contrôle. `SubscriptionService#create` délègue à `SuivisUniques#creer`, qui enchaîne les contrôles du tableau.
+
+| Étape | Refus | Réponse | Exigence |
+|---|---|---|---|
+| `Access#authenticated` | aucun jeton valide | 401 | ACC-01 |
+| `Access#administrator`, seulement pour un `TEAM` qui nomme son espace | non-membre, que l'espace existe ou non | 404 `INTROUVABLE`, journalisé | ABO-09-S1 |
+| `Access#administrator` | membre lecteur ou contributeur | 403 `INTERDIT`, journalisé | ABO-06-S1, ABO-09-S2 |
+| `ProfilsDesAbonnements#aLaCreation` | profil nommé absent du catalogue | 400 `DONNEE_INVALIDE` | ABO-14-S3 |
+| `ValidationAbonnement#validate` | portée, propriétaire, filtres, canal, fréquence ou caractère obligatoire manquant ; type de filtre ou gravité inconnus ; profil donné à un `TEAM` | 400 `ABONNEMENT_INVALIDE` | ABO-01-S1, ABO-02-S2 |
+| `ValidationAbonnement#verifierSujets` | sujet absent du catalogue | 400 `ABONNEMENT_INVALIDE` | ABO-10-S2 |
+| `ValidationAbonnement#verifierEntites` | filtre `ENTITE` dans un `TEAM`, identifiant mal formé, option inconnue | 400 `ABONNEMENT_INVALIDE` | ABO-11-S2, ABO-11-S3 |
+| `ValidationAbonnement#verifierBarometres` | filtre `BAROMETRE` dans un `TEAM`, combiné à un autre filtre, métier ou territoire inconnu | 400 `ABONNEMENT_INVALIDE` | [PROPOSITION — `barometres-emploi`] ABO-12 |
+| `SuivisUniques#creer` | sujet ou baromètre déjà suivi par un abonnement personnel du compte | 400 `ABONNEMENT_INVALIDE` | SUJ-03 (fiche [`catalogue-sujets`](catalogue-sujets.md)) |
+| `StockageAbonnements#enregistrer` | espace propriétaire inconnu (clé étrangère) | 400 `ABONNEMENT_INVALIDE` | ABO-02 |
+
+Un `TEAM` sans espace nommé n'atteint pas `Access#administrator` : la validation le refuse par un 400 qui nomme l'espace propriétaire manquant. Sans profil nommé, un `PERSONAL` reçoit celui de l'objet suivi, sinon `developpeur` s'il est actif, sinon le premier profil actif (ABO-14).
 
 ## Critères d'acceptation
 

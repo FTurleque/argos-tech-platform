@@ -19,7 +19,23 @@ Motivation : proposal.md.
 
 | Exigence | Section(s) de conception | Diagramme(s) |
 |---|---|---|
-| NOT-11 | D1, D2, D3 ; Sécurité et isolation ; Stratégie de vérification | DC-1 |
+| NOT-11 | D1, D2, D3 ; Sécurité et isolation ; Stratégie de vérification | DC-1, DC-2, DC-3 |
+
+## Vues du changement
+
+| Vue | Type réel | DC | Question traitée | Parties montrées | Exigences | Destination durable |
+|---|---|---|---|---|---|---|
+| Composants | flowchart (composants, stéréotypes C4) | Non applicable — niveau « allégée » ; le gestionnaire s'ajoute dans `fenetre.js` et `main.js`, déjà situés par D-31, sans composant ni dépendance de plus | | | | |
+| Séquence nominale et refus | sequenceDiagram (UML) | DC-2, « Traitements et interactions » | Que répond le client à une vérification ou à une demande de permission ? | Client desktop, IHM | NOT-11 (S1 à S3) | DF-NOT-n, numéro suivant libre de la fiche `/docs/specifications/notifications-poste.md` |
+| Séquence nominale et refus | sequenceDiagram (UML) | DC-1, « Traitements et interactions » | Où les fusibles sont-ils posés et où leur état est-il prouvé ? | Exploitation et livraison, Client desktop | NOT-11 (S4, S5) | DF-NOT-n, numéro suivant libre de la même fiche |
+| Activité ou décision | flowchart (activité) | DC-3, « Règles de décision » | Comment `verifier-fusibles.mjs` décide-t-il de son code de sortie ? | Client desktop (script d'empaquetage) | NOT-11 (S4, S5) | DF-NOT-n, numéro suivant libre de la même fiche |
+| Domaine | classDiagram (UML) | Non applicable — aucun type, port ni record public ; un ensemble `PERMISSIONS_ACCEPTEES` et deux fonctions | | | | |
+| États | stateDiagram-v2 (UML) | Non applicable — aucun cycle de vie ni statut | | | | |
+| Persistance | erDiagram (entité-relation) | Non applicable — aucune table, colonne ni contrainte | | | | |
+| Paquets | flowchart (paquets) | Non applicable — aucun module du serveur touché, `ALLOWED` inchangé | | | | |
+| Cas d'utilisation | flowchart (cas d'utilisation) | Non applicable — ni acteur, ni écran, ni route, ni outil MCP | | | | |
+| Déploiement | flowchart (déploiement, stéréotypes C4) | Non applicable — ni conteneur, ni réseau, ni volume, ni port | | | | |
+| Contexte externe | flowchart (contexte, stéréotypes C4) | Non applicable — aucun système externe de plus ; GitHub Releases reste celui de D-32 | | | | |
 
 ## Objectifs et non-objectifs
 
@@ -52,9 +68,12 @@ Non applicable — aucun modèle métier. Invariants testables :
 
 ### DC-1 — Fusibles déclarés, appliqués et contrôlés à la publication
 
-Question : où les fusibles sont-ils posés et où leur état est-il prouvé ? Type : diagramme de séquence UML. Cible. Exigence : NOT-11 (S4, S5).
+Question : où les fusibles sont-ils posés et où leur état est-il prouvé ?
+
+Type : sequenceDiagram (UML) · Portée : existant (`.github/workflows/publication-desktop.yml`, job `construction`) · Exigences : NOT-11 (S4, S5)
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
     participant Etiquette as Étiquette desktop-v version
     participant Construction as Job construction
@@ -78,7 +97,65 @@ sequenceDiagram
 
 Le contrôle porte sur le binaire décompressé (`release/<cible>-unpacked/`) dont l'installeur est tiré ; il s'exécute dans le job `construction`, en lecture seule, avant l'empreinte SHA-256 et le téléversement : un échec empêche toute release (NOT-11-S5), comme les gardes de NOT-09.
 
-Le gestionnaire de vérification n'a pas de diagramme : Electron l'appelle de façon synchrone, il rend `permissionAccordee(permission)`.
+### DC-2 — Que répond le client à une vérification ou à une demande de permission ?
+
+Type : sequenceDiagram (UML) · Portée : existant (`argos-desktop/src/main.js`, `argos-desktop/src/fenetre.js`) · Exigences : NOT-11 (S1 à S3)
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    autonumber
+    participant Page as IHM, page app://argos
+    participant Session as session.defaultSession
+    participant Verif as verificationPermission
+    participant Demande as gestionnairePermissions
+    participant Regle as permissionAccordee
+    Page->>Session: consulte l'état d'une permission
+    Session->>Verif: contenu web ou null, permission
+    Verif->>Regle: permission
+    alt permission notifications
+        Regle-->>Verif: true
+        Verif-->>Session: true
+        Session-->>Page: accordée
+    else autre type, type inconnu ou chaîne vide
+        Regle-->>Verif: false
+        Verif-->>Session: false
+        Session-->>Page: refusée
+    end
+    Page->>Session: demande une permission
+    Session->>Demande: contenu web, permission, rappel
+    Demande->>Regle: permission
+    Regle-->>Demande: même réponse que la vérification
+    Demande-->>Session: rappel avec la réponse
+    Session-->>Page: accordée ou refusée
+```
+
+Les deux gestionnaires sont branchés par `main.js` sur `session.defaultSession` avant la création de la fenêtre, et tous deux rendent `permissionAccordee(permission)`, qui teste l'appartenance à `PERMISSIONS_ACCEPTEES` (INV-1). Ni le contenu web, ni l'origine, ni les détails ne sont lus : une vérification sans contenu web reçoit la même réponse. Le diagramme ne montre pas les notifications elles-mêmes, qui passent par le pont du préchargement (DF-NOT-1).
+
+## Règles de décision
+
+### DC-3 — Comment `verifier-fusibles.mjs` décide-t-il de son code de sortie ?
+
+Type : flowchart (activité) · Portée : existant (`argos-desktop/scripts/verifier-fusibles.mjs`) · Exigences : NOT-11 (S4, S5)
+
+```mermaid
+flowchart TB
+    debut(["node scripts/verifier-fusibles.mjs binaire…"]) --> donne{"Un binaire donné ?"}
+    donne -->|non| usage(["Code 2, rappel de l'usage"])
+    donne -->|oui| lecture["getCurrentFuseWire<br/>de chaque binaire"]
+    lecture --> lisible{"Fil lu, et porteur<br/>des trois fusibles ?"}
+    lisible -->|non| illisible["Écart : fusibles illisibles"]
+    lisible -->|oui| etat{"Les trois fusibles<br/>désactivés ?"}
+    etat -->|non| actif["Écart : fusible actif<br/>ou dans un état inattendu"]
+    etat -->|oui| conforme["Binaire conforme, aucune ligne"]
+    illisible --> bilan{"Au moins un écart ?"}
+    actif --> bilan
+    conforme --> bilan
+    bilan -->|oui| echec(["Code 1, une ligne par écart<br/>nommant le binaire"])
+    bilan -->|non| succes(["Code 0, sans sortie"])
+```
+
+Les trois fusibles sont ceux de `FUSIBLES_A_DESACTIVER` : `RunAsNode`, `EnableNodeOptionsEnvironmentVariable` et `EnableNodeCliInspectArguments`. Un fil illisible (sentinelle absente, fil trop court) échoue comme un fusible actif : le contrôle ne réussit jamais faute d'avoir lu. Le job `construction` (DC-1) et le job `desktop` de l'intégration continue lancent ce script sur le binaire décompressé de leur cible.
 
 ## États et transitions
 
@@ -176,7 +253,7 @@ Non applicable — réponse synchrone en mémoire ; aucune cible chiffrée.
 - `/docs/specifications/notifications-poste.md` : règle, droits d'accès, traçabilité NOT-11, versions publiées.
 - `.claude/rules/desktop-electron.md` (« Frontière de sécurité », « Publication »), `argos-desktop/README.md`.
 - arc42 §5.1 « Client desktop Electron » et §8.11 « Publication du client desktop » ; `/docs/user/deploiement/synology-et-pc.md` (publication, versions publiées).
-- Inventaire des diagrammes : inchangé (DC-1 reste dans ce changement).
+- Diagrammes : DC-1, DC-2 et DC-3 rejoignent la fiche `/docs/specifications/notifications-poste.md` sous des identifiants DF-NOT-n, inscrits à l'inventaire de `/docs/specifications/README.md` (tâches 1.4, 2.7 et 2.8) ; D-31 et D-32 restent inchangés.
 
 ## Questions ouvertes
 

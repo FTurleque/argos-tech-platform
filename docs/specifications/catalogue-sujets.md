@@ -150,6 +150,138 @@ flowchart TD
 
 La fiche est relue à chaque restitution : une fiche corrigée s'applique à tous ses abonnés sans migration (ABO-10-S1). Les critères des signaux se comportent comme les filtres `TECHNOLOGY`, `PACKAGE` et `SOURCE` (ABO-10-S3), dans la limite de 100 signaux par recherche, la règle de sélection s'appliquant après cette limite (Q-9).
 
+### DF-SUJ-3 — Suivre un sujet, de la vignette à la base
+
+- **Question** : que traverse le clic sur « Suivre », et à quelle étape chaque refus est-il rendu ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] vérifié (`argos-ui/src/views/GererVeilleView.vue`, `argos-ui/src/api/sujets.ts`, `io.argos.api.SujetsResource`, `SuiviDesSujets` et `SuivisPersonnels`, `io.argos.catalog.sujet.CatalogueSujets`, `io.argos.workspace.subscription.SubscriptionService` et `SuivisUniques`, `io.argos.workspace.preference.PreferencesService` ; `api/SujetsResourceTest`, `api/LimiteDebitSujetsTest`, `argos-ui/tests/vues/gerer-veille.spec.ts`)
+- **Exigences** : SUJ-03, SUJ-05, PRF-01, ABO-14
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    participant V as GererVeilleView
+    participant R as SujetsResource
+    participant S as SuiviDesSujets
+    participant C as CatalogueSujets
+    participant P as SuivisPersonnels
+    participant A as SubscriptionService
+    participant F as PreferencesService
+    participant DB as PostgreSQL
+
+    V->>R: POST /api/v1/sujets/{id}/suivi
+    R->>R: compter la requête du compte
+    alt limite du compte atteinte
+        R-->>V: 429 avec Retry-After
+    else sous la limite
+        R->>S: suivre(appelant, id)
+        S->>C: trouver(id)
+        alt sujet absent du catalogue ou retiré
+            S-->>V: 404 (SUJ-03-S3)
+        else fiche publiée
+            S->>A: activeFor(compte, espaces de l'appelant)
+            A->>DB: lire les abonnements actifs visibles
+            alt un abonnement TEAM actif porte SUJET=id
+                S-->>V: 409 SUJET_INCLUS
+            else non inclus
+                S->>P: suivre(filtre SUJET=id, profil de la fiche)
+                P->>A: suivreSujet(demande PERSONAL)
+                A->>DB: verrou consultatif, lecture de l'existant, création s'il manque
+                opt abonnement existant suspendu
+                    P->>A: reactivate(abonnement)
+                end
+                P->>F: activerProfil(compte, profil de l'abonnement)
+                F->>DB: verrouiller la ligne du compte, ajouter le profil s'il manque
+                S-->>R: Suivi(sujet, cree)
+                R-->>V: 201 si créé, 200 si déjà suivi (SUJ-03-S1, S2)
+            end
+        end
+    end
+```
+
+| Étape | Précision |
+|---|---|
+| Limite de débit | `RessourceLimiteeParCompte.appelant()` compte la requête avant toute validation ; `argos.sujets.debit.requetes-par-minute`, 60 par défaut. Sans jeton, la ressource `@Authenticated` répond 401 avant ce décompte. |
+| Inclusion | `Etats.etatDe` : l'inclusion par un abonnement `TEAM` actif, non quitté, l'emporte sur le suivi personnel (SUJ-05, DF-SUJ-1). |
+| Abonnement créé | Table `subscription` : portée `PERSONAL`, unique filtre `SUJET`, canal `in_app`, fréquence `daily`, non obligatoire, colonne `profil` égale au profil de la fiche (ABO-14). |
+| Unicité | `SuivisUniques.suivreSeul` lit l'existant sous `pg_advisory_xact_lock` du triplet propriétaire, type et valeur : deux demandes simultanées ne créent qu'un abonnement (SUJ-03-S2). |
+| Profil | `PreferencesRepository.activerProfil` verrouille la ligne de `workspace_preference_utilisateur` (`FOR UPDATE`) et n'écrit `profils_actifs` que si le profil manque ; aucun profil n'est retiré. Le profil activé est celui de l'abonnement, qui peut différer de celui de la fiche pour un abonnement ancien. |
+| Réponse | `SujetVue` à l'état `SUIVI`, avec les indicateurs lus dans `sujet_statistique`. L'IHM met la vignette à jour sans relire la page et annonce « Vous suivez … ». |
+
+« Ne plus suivre » (`DELETE /api/v1/sujets/{id}/suivi`) suit le même début jusqu'à `trouver(id)`, puis `SuivisPersonnels.nePlusSuivre` supprime les abonnements personnels du compte dont l'unique filtre est ce sujet : 204 dans tous les cas, 404 pour un sujet absent du catalogue ; le profil et les abonnements d'équipe ne changent pas (SUJ-04).
+
+### DF-SUJ-4 — Composition d'une fiche de sujet
+
+- **Question** : de quoi une fiche de sujet est-elle faite, et quelles règles le démarrage refuse-t-il de voir enfreintes ?
+- **Type** : UML classes (records Java du module `catalog`)
+- **Portée** : [EXISTANT] vérifié (`io.argos.catalog.sujet.FicheSujet`, `CriteresSujet`, `RegleSelection`, `ExempleSelection`, `SourceEditoriale`, `CatalogueSujets`, `ValidateurSujets`, `ValidateurSourcesEditoriales`, `io.argos.catalog.ControleExemples`, `io.argos.catalog.profil.ManifesteProfil` ; `catalog/sujet/ValidateurSujetsTest`, `catalog/sujet/ValidateurSourcesEditorialesTest`, `catalog/sujet/ReglesSelectionSujetsTest`)
+- **Exigences** : SUJ-01, SUJ-09, SUJ-12
+
+```mermaid
+classDiagram
+    class CatalogueSujets {
+        publies()
+        trouver(identifiant)
+        rechercher(categorie, texte)
+    }
+    class FicheSujet {
+        formatFiche
+        identifiant
+        libelle
+        description
+        categorie
+        icone
+        motsCles
+    }
+    class CriteresSujet {
+        technologies
+        paquets
+        sources
+        produitsCalendrier
+    }
+    class RegleSelection {
+        rubriquesSource
+        termesInclus
+        termesExclus
+        retient(rubrique, titre)
+    }
+    class ExempleSelection {
+        rubrique
+        titre
+    }
+    class SourceEditoriale {
+        identifiant
+        libelle
+        adresse
+        active
+    }
+    class ManifesteProfil {
+        identifiant
+    }
+
+    CatalogueSujets "1" o-- "0..*" FicheSujet : publie
+    FicheSujet "1" *-- "1" CriteresSujet : criteres
+    FicheSujet "1" *-- "0..1" RegleSelection : regleSelection
+    RegleSelection "1" *-- "2..*" ExempleSelection : exemplesPertinents
+    RegleSelection "1" *-- "2..*" ExempleSelection : exemplesHorsSujet
+    CriteresSujet "0..1" --> "0..*" SourceEditoriale : sourcesEditoriales
+    FicheSujet "0..*" --> "1" ManifesteProfil : profil
+```
+
+Le catalogue est lu une fois, au démarrage, dans les ressources `catalog/sujets/` et `catalog/sources-editoriales.json` ; une seule erreur arrête le démarrage, le message nommant le fichier et le champ (SUJ-01). Une fiche listée dans `argos.catalogue.sujets.retires` reste déclarée mais n'est plus publiée (SUJ-08).
+
+| Invariant | Contrôle | Scénario |
+|---|---|---|
+| Identifiant unique et bien formé, libellé et description présents, catégorie bien formée, format courant | `ValidateurSujets.erreursEntete` | SUJ-01-S1 |
+| Profil publié au catalogue des profils, icône du jeu embarqué | `ValidateurSujets.erreursEntete` | SUJ-01-S3 |
+| Au moins un critère parmi technologies, paquets, sources, produits du calendrier et sources éditoriales ; chaque paquet est un PURL lisible | `ValidateurSujets.erreursCriteres` | SUJ-01-S2, SUJ-01-S4 |
+| Une source de signaux déclarée par deux fiches impose une règle de sélection à chacune | `ValidateurSujets.erreursSourcesPartagees` | SUJ-01-S5, SUJ-09-S3 |
+| Une règle porte au moins une rubrique, un terme à inclure, deux exemples pertinents et deux hors sujet | `ValidateurSujets.erreursRegle`, `ControleExemples.EXEMPLES_MINIMUM` | SUJ-09-S4 |
+| La règle retient chaque exemple pertinent et écarte chaque exemple hors sujet | `ControleExemples.controler` | SUJ-09-S2, SUJ-09-S5 |
+| Une source éditoriale désignée existe au catalogue des sources, a une adresse `https`, et n'est désignée que par une fiche | `ValidateurSourcesEditoriales` | SUJ-12-S7 |
+
+`RegleSelection.retient` compare la rubrique et le titre sans casse ni accent : la rubrique est l'une de `rubriquesSource`, le titre contient un terme de `termesInclus` et aucun de `termesExclus`. Une source éditoriale dont `active` est faux n'est ni tenue en base ni collectée (SUJ-12-S8). La fiche ne porte aucun droit : `ManifesteProfil` désigne seulement le profil qui restitue le sujet.
+
 ## Critères d'acceptation
 
 - Scénarios `SUJ-01-S1` à `SUJ-12-S8` de la [spec du changement](/openspec/specs/catalogue-sujets/spec.md), prouvés par les tests de la traçabilité ci-dessous, dont SUJ-03-S1, SUJ-04-S1 et SUJ-07-S1 de bout en bout par l'E2E `e2e/tests/sujets.spec.ts` (tâche 7.4).
@@ -173,7 +305,7 @@ La fiche est relue à chaque restitution : une fiche corrigée s'applique à tou
 
 - **Fil des abonnements** : `GET /api/v1/me/watch` restitue ses motifs (SUJ-10) mais n'a pas de client dans l'IHM (`API_SEULE` de `argos-ui/tests/contrat-api.test.mjs`) : ils ne s'affichent que dans « Ma veille ».
 - **Sources éditoriales** : `quarkus` désigne la seule source active, le blog Quarkus (CC BY 3.0) ; la source de `python` (blog Python Insider, CC BY-NC-SA 3.0, non permissive) est déclarée inactive, et le porteur du projet ne l'active pas (Q-23, 2026-12-11) ; `node-js` et les autres fiches n'en ont pas (Q-2, [réserve](/openspec/changes/archive/2026-12-11-suivre-des-sujets/catalogue-reserve.md#sources-éditoriales-candidates-q-2)). `openjdk`, `java`, `python` et `node-js` ne retiennent aucun signal : leurs seuls critères sont des produits du calendrier ([DÉCISION] du porteur du projet, 2026-12-10, Q-4 : un critère `technologies` désignerait tout l'écosystème `maven`, `pypi` ou `npm`) ; `java` suit le produit `openjdk-builds-from-oracle`, qu'il partage avec `openjdk` (`CatalogueSujetsTest`) : ses fins de support sont celles d'une seule distribution, ce que D-7 sépare (Q-18). La première synchronisation réelle contre endoflife.date n'a pas été exécutée (tâche 2.2).
-- **Limite de débit** : `SujetsResource` porte son propre limiteur (60 requêtes par minute et par compte, `argos.sujets.debit.requetes-par-minute`, `argos-server/src/main/resources/application.properties:302`) alors que la conception ([`design.md`](/openspec/changes/archive/2026-12-11-suivre-des-sujets/design.md)) parle de la limite existante ; `%test.argos.sujets.debit.requetes-par-minute` est relevé à 100000 ; `LimiteDebitSujetsTest` abaisse la limite et vérifie le 429 du catalogue, y compris pour une requête à paramètre invalide (Q-14).
+- **Limite de débit** : `SujetsResource` porte son propre limiteur (60 requêtes par minute et par compte, `argos.sujets.debit.requetes-par-minute`, `argos-server/src/main/resources/application.properties:339`) alors que la conception ([`design.md`](/openspec/changes/archive/2026-12-11-suivre-des-sujets/design.md)) parle de la limite existante ; `%test.argos.sujets.debit.requetes-par-minute` est relevé à 100000 ; `LimiteDebitSujetsTest` abaisse la limite et vérifie le 429 du catalogue, y compris pour une requête à paramètre invalide (Q-14).
 - **Indicateurs** : `elements30j` vient d'une lecture bornée à 100 signaux par recherche et peut être sous-estimé ; la règle de sélection d'une fiche s'applique après cette borne, et les signaux conformes au-delà des 100 plus récents de la source sont perdus (latent, aucune fiche ne déclare de règle) (Q-9) ; la date d'un signal est celle de sa publication, à défaut de sa modification (Q-17) ; le nombre exact de comptes est restitué au-delà de 5, ce qui laisse un compte déduire les variations des autres (Q-10).
 - **Retrait d'une fiche** : `compose.yaml` ne transmet pas `argos.catalogue.sujets.retires` au conteneur ; la propriété se règle dans `application.properties`, donc dans l'image (Q-13).
 - **Motifs d'abonnement** : la mention « Sujets suivis » ne porte que les motifs de type `SUJET` ; les abonnements qui ont retenu un élément restent nommés par « Origine », d'après le champ `abonnements` conservé pour les clients installés (Q-12). Le libellé d'un motif d'abonnement du serveur (`TYPE=valeur`, Q-6) n'est pas affiché.

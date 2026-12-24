@@ -120,6 +120,153 @@ flowchart LR
 
 Les statuts suivent le principe d'un radar technologique ; chaque changement est justifié, historisé et annoncé aux projets concernés.
 
+### DF-RAD-2 — Modification du référentiel et annonce
+
+- **Question** : que traverse la modification d'un standard, où chaque refus est-il prononcé, et quand l'annonce part-elle ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] — `argos-server/src/main/java/io/argos/api/RadarResource.java` (`enregistrer`), `argos-server/src/main/java/io/argos/catalog/standard/ReferentielEspace.java` (`enregistrer`, `appliquer`), `argos-server/src/main/java/io/argos/catalog/standard/SaisieStandard.java`, `argos-server/src/main/java/io/argos/impact/RadarProjets.java` (`surStandardModifie`), `argos-server/src/main/java/io/argos/alerting/RappelsRadar.java` (`surAnnonce`) ; `chain/RadarStandardsTest`, `catalog/standard/SaisieStandardTest`
+- **Exigences** : RAD-01, RAD-02, RAD-06, RAD-07
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    actor Admin as Administrateur de l'espace
+    participant Api as RadarResource
+    participant Ref as ReferentielEspace
+    participant DB as PostgreSQL
+    participant Rad as RadarProjets
+    participant Inv as InventoryQueries
+    participant Rap as RappelsRadar
+
+    Admin->>Api: PUT /api/v1/radar/espaces/{espaceId}/standards
+    alt appelant non membre de l'espace
+        Api-->>Admin: 404, refus journalisé NON_MEMBRE
+    else membre non administrateur
+        Api-->>Admin: 403, refus journalisé ROLE_INSUFFISANT (RAD-02-S1)
+    else administrateur
+        Api->>Ref: enregistrer(compte, espace, saisie)
+        alt saisie invalide
+            Ref-->>Api: DonneeInvalide
+            Api-->>Admin: 400, champ nommé (RAD-01-S2, RAD-07-S1)
+        else saisie valide
+            Ref->>DB: verrouiller l'entrée, INSERT ou UPDATE standard_technologie, INSERT standard_historique
+            Ref-->>Api: entrée enregistrée
+            Api-->>Admin: 200, sans attendre l'annonce (RAD-07-S4)
+            opt statut ou version recommandée modifiés
+                Ref-)Rad: StandardModifie
+                Rad->>Inv: composants de l'espace qui portent la clé
+                opt au moins un projet concerné
+                    Rad-)Rap: AnnonceStandard (projets, justification)
+                    Rap->>DB: alerte ANNONCE par membre de l'espace, EN_ATTENTE
+                end
+            end
+        end
+    end
+```
+
+| Étape | Précision | Preuve |
+|---|---|---|
+| Contrôle du rôle | par la couche API, puis par la RLS de `standard_technologie` (`argos_administre`, migration `V12__radar_et_standards.sql`) | `Access#administrator`, `ReferentielEspace#enregistrer` |
+| Saisie invalide | champ manquant (`CHAMP_MANQUANT`) ou invalide (`DONNEE_INVALIDE`) : clé qui n'est pas un PURL sans version, statut inconnu, version absente pour `ADOPT`, date mal formée, caractères de contrôle | `SaisieStandard#valider` |
+| Modification concurrente | deux créations simultanées de la même clé : 409 `MODIFICATION_CONCURRENTE` pour la seconde | `ReferentielEspace#inserer` |
+| Création | une entrée créée est historisée mais ne publie aucun `StandardModifie` : aucune annonce | `ReferentielEspace#appliquer` |
+| Annonce | deux observateurs asynchrones successifs, hors de la requête ; une panne d'accès aux données y est journalisée, une erreur imprévue est comptée (RAD-07-S2, S3) | `RadarProjets#surStandardModifie`, `RappelsRadar#annoncerOuJournaliser` |
+| Idempotence | la clé de l'annonce porte l'identifiant de la ligne d'historique : un relais rejoué ne crée pas de second message | `RappelsRadar#annoncer` |
+
+Trois modules se relaient parce que `catalog` ne connaît ni les inventaires ni les messages : `impact` confronte la clé aux inventaires de l'espace, `alerting` écrit un message par membre. L'acceptation d'une suggestion (DF-RAD-3) applique la même écriture avec l'origine `SUGGESTION`, annonce comprise. La tâche quotidienne du radar et la production des suggestions ont leurs séquences en arc42 (D-18, §8.15 ; D-22, §6.9).
+
+### DF-RAD-3 — Suggestion de l'IA
+
+- **Question** : quels états une suggestion traverse-t-elle, et qui peut la faire changer d'état ?
+- **Type** : UML états (stateDiagram-v2)
+- **Portée** : [EXISTANT] — colonne `standard_suggestion.etat` (migration `V12__radar_et_standards.sql`), `argos-server/src/main/java/io/argos/catalog/standard/ReferentielEspace.java` (`suggerer`, `decider`), `argos-server/src/main/java/io/argos/impact/SuggestionsRadar.java` ; `impact/SuggestionsRadarTest`, `chain/RadarStandardsTest#rad02S2SuggestionDeLIa`
+- **Exigences** : RAD-02, RAD-08, RAD-09
+
+```mermaid
+stateDiagram-v2
+    state "EN_ATTENTE" as Attente
+    state "ACCEPTEE" as Acceptee
+    state "REJETEE" as Rejetee
+
+    [*] --> Attente: tâche quotidienne, version recommandée en fin de support
+    Attente --> Acceptee: administrateur accepte
+    Attente --> Rejetee: administrateur rejette
+    Acceptee --> [*]
+    Rejetee --> [*]
+```
+
+| Transition ou refus | Règle | Preuve |
+|---|---|---|
+| Création | par le seul traitement technique, si l'IA recommande `HOLD` et qu'aucune suggestion n'attend pour cette clé dans l'espace (RAD-08-S2) ; passerelle indisponible ou sortie refusée : rien n'est créé (RAD-08-S3) | `SuggestionsRadar#produire`, `ReferentielEspace#suggerer` |
+| Acceptation | la suggestion s'applique au référentiel comme une saisie, origine `SUGGESTION`, dans la même transaction (RAD-09-S2) | `ReferentielEspace#decider` |
+| Acceptation invalide | une entrée qui ne passe pas la validation (responsable ou date de revue absents pour une technologie nouvelle) : 400, suggestion toujours en attente | `ReferentielEspace#decider`, `SaisieStandard#valider` |
+| Rejet | le référentiel est inchangé | `ReferentielEspace#decider` |
+| Décision répétée | suggestion déjà décidée : 409 `SUGGESTION_DECIDEE`, état conservé | `ReferentielEspace#lireSuggestion` |
+| Rôle | décision par un administrateur de l'espace ; membre d'un autre rôle : 403 ; non-membre ou suggestion d'un autre espace : 404 | `RadarResource#decider` |
+
+`ACCEPTEE` et `REJETEE` sont terminaux : aucune route ne remet une suggestion en attente. Une suggestion ne modifie jamais le référentiel par elle-même (RAD-02-S2). Après un rejet, la tâche du lendemain peut en créer une nouvelle pour la même technologie si sa version recommandée reste en fin de support (« Écarts constatés »).
+
+### DF-RAD-4 — Modèle du référentiel et du radar
+
+- **Question** : quels objets le radar relie-t-il, et quels invariants portent-ils ?
+- **Type** : UML classes (modèle conceptuel, pas un schéma de base)
+- **Portée** : [EXISTANT] — tables de la migration `V12__radar_et_standards.sql` (`standard_technologie`, `standard_historique`, `standard_suggestion`, `radar_parametres`, `cycle_vie_produit`, `cycle_vie`, `dette_version`) ; `chain/RadarStandardsTest`
+- **Exigences** : RAD-01, RAD-02, RAD-04, RAD-05, RAD-11
+
+```mermaid
+classDiagram
+    class Espace
+    class Standard {
+        cle
+        statut
+        versionRecommandee
+        produitCycleVie
+    }
+    class VersionHistorisee {
+        origine : SAISIE ou SUGGESTION
+        modifiePar
+    }
+    class Suggestion {
+        cle
+        statut
+        etat
+    }
+    class ParametresRadar {
+        rappelsJours
+    }
+    class Produit {
+        etat : A_JOUR ou EN_ERREUR
+    }
+    class Cycle {
+        sortieLe
+        finSupportLe
+    }
+    class DetteVersion {
+        version
+        finSupportLe
+        versionStandard
+    }
+
+    Espace "1" *-- "0..*" Standard : référentiel
+    Standard "1" *-- "1..*" VersionHistorisee : historique
+    Espace "1" *-- "0..*" Suggestion : suggestions
+    Espace "1" *-- "0..1" ParametresRadar : jours de rappel
+    Standard "0..*" ..> "0..1" Produit : produitCycleVie
+    Produit "1" *-- "0..*" Cycle : calendrier
+    Espace "1" o-- "0..*" DetteVersion : projets de l'espace
+```
+
+| Invariant | Portée | Preuve |
+|---|---|---|
+| Une entrée par espace et par clé | `Standard` | contrainte `standard_technologie_uk` |
+| Version recommandée obligatoire pour `ADOPT` | `Standard` (RAD-01) | contrainte `standard_adopt_version_ck` |
+| Responsable et justification non vides, date de revue présente | `Standard` (RAD-01) | contraintes de `standard_technologie` |
+| Au plus une suggestion `EN_ATTENTE` par espace et par clé | `Suggestion` (RAD-08) | `ReferentielEspace#suggerer` (insertion conditionnelle, sans contrainte en base) |
+| De 1 à 10 jours de rappel entre 0 et 365 ; `[30, 7, 0]` sans ligne enregistrée | `ParametresRadar` (RAD-04, RAD-11) | contrainte de `radar_parametres`, `RappelsRadar.RAPPELS_PAR_DEFAUT` |
+| Une dette par projet et par composant | `DetteVersion` (RAD-05) | contrainte `dette_version_uk` |
+
+Une suggestion désigne sa technologie par la clé, sans référence à l'entrée du référentiel : elle peut viser une technologie que l'espace n'a pas encore enregistrée. Le lien d'un standard vers un produit d'endoflife.date est une valeur saisie (`produit_cycle_vie`), sans clé étrangère : le calendrier (`Produit`, `Cycle`) est une copie publique, commune aux espaces, que le module `release-radar` écrit seul. La dette de version appartient au module `impact` et porte la version recommandée de l'espace au moment de son calcul.
+
 ## Critères d'acceptation
 
 Scénarios RAD-01-S1 à RAD-06-S1 du changement archivé ; RAD-07-S1 à RAD-07-S3 du changement `isoler-erreurs-aux-frontieres`, RAD-07 modifiée (S3, S4) par `rendre-ingestion-asynchrone` ; RAD-08-S1 à RAD-08-S4, RAD-09-S1 et RAD-09-S2 du changement [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/specs/radar-standards/spec.md) ; RAD-10-S1 et RAD-10-S2 du changement [`accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/specs/radar-standards/spec.md) ; aucun scénario qualité transverse supplémentaire. RAD-11-S1 à RAD-11-S3 de la [spec de référence](/openspec/specs/radar-standards/spec.md) (`completer-le-parametrage`) : lecture des rappels vue en recette R-11, enregistrement en recette R-13, non jouée (`docs/project/validation/recette-poste.md`).
