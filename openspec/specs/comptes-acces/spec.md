@@ -364,7 +364,7 @@ Source : /docs/project/audits/2026-12-05/README.md (AUD-QUA-38) ; décision du p
 
 ### Requirement: ACC-19 Lecture des invitations réservée en base
 La base DOIT (MUST) ne rendre les invitations d'un espace, et par elles le compte de leur auteur, qu'aux administrateurs de cet espace et au destinataire de chaque invitation, même pour une requête qui contourne le service ; un membre lecteur ou contributeur NE DOIT PAS (MUST NOT) les lire.
-Source : AUD-DOC-41 (audit du 2026-12-05) ; décisions du porteur du projet, 2026-12-05 (Q-1 ; Q-2) ; SEC-0055 ; ACC-04, ACC-05. Statut : [PROPOSITION].
+Source : AUD-DOC-41 (audit du 2026-12-05) ; décisions du porteur du projet, 2026-12-05 (Q-1 ; Q-2) ; SEC-0055 ; ACC-04, ACC-05. Statut : [EXIGENCE].
 
 #### Scenario: ACC-19-S1 Contributeur sans accès en base
 - **GIVEN** l'espace « Atelier » avec une invitation en attente et un membre contributeur

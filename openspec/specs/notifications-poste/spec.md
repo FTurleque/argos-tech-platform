@@ -68,7 +68,7 @@ Source : ARCH-0061 ; arc42 §8.5. Statut : [EXIGENCE].
 
 ### Requirement: NOT-10 Liens ouverts dans le navigateur du système
 Le client desktop DOIT (MUST) n'ouvrir dans le navigateur du système qu'une adresse `https`, ou `http` sans identifiants d'hôte exactement `localhost`, `127.0.0.1` ou `[::1]` ; toute autre adresse (lien, autorisation de l'émetteur) NE DOIT PAS (MUST NOT) être ouverte, et son refus DOIT (MUST) être signalé par un message explicite.
-Source : AUD-DOC-41 (audit du 2026-12-05) ; décisions du porteur du projet, 2026-12-05 (Q-3 ; Q-1) ; ARCH-0061 (Accepté). Statut : [PROPOSITION].
+Source : AUD-DOC-41 (audit du 2026-12-05) ; décisions du porteur du projet, 2026-12-05 (Q-3 ; Q-1) ; ARCH-0061 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: NOT-10-S1 Lien https ouvert
 - **GIVEN** le client desktop connecté
