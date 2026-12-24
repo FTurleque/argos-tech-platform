@@ -165,9 +165,15 @@ public class PasserelleIa {
         return conclure(demande, prompt, trace, reponseModele.get(), filtrage);
     }
 
-    /** Valide la sortie du modèle contre le schéma de la tâche, la trace, puis rend la réponse ou le rejet. */
+    /**
+     * Rejette une sortie arrêtée à la borne de jetons (IAG-07), valide les autres contre le schéma de la tâche, trace,
+     * puis rend la réponse ou le rejet.
+     */
     private ReponseIa conclure(DemandeIa demande, PromptIa prompt, Trace trace, FournisseurModele.Reponse brute,
             EntreesFiltrees filtrage) {
+        if (brute.coupeeALaBorne()) {
+            return trace.rejet(SortieNonConforme.Motif.COUPEE_A_LA_BORNE, brute, filtrage.masquees());
+        }
         Map<String, String> champs;
         try {
             champs = ValidationSortie.valider(json, prompt, brute.texte(),

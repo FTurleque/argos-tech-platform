@@ -36,7 +36,7 @@ import io.argos.aigateway.FournisseurModele;
  * redirection n'est suivie et aucun mandataire n'est utilisé ; la réponse est bornée en taille et en
  * durée. La sortie est demandée au format JSON contraint par le schéma de la tâche, température nulle, et bornée au
  * nombre de jetons de la requête ({@code num_predict}, IAG-07) : un modèle qui ne s'arrête pas rend la main à la borne,
- * bien avant le délai.
+ * bien avant le délai, et la réponse signale cet arrêt à la passerelle.
  */
 @ApplicationScoped
 public class FournisseurOllama implements FournisseurModele {
@@ -100,7 +100,8 @@ public class FournisseurOllama implements FournisseurModele {
             octets = LectureBornee.octets(flux, TAILLE_MAX_REPONSE, delai.minusNanos(System.nanoTime() - debutNanos));
         }
         JsonNode racine = json.readTree(octets);
-        if (FIN_A_LA_BORNE.equals(racine.path("done_reason").asText())) {
+        boolean coupeeALaBorne = FIN_A_LA_BORNE.equals(racine.path("done_reason").asText());
+        if (coupeeALaBorne) {
             LOG.infof("sortie du modèle %s coupée à la borne de %d jetons", demande.modele(), demande.jetonsSortieMax());
         }
         JsonNode contenu = racine.path("message").path("content");
@@ -108,6 +109,6 @@ public class FournisseurOllama implements FournisseurModele {
             throw new IOException("réponse d'Ollama sans message");
         }
         return new Reponse(contenu.asText(), racine.path("model").asText(demande.modele()), racine.path("prompt_eval_count").asInt(0),
-                racine.path("eval_count").asInt(0), BigDecimal.ZERO);
+                racine.path("eval_count").asInt(0), BigDecimal.ZERO, coupeeALaBorne);
     }
 }

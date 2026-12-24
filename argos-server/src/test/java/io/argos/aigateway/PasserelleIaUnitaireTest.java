@@ -106,6 +106,7 @@ class PasserelleIaUnitaireTest {
 
         private final List<Requete> requetes = new ArrayList<>();
         private String sortie;
+        private boolean coupeeALaBorne;
         private IOException panne;
 
         @Override
@@ -119,7 +120,7 @@ class PasserelleIaUnitaireTest {
             if (panne != null) {
                 throw panne;
             }
-            return new Reponse(sortie, requete.modele(), JETONS_ENTREE, JETONS_SORTIE, BigDecimal.ZERO);
+            return new Reponse(sortie, requete.modele(), JETONS_ENTREE, JETONS_SORTIE, BigDecimal.ZERO, coupeeALaBorne);
         }
     }
 
@@ -282,6 +283,25 @@ class PasserelleIaUnitaireTest {
         assertTrue(reponse.champs().isEmpty());
         assertEquals(1, journal.entrees.stream().filter(entree -> entree.issue().equals("SORTIE_INVALIDE")
                 && entree.jetonsSortie() == JETONS_SORTIE).count());
+    }
+
+    /**
+     * IAG-07-S2 : une sortie que le fournisseur signale arrêtée à la borne est rejetée même quand son JSON est complet
+     * et conforme ; la même sortie, sans ce signal, est diffusée.
+     */
+    @Test
+    void iag07S2SortieCoupeeALaBorneRejeteeMemeAvecUnJsonComplet() {
+        fournisseur.sortie = "{\"resume\": \"Le paquet glob permet de contourner l'option d'exclusion.\"}";
+
+        assertEquals(ReponseIa.Issue.PRODUIT, passerelle.demander(avis("glob CLI: Command injection")).issue());
+
+        fournisseur.coupeeALaBorne = true;
+        ReponseIa reponse = passerelle.demander(avis("glob CLI: Command injection"));
+
+        assertEquals(ReponseIa.Issue.SORTIE_INVALIDE, reponse.issue());
+        assertTrue(reponse.champs().isEmpty(), "aucun résumé coupé diffusé");
+        assertEquals(1, journal.issues("SORTIE_INVALIDE"));
+        assertEquals(1.0, rejets(RegistrePrompts.RESUME_AVIS, "COUPEE_A_LA_BORNE"));
     }
 
     // ------------------------------------------------------------------ IAG-08 résumé en français, sans ajout
