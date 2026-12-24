@@ -62,7 +62,10 @@ public class ConsultationAlertes {
         return base.executer(new ContexteBase.Contexte(compteId, null, null), connexion -> lire(connexion, compteId, alerteId));
     }
 
-    /** Confirme la remise d'une alerte {@code DESKTOP} du compte : elle passe {@code ENVOYEE}. */
+    /**
+     * Confirme la remise d'une alerte {@code DESKTOP} du compte : en attente, elle passe {@code ENVOYEE} ; dans tout
+     * autre état, annulée comprise, elle reste inchangée (ALR-07-S1).
+     */
     public Remise remettre(UUID compteId, UUID alerteId) {
         return base.executer(new ContexteBase.Contexte(compteId, null, null), connexion -> {
             Optional<AlerteVue> vue = lire(connexion, compteId, alerteId);
@@ -74,7 +77,7 @@ public class ConsultationAlertes {
             }
             Jdbc.modifier(connexion, """
                     UPDATE alerte SET etat = 'ENVOYEE', envoye_le = coalesce(envoye_le, now())
-                    WHERE id = ? AND compte_id = ? AND canal = 'DESKTOP'
+                    WHERE id = ? AND compte_id = ? AND canal = 'DESKTOP' AND etat = 'EN_ATTENTE'
                     """, Jdbc.parametres(alerteId, compteId));
             return Remise.REMISE;
         });

@@ -29,6 +29,7 @@ import io.argos.commun.RegleViolee;
 /**
  * Alertes et résumés de l'appelant (ALR-06). Contrat du client desktop ({@code notifier-sur-le-poste}) :
  * il lit les alertes {@code DESKTOP} {@code EN_ATTENTE}, les affiche, puis confirme leur remise.
+ * La confirmation ne change qu'une alerte en attente ; dans tout autre état, l'alerte est rendue inchangée.
  * Une alerte en échec d'envoi reste consultable ici (ALR-06-S2). Une alerte d'un autre compte est
  * introuvable ; la tentative est journalisée (ACC-06).
  */
