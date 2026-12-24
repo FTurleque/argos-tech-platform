@@ -15,7 +15,8 @@ des vérifications d'intégration.
 
 - [ ] 2.1 <!-- implémentation — couvre PRÉFIXE-NN-S1, -S2 — vérification : test … passe -->
 - [ ] 2.2 <!-- tests du groupe — vérification : … -->
-- [ ] 2.3 <!-- documentation durable du groupe : /docs/specifications/<capability-path>.md, diagrammes — vérification : node scripts/verifier-docs.mjs sans erreur -->
+- [ ] 2.3 <!-- documentation durable du groupe : /docs/specifications/<capability-path>.md — vérification : node scripts/verifier-docs.mjs sans erreur -->
+- [ ] 2.4 <!-- reporter DC-n (ligne de « Vues du changement ») à sa destination durable, DF-<PRÉFIXE>-n dans la fiche ou D-nn dans arc42, et mettre à jour l'inventaire — vérification : node scripts/verifier-docs.mjs sans erreur, rendu regardé -->
 
 ## 3. Documentation durable et décisions
 
@@ -25,7 +26,9 @@ des vérifications d'intégration.
 ## 4. Vérifications d'intégration
 
 - [ ] 4.1 Valider le changement — vérification : openspec validate <!-- change --> --strict réussit
-- [ ] 4.2 <!-- vérification transverse (E2E, scénario qualité QS-xx) -->
+- [ ] 4.2 Rejouer les contrôles des fichiers modifiés — vérification : node .claude/scripts/verifier-changements.mjs sans échec
+- [ ] 4.3 Contrôler les ADR — vérification : archgate check sans violation
+- [ ] 4.4 <!-- vérification transverse (E2E, scénario qualité QS-xx) -->
 
 ## Matrice de traçabilité
 

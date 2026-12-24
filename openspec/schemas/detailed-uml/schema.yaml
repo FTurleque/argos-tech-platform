@@ -185,10 +185,13 @@ artifacts:
       suit la proposition :
       - complète : évolution fonctionnelle ou architecturale, changement
         transverse, nouvelle dépendance externe, modèle de données, sécurité,
-        performance, migration ou ambiguïté à trancher avant de coder ;
-      - allégée : évolution locale ; seules les sections utiles sont remplies ;
-      - non applicable : changement purement documentaire ou d'outillage sans
-        comportement nouveau ; une phrase de justification par section suffit.
+        performance, migration ou ambiguïté à trancher avant de coder ; un
+        script, un hook ou un workflow dont le comportement change en relève ;
+      - allégée : évolution locale à une partie ; seules les sections utiles
+        sont remplies ;
+      - non applicable : changement qui ne modifie aucun comportement
+        exécutable (prose, liens, archivage) ; une phrase de justification par
+        section suffit.
       Une section sans objet porte « Non applicable » et sa raison ; ne la
       remplis pas de généralités.
 
@@ -207,14 +210,30 @@ artifacts:
         leurs compromis. Une décision structurante, transverse, coûteuse à
         inverser ou présentant des alternatives sérieuses est signalée comme
         candidate ADR (statut Proposé) ; les autres restent dans design.md.
-      - Diagrammes Mermaid choisis selon la question : classDiagram (domaine,
-        relations, cardinalités), sequenceDiagram (interactions, branches
-        d'erreur avec alt/opt), stateDiagram-v2 (cycles de vie), flowchart
-        (processus, décisions), erDiagram (persistance), flowchart à
-        stéréotypes C4 (frontières de composants). Qualifie correctement chaque
-        vue : UML, C4, entité-association ou organigramme. Chaque diagramme a
+      - Vues du changement : aux niveaux « complète » et « allégée », remplis le
+        tableau « Vues du changement » du modèle. Les vues exigées, et celles à
+        ne pas dessiner, sont fixées par les règles `design` de
+        `openspec/config.yaml` ; chaque vue exigée a sa ligne, dessinée ou
+        marquée « Non applicable » avec le fait qui le justifie. Une ligne
+        dessinée nomme sa destination durable (fiche de la capacité ou arc42).
+      - Diagrammes Mermaid, un type par question : sequenceDiagram (du point
+        d'entrée à la base ou à la sortie, refus en alt), classDiagram (domaine,
+        ports, invariants), stateDiagram-v2 (cycles de vie, échecs compris),
+        erDiagram (persistance), flowchart à stéréotypes C4 (composants,
+        déploiement, contexte), flowchart (paquets, activité, cas
+        d'utilisation). Qualifie chaque vue par son type réel : UML, C4,
+        entité-relation ou organigramme. Chaque diagramme a un identifiant DC-n,
         une question, une explication, la distinction existant/cible et les
-        exigences concernées ; découpe-le s'il devient illisible.
+        exigences concernées.
+      - Les squelettes Mermaid du modèle sont des exemples : remplace chacun par
+        la vue réelle ou supprime-le. Aucun nom commençant par « Exemple » ne
+        reste dans un design.md livré.
+      - Lisibilité : un diagramme se lit à la largeur d'une page (section
+        « Lisibilité » de `docs/architecture/diagrams/README.md`) ; au-delà
+        d'une dizaine d'éléments, découpe-le en vues.
+      - Pour tout mécanisme écrit à la main, remplis « Recherche dans
+        l'existant » : ce qui a été cherché, dans quelle version, et ce qui n'y
+        a pas été trouvé.
       - Consigne les écarts entre code, tests, specs et documentation sans les
         résoudre silencieusement.
       - Questions ouvertes : seulement celles qui peuvent attendre sans changer
@@ -259,6 +278,9 @@ artifacts:
         diagrammes concernés, de l'inventaire `docs/architecture/diagrams/README.md`,
         du glossaire et, si une décision le justifie, d'un ADR et de l'index
         `docs/architecture/arc42/09-decisions.md`.
+      - Prévois une tâche par vue dessinée du tableau « Vues du changement » de
+        design.md, qui la reporte à sa destination durable (DF dans la fiche,
+        D-nn dans arc42) dans le groupe qui livre le comportement.
       - Prévois l'exécution de `node scripts/verifier-docs.mjs` et de
         `openspec validate <change> --strict`.
 
