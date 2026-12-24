@@ -129,9 +129,9 @@ public class SujetsResource extends RessourceLimiteeParCompte {
     @DELETE
     @Path("/{id}/suivi")
     @Operation(summary = "Ne plus suivre le sujet : supprime l'abonnement personnel au sujet, sans désactiver le profil")
-    @APIResponse(responseCode = "204", description = "Suivi supprimé, ou aucun suivi")
+    @APIResponse(responseCode = "204", description = "Suivi supprimé, y compris celui d'un sujet retiré du catalogue, ou aucun suivi")
     @APIResponse(responseCode = "401", description = "Non authentifié")
-    @APIResponse(responseCode = "404", description = "Sujet inconnu du catalogue")
+    @APIResponse(responseCode = "404", description = "Sujet inconnu du catalogue et non suivi par l'appelant")
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte, en-tête Retry-After",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public Response nePlusSuivre(@PathParam("id") String id) {
