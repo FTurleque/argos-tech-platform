@@ -29,6 +29,8 @@ Tous les faits ci-dessous sont [EXISTANT], lus dans le worktree le 2026-12-24. A
 | Appelant hors de l'espace ou sans le rôle | ajout dans un espace : 404 pour un non-membre, 403 pour un membre non administrateur, après la limite de débit et avant toute récupération ; collecte : source invisible, 404 | `argos-server/src/main/java/io/argos/api/VeilleWebResource.java:129-135`, `186-190`, `257-264` et `277-283` |
 | Page surveillée | le premier instantané sert de référence sans actualité ; une empreinte égale ne crée rien | `argos-server/src/main/java/io/argos/signal/web/StockActualites.java:214-239` |
 | Certificat d'un autre nom | refus de motif `ERREUR_RESEAU`, aucune requête HTTP reçue | `argos-server/src/test/java/io/argos/ingestion/web/TransportEpingleTest.java:510-535` |
+| Éléments enregistrés | la lecture d'un flux, à l'ajout comme à la collecte, ne garde que ses `elements-max` (100) premiers éléments, dans l'ordre du flux ; un flux de 100 éléments ou moins est gardé entier ; les éléments écartés ne sont pas retenus | `argos-server/src/main/java/io/argos/signal/web/CollecteWeb.java:124-125`, `302` et `361` ; `argos-server/src/main/java/io/argos/signal/web/SourcesWeb.java:148` ; `argos-server/src/main/java/io/argos/ingestion/web/LecteurFlux.java:52-55` ; `argos-server/src/main/resources/application.properties:214` |
+| Contenu externe | le contenu d'une actualité et l'extrait de son résumé sont rendus avec la nature `CITATION_EXTERNE` et `fiable = false` ; l'article piégé ne crée ni ne modifie aucun impact | `argos-server/src/main/java/io/argos/signal/web/ActualitesWeb.java:45-46` et `66-67` ; `argos-server/src/test/java/io/argos/chain/VeilleWebTest.java:184-211` |
 
 ## Exigences couvertes
 
@@ -39,6 +41,8 @@ Tous les faits ci-dessous sont [EXISTANT], lus dans le worktree le 2026-12-24. A
 | WEB-16 | Contexte technique (limite de débit) ; D3 | DF-WEB-2 de la fiche (existant) |
 | WEB-17, WEB-18 | Contexte technique (flux) | DF-WEB-1 et DF-WEB-3 de la fiche (existant) |
 | WEB-19, WEB-20 | Contexte technique (passage planifié) ; D4 | DF-WEB-3 de la fiche (existant) |
+| WEB-21 | Contexte technique (éléments enregistrés) ; D6 | aucun |
+| WEB-04 | Contexte technique (contenu externe) ; D7 | aucun |
 | WEB-01, WEB-02, WEB-05, WEB-06 | Contexte technique (appelant hors de l'espace, page surveillée) ; Sécurité et isolation | DF-WEB-4 de la fiche (existant) |
 | WEB-03, WEB-07, WEB-10 | Contexte technique (ports, redirections, délai, taille, certificat) | DF-WEB-1 de la fiche (existant) |
 | WEB-08 | Contexte technique (thème) | aucun |
@@ -65,8 +69,8 @@ Non applicable — aucun comportement exécutable ne change, donc aucune vue nou
 
 **Non-objectifs :**
 - modifier le code de production ou une valeur de configuration ;
-- changer le texte d'une exigence existante (seule la ligne Source de WEB-05 est corrigée) ;
-- scinder WEB-03, WEB-09 ou WEB-11, reformuler WEB-04.
+- changer le texte d'une exigence existante hors des deux décisions du porteur (WEB-04 reformulée, WEB-08 complétée) et de la ligne Source de WEB-05 ;
+- scinder WEB-03, WEB-09 ou WEB-11.
 
 ## Composants impactés, responsabilités et frontières
 
@@ -154,7 +158,7 @@ Non applicable — le changement n'écrit aucun mécanisme. Pour les tests, le s
 
 ### D3 — WEB-16 porte la limite de débit de la capacité, résumé IA compris
 
-- **Statut** : [PROPOSITION] (valeur à valider, Q-1 de la proposition).
+- **Statut** : [DÉCISION] pour la valeur (porteur du projet, 2026-12-24) ; [PROPOSITION] pour le choix de l'exigence porteuse.
 - **Choix** : une exigence de `veille-rss-web` pour le compteur commun aux trois routes.
 - **Justification** : le compteur est celui de `VeilleWebResource` ; il s'applique avant tout appel à la passerelle IA. Les quotas de la passerelle (IAG-19, changement `inscrire-quotas-et-refus-de-la-passerelle-ia`) sont une autre borne, appliquée ensuite.
 - **Alternatives écartées** : laisser le résumé IA hors de WEB-16 — le compteur est commun, et un scénario qui l'ignore serait faux.
@@ -163,7 +167,7 @@ Non applicable — le changement n'écrit aucun mécanisme. Pour les tests, le s
 
 ### D4 — Deux exigences pour les bornes d'un passage
 
-- **Statut** : [PROPOSITION].
+- **Statut** : [DÉCISION] pour les valeurs (porteur du projet, 2026-12-24) ; [PROPOSITION] pour le découpage.
 - **Choix** : WEB-19 (nombre) et WEB-20 (durée).
 - **Justification** : deux bornes, deux refus observables distincts, chacune avec ses scénarios à la valeur exacte.
 - **Alternatives écartées** : une seule exigence — non atomique.
@@ -179,12 +183,30 @@ Non applicable — le changement n'écrit aucun mécanisme. Pour les tests, le s
 - **Compromis** : le titre « Contenu rendu quelle que soit l'issue » de WEB-12-S4 ne décrit plus que le succès.
 - **ADR** : non.
 
+### D6 — WEB-21 porte la borne des éléments enregistrés, distincte de WEB-17
+
+- **Statut** : [DÉCISION] pour la valeur (porteur du projet, 2026-12-24) ; [PROPOSITION] pour le choix de l'exigence porteuse.
+- **Choix** : une exigence nouvelle pour les 100 éléments enregistrés par flux et par collecte, avec ses scénarios à 100 et à 101.
+- **Justification** : WEB-17 refuse un flux de plus de 10 000 éléments ; WEB-21 accepte un flux de 101 éléments et n'en enregistre que 100. Deux bornes, deux résultats observables.
+- **Alternatives écartées** : compléter WEB-17 — deux comportements dans un énoncé, l'un de refus, l'autre non ; compléter WEB-01 — son texte changerait sans que la décision le demande.
+- **Compromis** : un article placé au-delà du centième rang d'un flux n'est enregistré que s'il remonte parmi les 100 premiers à une collecte suivante.
+- **ADR** : non : décision locale.
+
+### D7 — WEB-04 énonce ce que la restitution montre
+
+- **Statut** : [DÉCISION] (porteur du projet, 2026-12-24).
+- **Choix** : l'énoncé de WEB-04 porte trois faits observables : contenu en texte brut, nature `CITATION_EXTERNE` et `fiable = false` sur le contenu et sur l'extrait du résumé, aucun impact créé ni modifié par une consigne du contenu. WEB-04-S1 garde son titre.
+- **Justification** : ce sont les assertions du test existant (`chain/VeilleWebTest#articlePiegeCiteCommeDonneeSansEffetSurLesImpacts`) et la ligne « Actualité » de la fiche ; « ne pas interpréter comme une instruction » n'a pas de scénario d'échec.
+- **Alternatives écartées** : garder la phrase sur la passerelle IA — le comportement d'un modèle face à la consigne n'est pas vérifiable (fiche, « Interprétations ») et le balisage du contenu transmis relève d'IAG-02.
+- **Compromis** : WEB-04 ne dit rien du résumé produit par l'IA ; `passerelle-ia` le porte.
+- **ADR** : non.
+
 ## Risques et parades
 
 | Risque | Parade |
 |---|---|
 | Un test écrit pour un scénario échoue : le code ne fait pas ce que la lecture a conclu | l'écart est consigné dans la fiche (« Écarts constatés ») ; ni l'exigence ni le test ne sont adaptés |
-| WEB-16, WEB-19 et WEB-20 inscrivent des valeurs que le porteur n'a pas validées | statut [PROPOSITION], questions Q-1 et Q-2 de la proposition |
+| Le test de WEB-21 à la borne demande un flux de 101 articles et une lecture de 100 actualités | flux produit par le test, comme les 150 éléments de `argos-server/src/test/java/io/argos/signal/web/CollecteWebTest.java:95-105` ; actualités comptées en base |
 
 ## Stratégie de vérification
 
@@ -192,4 +214,4 @@ Chaque scénario nouveau a une tâche de test dans `tasks.md`. Les tests d'API (
 
 ## Questions ouvertes
 
-Voir `proposal.md`, Q-1 à Q-7.
+Aucune : Q-1 à Q-7 de la proposition sont répondues (2026-12-24).

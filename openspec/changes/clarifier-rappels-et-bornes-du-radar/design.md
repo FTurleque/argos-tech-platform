@@ -14,6 +14,7 @@ Motivation : voir `proposal.md`. [EXISTANT] Le comportement décrit par le delta
 | RAD-03 | une échéance est retenue du premier au dernier jour de la fenêtre, bornes incluses | `releaseradar/CalendrierEndoflife.java:147-148` | aucun aux bornes |
 | RAD-04 | jours de rappel : ceux de l'espace, sinon `[30, 7, 0]` | `alerting/RappelsRadar.java:60`, `211-214` | `chain/RadarStandardsTest#rappelsParametrablesParEspace` |
 | RAD-04 | un rappel n'est calculé que pour une échéance datée du jour courant plus un jour de rappel | `alerting/RappelsRadar.java:143-155`, `impact/RadarProjets.java:209-211` | `chain/RadarStandardsTest#rad04S1RappelAJ30` |
+| RAD-04 | les échéances de nature `CORRECTIF` sont écartées des rappels ; le radar les présente (RAD-03) | `impact/RadarProjets.java:209-210`, `releaseradar/CalendrierSorties.java:26`, `releaseradar/CalendrierEndoflife.java:138-140` | aucun |
 | RAD-04 | un rappel par membre de l'espace, une seule fois par échéance et jour de rappel (clé `cle_radar`) | `alerting/RappelsRadar.java:237-241`, `282-284` | `chain/RadarStandardsTest#rad04S1RappelAJ30` |
 | RAD-05 | dette dès que la fin de support n'est pas postérieure au jour courant | `impact/RadarProjets.java:188` | `chain/RadarStandardsTest#rad05S1VersionPlusMaintenue` |
 | RAD-06 | annonce seulement si le statut ou la version recommandée d'une entrée existante change | `catalog/standard/ReferentielEspace.java:201-206` | `chain/RadarStandardsTest#rad06S1PassageEnHold` |
@@ -32,7 +33,7 @@ Motivation : voir `proposal.md`. [EXISTANT] Le comportement décrit par le delta
 |---|---|---|
 | RAD-01, RAD-02, RAD-06 | Contexte technique ; D2 | DF-RAD-2 de la fiche, inchangé |
 | RAD-03, RAD-05 | Contexte technique ; D2 | aucun |
-| RAD-04, RAD-11, RAD-12, RAD-13 | Contexte technique ; D1 ; Traitements et interactions | DC-1 |
+| RAD-04, RAD-11, RAD-12, RAD-13 | Contexte technique ; D1 ; D4 ; Traitements et interactions | DC-1 |
 | RAD-09, RAD-14 | Contexte technique ; D3 | DF-RAD-3 de la fiche, inchangé |
 
 ## Vues du changement
@@ -58,7 +59,7 @@ Motivation : voir `proposal.md`. [EXISTANT] Le comportement décrit par le delta
 
 **Non-objectifs :**
 - Modifier le code de production, le contrat REST ou le texte de l'IHM.
-- Trancher les questions Q-1 à Q-5 de la proposition.
+- Rappeler les correctifs, compter les valeurs après le retrait des doublons, scinder RAD-07 : écartés par les réponses du porteur du projet du 2026-12-24 aux questions Q-1 à Q-3 de la proposition.
 
 ## Composants impactés, responsabilités et frontières
 
@@ -106,7 +107,7 @@ sequenceDiagram
             alt liste vide, plus de 10 valeurs ou valeur hors de 0 à 365
                 Val-->>Rap: DonneeInvalide sur rappelsJours
                 Rap-->>Api: refus, rien n'est écrit
-                Api-->>Ihm: 400 (RAD-12-S3, S4, S6, S8)
+                Api-->>Ihm: 400 (RAD-12-S3, S4, S6, S8, S9)
                 Ihm-->>Admin: refus affiché, saisie gardée (RAD-11-S2)
             else liste valide
                 Val-->>Rap: jours sans doublon, du plus lointain au plus proche
@@ -123,7 +124,7 @@ sequenceDiagram
 |---|---|---|
 | Saisie de l'IHM | séparateurs : virgule, point-virgule, espace ; un élément qui n'est pas un entier positif de 1 à 6 chiffres arrête l'envoi | `argos-ui/src/contenu/espaces.ts` (`joursDeSaisie`) |
 | Contrôle du rôle | par la couche API, puis par la RLS de `radar_parametres` (migration `V12__radar_et_standards.sql`) | `Access#administrator` |
-| Validation | le nombre de valeurs se compte avant le retrait des doublons (question Q-1 de la proposition) | `EcheancesReglementaires#valider` |
+| Validation | le nombre de valeurs se compte avant le retrait des doublons : onze valeurs dont un doublon sont refusées (RAD-12-S9, D4) | `EcheancesReglementaires#valider` |
 | Lecture | `GET` de la même route par tout membre ; sans ligne enregistrée, `[30, 7, 0]` (RAD-13-S1) | `RappelsRadar#parametres` |
 | Usage | la tâche quotidienne lit ces jours pour chaque espace suivi (RAD-04) ; sa séquence est D-18, arc42 §8.15 | `RappelsRadar#rappelerEspace` |
 
@@ -185,7 +186,7 @@ Non applicable — le changement n'écrit aucun mécanisme.
 
 ### D1 — Le contrat des jours de rappel est porté par le serveur, l'IHM le cite
 
-- **Statut** : [PROPOSITION]
+- **Statut** : [PROPOSITION] pour la répartition entre exigences ; [DÉCISION] pour les bornes de RAD-12 (décision du porteur du projet, 2026-12-24)
 - **Choix** : RAD-12 (valeurs acceptées) et RAD-13 (droits) décrivent le serveur ; RAD-11 reste l'exigence de l'IHM et renvoie à RAD-12 ; RAD-04 porte les valeurs par défaut, selon la décision du porteur du 2026-12-24.
 - **Justification** : l'IHM ne contrôle ni le nombre ni les bornes (`joursDeSaisie`) ; les scénarios aux bornes ne sont observables qu'à l'API, où les tests existants les prouvent.
 - **Alternatives écartées** : tout écrire dans RAD-11 — l'exigence dépasserait 500 caractères et porterait sur l'IHM des refus prononcés par le serveur ; tout écrire dans RAD-04 — elle réunirait le rappel, sa validation et ses droits.
@@ -210,14 +211,23 @@ Non applicable — le changement n'écrit aucun mécanisme.
 - **Compromis** : RAD-14 énumère quatre refus dans une exigence.
 - **ADR** : non : décision locale.
 
+### D4 — RAD-04 nomme les natures rappelées, RAD-12 compte avant le retrait des doublons
+
+- **Statut** : [DÉCISION] — décision du porteur du projet, 2026-12-24 (réponses à Q-1 et Q-2 de la proposition)
+- **Choix** : RAD-04 dit « une sortie ou une fin de support » et reçoit RAD-04-S7 (correctif présent au radar, non rappelé) ; RAD-12 dit que les valeurs se comptent avant le retrait des doublons et reçoit RAD-12-S9 (onze valeurs dont un doublon, refusées).
+- **Justification** : le code écarte la nature `CORRECTIF` des rappels (`impact/RadarProjets.java:209-210`) et contrôle la taille de la liste saisie avant de la dédoublonner (`regintel/EcheancesReglementaires.java:168-181`) ; le porteur garde les deux comportements.
+- **Alternatives écartées** : rappeler aussi les correctifs — un correctif est daté de sa publication, son rappel à J-30 n'a pas d'objet ; compter après le retrait des doublons — changement de code sans besoin exprimé.
+- **Compromis** : une saisie de onze valeurs réduite à dix par ses doublons est refusée, alors que la même liste sans le doublon est acceptée.
+- **ADR** : non : décision locale.
+
 ## Risques
 
-- [Un scénario décrit le code plus précisément que la décision du porteur] → les cas non tranchés (Q-1, Q-2) ne reçoivent aucun scénario et sont posés au porteur.
+- [RAD-04-S7 demande un correctif daté du jour courant] → le test pose l'échéance par le calendrier de test et l'apparie à la présence du correctif au radar, pour que l'absence de rappel ne tienne pas à l'absence d'échéance.
 - [Les tests à écrire révèlent un écart avec un scénario] → l'écart se consigne dans la fiche, section « Écarts constatés » ; le scénario ne se réécrit pas pour suivre le code.
 
 ## Écarts code / tests / specs / documentation
 
-Voir `proposal.md`, « Écarts constatés » : correctifs non rappelés (Q-2), compte des valeurs avant retrait des doublons (Q-1), aide de la saisie (Q-5), horizon par défaut sans exigence, preuves partielles de trois tests.
+Voir `proposal.md`, « Écarts constatés » : aide de la saisie laissée telle quelle (Q-5), horizon par défaut sans exigence, preuves partielles de trois tests, absence de test pour RAD-04-S7 et RAD-12-S9. Les correctifs non rappelés et le compte des valeurs avant le retrait des doublons sont inscrits dans RAD-04 et RAD-12 (D4).
 
 ## Stratégie de vérification
 
@@ -225,7 +235,7 @@ Voir `proposal.md`, « Écarts constatés » : correctifs non rappelés (Q-2), c
 |---|---|---|---|
 | RAD-01-S3 | unitaire | `catalog/standard/SaisieStandardTest` | écrit, à scinder (tâche 1.1) |
 | RAD-02-S3, RAD-03-S10, S11, RAD-04-S2 à S5, RAD-05-S2 à S6, RAD-06-S2, S3, RAD-12-S1, RAD-13-S1, S2, RAD-14-S1, S3, S5 | intégration, application démarrée et base réelle | `chain/RadarStandardsTest` | écrits, à renommer ou à compléter (groupe 1) |
-| RAD-02-S4, RAD-03-S2 à S9, RAD-04-S6, RAD-06-S4, S5, RAD-12-S2 à S8, RAD-13-S3, S4, RAD-14-S2, S4, S6, S7 | intégration, application démarrée et base réelle | `chain/RadarStandardsTest` | à écrire (groupe 2) |
+| RAD-02-S4, RAD-03-S2 à S9, RAD-04-S6, S7, RAD-06-S4, S5, RAD-12-S2 à S9, RAD-13-S3, S4, RAD-14-S2, S4, S6, S7 | intégration, application démarrée et base réelle | `chain/RadarStandardsTest` | à écrire (groupe 2) |
 | RAD-09-S3, S4, RAD-11-S4, S5 | composant de l'IHM (Vitest) | `argos-ui/tests/vues/radar.spec.ts`, `argos-ui/tests/vues/espaces.spec.ts` | à écrire (groupe 2) |
 | RAD-09-S5 | composant de l'IHM (Vitest) | `argos-ui/tests/vues/radar.spec.ts` | écrit, à renommer et à compléter (tâche 1.7) |
 
@@ -238,4 +248,4 @@ Voir `proposal.md`, « Écarts constatés » : correctifs non rappelés (Q-2), c
 
 ## Questions ouvertes
 
-Aucune propre à la conception ; les questions Q-1 à Q-5 sont dans `proposal.md`.
+Aucune : les questions Q-1 à Q-5 de `proposal.md` sont répondues le 2026-12-24.

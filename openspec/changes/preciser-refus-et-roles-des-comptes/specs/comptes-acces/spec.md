@@ -50,7 +50,7 @@ Source : ACC-05 ; fiche `comptes-acces`, DF-ACC-5 et DF-ACC-6 ; revue du 2026-12
 
 ### Requirement: ACC-29 Durée de validité d'une invitation
 Une invitation DOIT (MUST) expirer 14 jours après son émission, durée réglable par `argos.invitations.validite-jours`. À l'instant de son expiration et au-delà, elle NE DOIT PAS (MUST NOT) être acceptée ni paraître parmi les invitations reçues.
-Source : fiche `comptes-acces` (« Entrées, sorties et validations », DF-ACC-4) ; revue du 2026-12-24 ; valeur à valider par le porteur (Q-2 de la proposition). Statut : [PROPOSITION].
+Source : décision du porteur du projet, 2026-12-24 (durée validée à sa valeur) ; fiche `comptes-acces` (« Entrées, sorties et validations », DF-ACC-4). Statut : [EXIGENCE].
 
 #### Scenario: ACC-29-S1 Échéance d'une invitation émise
 - **GIVEN** une instance au réglage par défaut et un administrateur de « Atelier »
@@ -75,7 +75,7 @@ Source : fiche `comptes-acces` (« Entrées, sorties et validations », DF-ACC-4
 
 ### Requirement: ACC-30 Révocation d'une invitation
 Le système DOIT (MUST) permettre au seul administrateur d'un espace de révoquer une invitation en attente de cet espace, expirée ou non. Il NE DOIT PAS (MUST NOT) révoquer une invitation acceptée, déjà révoquée ou émise par un autre espace.
-Source : ACC-05 ; ACC-24-S1 ; fiche `comptes-acces`, DF-ACC-6 ; revue du 2026-12-24. Statut : [PROPOSITION].
+Source : ACC-05 ; ACC-24-S1 ; fiche `comptes-acces`, DF-ACC-6 ; revue du 2026-12-24 ; décision du porteur du projet, 2026-12-24 (ACC-30-S6). Statut : [PROPOSITION].
 
 #### Scenario: ACC-30-S1 Invitation en attente révoquée
 - **GIVEN** un administrateur de « Atelier » et une invitation en attente de cet espace
@@ -114,9 +114,22 @@ Source : ACC-05 ; ACC-24-S1 ; fiche `comptes-acces`, DF-ACC-6 ; revue du 2026-12
 
 ## MODIFIED Requirements
 
+### Requirement: ACC-01 Authentification obligatoire
+Le système DOIT (MUST) exiger une session authentifiée par OIDC pour toute lecture ou modification de veille, d'impacts, d'abonnements ou de préférences ; seuls l'état de santé, l'identité du serveur et les ressources statiques de l'IHM servie (ACC-12) restent publics.
+Source : SEC-0057 ; GEN-0062 (Accepté) ; décision du porteur du projet, 2026-12-24. Statut : [EXIGENCE].
+
+#### Scenario: ACC-01-S1 Accès sans session
+- **WHEN** une requête sans session demande la veille d'un utilisateur
+- **THEN** la requête est refusée comme non authentifiée
+- **AND** aucune donnée de veille n'est renvoyée
+
+#### Scenario: ACC-01-S2 Point technique public
+- **WHEN** une requête sans session demande l'identité du serveur
+- **THEN** la réponse indique le nom et la version du serveur, sans donnée d'utilisateur
+
 ### Requirement: ACC-03 Espaces et rôles
 Le système DOIT (MUST) permettre à un utilisateur de créer un espace dont il devient administrateur, et n'autoriser la gestion des rôles d'un espace qu'à ses administrateurs.
-Source : SEC-0055 ; GEN-0062 (Accepté). Statut : [EXIGENCE].
+Source : SEC-0055 ; GEN-0062 (Accepté) ; décision du porteur du projet, 2026-12-24 (ACC-03-S5). Statut : [EXIGENCE].
 
 #### Scenario: ACC-03-S1 Création d'un espace
 - **GIVEN** un utilisateur connecté
@@ -142,6 +155,12 @@ Source : SEC-0055 ; GEN-0062 (Accepté). Statut : [EXIGENCE].
 - **THEN** la demande est refusée par une réponse 409 `MEMBRE_INCONNU`
 - **AND** le rôle du membre dans E est inchangé et il ne devient pas membre de F
 
+#### Scenario: ACC-03-S5 Saisie invalide d'un non-membre
+- **GIVEN** l'espace E et un compte qui n'en est pas membre
+- **WHEN** ce compte demande, par l'adresse de l'espace E, de changer le rôle d'un membre de E sans donner de rôle
+- **THEN** la réponse est 404, la même que pour un espace inexistant, et non 400
+- **AND** les rôles de E sont inchangés et le refus est journalisé avec le motif `NON_MEMBRE`
+
 ### Requirement: ACC-04 Cloisonnement par espace
 Le système NE DOIT PAS (MUST NOT) restituer une donnée d'un espace à un utilisateur qui n'en est pas membre, que la demande passe par l'API, le serveur MCP ou une requête en base sans contexte d'espace.
 Source : SEC-0055 ; exigence COR-08 ; risque R-17. Statut : [EXIGENCE].
@@ -165,7 +184,7 @@ Source : SEC-0055 ; exigence COR-08 ; risque R-17. Statut : [EXIGENCE].
 
 ### Requirement: ACC-05 Invitations et révocation
 Le système DOIT (MUST) permettre à un administrateur d'espace d'inviter un utilisateur avec un rôle et de révoquer son accès, la révocation s'appliquant dès la requête suivante.
-Source : SEC-0055. Statut : [EXIGENCE].
+Source : SEC-0055 ; décision du porteur du projet, 2026-12-24 (ACC-05-S6). Statut : [EXIGENCE].
 
 #### Scenario: ACC-05-S1 Invitation acceptée
 - **GIVEN** un administrateur de l'espace « Atelier »
@@ -195,6 +214,12 @@ Source : SEC-0055. Statut : [EXIGENCE].
 - **WHEN** cet administrateur demande, par l'adresse de son espace F, le retrait du membre de E
 - **THEN** la demande est refusée par une réponse 409 `MEMBRE_INCONNU`
 - **AND** le membre garde son accès à E
+
+#### Scenario: ACC-05-S6 Saisie invalide d'un non-membre
+- **GIVEN** l'espace E et un compte qui n'en est pas membre
+- **WHEN** ce compte invite, par l'adresse de l'espace E, une adresse mal formée, puis une adresse valide sans rôle
+- **THEN** chaque réponse est 404, la même que pour un espace inexistant, et non 400
+- **AND** aucune invitation n'est créée et chaque refus est journalisé avec le motif `NON_MEMBRE`
 
 ### Requirement: ACC-09 Jeton porteur et refus présentés par l'IHM
 L'IHM DOIT (MUST) joindre le jeton d'accès en en-tête `Authorization: Bearer` à chaque appel de /api/v1 hormis l'identité du serveur, relancer la connexion sur une réponse 401 et afficher un refus sur une réponse 403, avec un écran dédié quand le compte n'est pas créé faute d'invitation.
@@ -239,6 +264,32 @@ Source : ACC-01, ACC-02 ; SEC-0057 ; demande du lot 7. Statut : [EXIGENCE].
 - **WHEN** l'API répond 401 à un appel
 - **THEN** l'écran de connexion le remplace avec l'état « session expirée »
 - **AND** aucune vue de retour n'est retenue
+
+### Requirement: ACC-15 Journal des refus borné par auteur
+Le système DOIT (MUST) limiter à 30, valeur réglable par `argos.audit.refus.par-minute`, le nombre de refus écrits au journal des refus par auteur (compte, ou sujet OIDC sans compte) sur une fenêtre glissante d'une minute. Au-delà de la limite, le refus DOIT (MUST) toujours être appliqué, sans être écrit, et être compté.
+Source : /docs/project/audits/2026-11-21/findings.md, AUD-SEC-03 (action) ; ACC-06 ; décision du porteur du projet, 2026-12-24. Statut : [EXIGENCE].
+
+#### Scenario: ACC-15-S1 Sujet sans invitation qui insiste
+- **GIVEN** une limite de 30 refus journalisés par minute et par auteur
+- **WHEN** un sujet OIDC sans compte Argos envoie 100 requêtes dans la minute
+- **THEN** chaque requête est refusée (403 `INSCRIPTION_SUR_INVITATION`)
+- **AND** 30 refus au plus sont écrits pour ce sujet ; les autres sont comptés comme refus non journalisés
+
+#### Scenario: ACC-15-S2 Auteurs indépendants
+- **GIVEN** un sujet qui a atteint la limite
+- **WHEN** un autre compte reçoit un refus dans la même minute
+- **THEN** le refus de cet autre compte est écrit au journal
+
+#### Scenario: ACC-15-S3 Trentième et trente et unième refus
+- **GIVEN** une instance au réglage par défaut et un auteur dont 29 refus sont écrits dans la minute
+- **WHEN** il reçoit un trentième refus, puis un trente et unième
+- **THEN** le trentième est écrit au journal
+- **AND** le trente et unième est appliqué sans être écrit, et compté comme refus non journalisé
+
+#### Scenario: ACC-15-S4 Limite réglée par l'exploitant
+- **GIVEN** une instance où l'exploitant a posé `argos.audit.refus.par-minute=5`
+- **WHEN** un même auteur reçoit 6 refus dans la minute
+- **THEN** 5 refus sont écrits au journal et le sixième est compté comme refus non journalisé
 
 ### Requirement: ACC-20 Quitter un espace
 Le système DOIT (MUST) permettre à tout membre de quitter un espace, sans l'accord d'un administrateur, avec effet dès sa requête suivante. Il NE DOIT PAS (MUST NOT) laisser un espace sans administrateur, même quand deux demandes se croisent.

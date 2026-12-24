@@ -19,7 +19,7 @@ Fichiers de test (application démarrée, base réelle, serveur HTTP simulé) : 
 - [ ] 1.11 Écrire le test « web16S4ResumeIaCompteAvecLesAutresDemandes » dans `LimiteDebitVeilleWebTest` (limite atteinte par des ajouts, puis `POST /api/v1/veille-web/actualites/{id}/resume-ia` : 429, aucun appel reçu par l'IA simulée ; assertion positive appariée : sous la limite, la même demande reçoit 200) — couvre WEB-16-S4 — vérification : le test passe
 - [ ] 1.12 Écrire le test « web16S7DemandeAdmiseUneMinutePlusTard » dans `LimiteurDebitTest` (horloge remplaçable : refus à 59 999 ms du plus ancien appel, admission à 60 000 ms) — couvre WEB-16-S7 — vérification : le test passe
 
-## 2. Bornes d'un flux, d'un passage et d'une récupération (WEB-03, WEB-07, WEB-08, WEB-10, WEB-12, WEB-17 à WEB-20)
+## 2. Bornes d'un flux, d'un passage et d'une récupération (WEB-03, WEB-07, WEB-08, WEB-10, WEB-12, WEB-17 à WEB-21)
 
 - [ ] 2.1 Renommer `ingestion/web/LecteursTest#fluxDePlusDeDixMilleElementsRefuse` en « web17S1EtS2DixMilleElementsLusDixMilleUnRefuses » et `signal/web/CollecteWebTest#fluxDeTropDElementsRefuseALAjout` en « web17S2FluxTropLongRefuseALAjout » — couvre WEB-17-S1, WEB-17-S2 — vérification : les deux tests passent
 - [ ] 2.2 Écrire le test « web17S3FluxTropLongALaCollecte » dans `CollecteWebTest` (source `ACTIVE`, flux porté à 10 001 éléments, collecte : `EN_ERREUR`, motif `FLUX_TROP_LONG`, aucune actualité de plus) — couvre WEB-17-S3 — vérification : le test passe
@@ -33,8 +33,11 @@ Fichiers de test (application démarrée, base réelle, serveur HTTP simulé) : 
 - [ ] 2.10 Scinder `api/veille/ThemeSourceWebTest#web08S4NomTropLongRefuse` en « web08S5NomDeQuaranteCaracteres » (200) et « web08S6NomDeQuaranteEtUnCaracteres » (400, thème précédent conservé) — couvre WEB-08-S4, WEB-08-S5, WEB-08-S6 — vérification : les deux tests passent, `api/veille/ThemeSourceWebTest#web08S4NomVideRefuse` reste
 - [ ] 2.11 Écrire dans `RecuperateurWebTest` le test « web10S4ContenuDeHuitMebioctetsExactsAccepte » et extraire de `ingestion/web/RecuperateurWebTest#borneLivreeAccepteUnFluxVolumineux` le test « web10S5ContenuDeHuitMebioctetsEtUnOctetRefuse » — couvre WEB-10-S4, WEB-10-S5 — vérification : les deux tests passent
 - [ ] 2.12 Renommer dans `ContenusEnMemoireVeilleWebTest` `contenuRenduApresUnSucces` en « web12S4ContenuRenduApresUnSucces », `contenuRenduApresUnRefusDeRecuperation` en « web12S8ContenuRenduApresUnRefusDeRecuperation » et `contenuRenduApresUneAttenteDePlaceDepassee` en « web12S9ContenuRenduFauteDePlaceDAnalyse » — couvre WEB-12-S4, WEB-12-S8, WEB-12-S9 — vérification : les trois tests passent
+- [ ] 2.13 Écrire dans `CollecteWebTest` les tests « web21S1FluxDeCentElementsTousEnregistres » (ajout d'un flux de 100 articles distincts : 201, 100 actualités) et « web21S2FluxDeCentUnElementsCentEnregistres » (101 articles : 201, source `ACTIVE`, 100 actualités, le cent unième absent), la valeur livrée 100 étant lue par `ProprietesApplication.parDefaut("argos.veille-web.elements-max")` ; les deux s'apparient ; `signal/web/CollecteWebTest#lectureDUnFluxNeGardeQueSesPremiersElements` reste — couvre WEB-21-S1, WEB-21-S2 — vérification : les deux tests passent
+- [ ] 2.14 Écrire dans `CollecteWebTest` le test « web21S3FluxDeCentUnElementsALaCollecte » (source `ACTIVE`, flux porté à 101 articles nouveaux, collecte : 100 actualités de plus, la cent unième absente, source `ACTIVE`) — couvre WEB-21-S3 — vérification : le test passe
+- [ ] 2.15 Vérifier que `argos-server/src/test/java/io/argos/signal/web/MesureMemoireContenusWebTest.java` prouve WEB-12-S7 sans dépendre d'un rapport versionné (au plus trois contenus tenus, pas d'arrêt sur `OutOfMemoryError`) — couvre WEB-12-S7 — vérification : référence inscrite dans la matrice, aucune assertion retirée
 
-## 3. Appelant d'un autre compte ou d'un autre espace (WEB-01, WEB-02, WEB-05, WEB-06)
+## 3. Appelant d'un autre compte ou d'un autre espace, contenu externe (WEB-01, WEB-02, WEB-04, WEB-05, WEB-06)
 
 - [ ] 3.1 Extraire de `chain/VeilleWebTest#sourceEspaceReserveeAuxAdministrateursEtRefusJournalise` les tests « web01S3AjoutDansLEspaceDUnAutre » (404, refus `NON_MEMBRE` journalisé, aucune requête reçue, aucune source) et « web01S4AjoutSansEtreAdministrateur » (403, refus `ROLE_INSUFFISANT` journalisé, aucune requête reçue) ; assertion positive appariée : l'ajout de l'administrateur reçoit 201 et le serveur simulé reçoit sa requête — couvre WEB-01-S3, WEB-01-S4 — vérification : les tests passent
 - [ ] 3.2 Renommer `chain/VeilleWebTest#cloisonnementEnBaseSousLeRoleApplicatif` en « web01S5SourcePersonnelleInvisibleDUnAutreCompte » — couvre WEB-01-S5 — vérification : le test passe
@@ -42,13 +45,14 @@ Fichiers de test (application démarrée, base réelle, serveur HTTP simulé) : 
 - [ ] 3.4 Écrire le test « web02S4CollecteDemandeeParUnAutreCompte » dans `VeilleWebTest` (404, aucune requête reçue pour la page, aucune actualité ; assertion positive appariée : la collecte du propriétaire reçoit 200) — couvre WEB-02-S4 — vérification : le test passe
 - [ ] 3.5 Renommer `chain/VeilleWebTest#contenuDUneSourcePersonnelleCloisonneParCompte` en « web05S2MemeArticleDansLesSourcesDeDeuxComptes » — couvre WEB-05-S2 — vérification : le test passe
 - [ ] 3.6 Extraire de `chain/VeilleWebTest#articleSurUneTechnologieUtiliseeRapprocheAVerifierSansAlerte` le test « web06S2ArticleSansTechnologieUtilisee » et écrire le test « web06S3RapprochementInvisibleHorsDeLEspace » (non-membre : 404 sur l'actualité, liste vide ; membre : 200 et un rapprochement) — couvre WEB-06-S2, WEB-06-S3 — vérification : les tests passent
+- [ ] 3.7 Renommer `chain/VeilleWebTest#articlePiegeCiteCommeDonneeSansEffetSurLesImpacts` en « web04S1ArticlePiegeCiteSansEffetSurLesImpacts », sans retirer d'assertion (nature `CITATION_EXTERNE` et `fiable = false` sur le contenu et sur l'extrait du résumé, consigne citée, impacts inchangés) — couvre WEB-04-S1 — vérification : le test passe, la fiche cite le nouveau nom (tâche 4.1)
 
 ## 4. Documentation durable
 
-- [ ] 4.1 Mettre à jour la fiche [/docs/specifications/veille-rss-web.md](/docs/specifications/veille-rss-web.md) : en-tête (ce changement, RI-10), règles métier (colonne « Exigence(s) » des lignes de la limite de sources, de l'adresse unique, du débit, des bornes d'un flux et d'un passage : WEB-14 à WEB-20, WEB-14 en [EXIGENCE], les autres en [PROPOSITION]), une phrase sous DF-WEB-1 pour les refus `LIMITE_SOURCES` et `SOURCE_EXISTANTE`, critères d'acceptation, tableau de traçabilité, noms de tests renommés — couvre WEB-01 à WEB-20 — vérification : `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 4.2 Ajouter à « Écarts constatés » de la fiche la règle des 100 éléments enregistrés par collecte (`argos.veille-web.elements-max`, Q-7) et l'ordre des refus `LIMITE_SOURCES` et `SOURCE_EXISTANTE` — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [ ] 4.1 Mettre à jour la fiche [/docs/specifications/veille-rss-web.md](/docs/specifications/veille-rss-web.md) : en-tête (ce changement, RI-10), règles métier (colonne « Exigence(s) » des lignes de la limite de sources, de l'adresse unique, du débit, des bornes d'un flux et d'un passage : WEB-14 à WEB-20 ; WEB-14, WEB-16, WEB-19 et WEB-20 en [EXIGENCE], WEB-15, WEB-17 et WEB-18 en [PROPOSITION] ; ligne nouvelle « seuls les 100 premiers éléments d'un flux sont enregistrés à l'ajout et à chaque collecte (`argos.veille-web.elements-max`) », WEB-21, [EXIGENCE], décision du porteur du projet, 2026-12-24 ; ligne du thème : 40 caractères dans l'énoncé de WEB-08), une phrase sous DF-WEB-1 pour les refus `LIMITE_SOURCES` et `SOURCE_EXISTANTE`, critères d'acceptation, tableau de traçabilité, noms de tests renommés, « Questions ouvertes » (Q-1 à Q-7 de la proposition avec leur réponse du 2026-12-24) — couvre WEB-01 à WEB-21 — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [ ] 4.2 Ajouter à « Écarts constatés » de la fiche l'ordre des refus `LIMITE_SOURCES` et `SOURCE_EXISTANTE`, et la preuve manquante de WEB-21 tant que la tâche 2.13 n'est pas faite — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [x] 4.3 Mettre à jour le registre [/docs/specifications/README.md](/docs/specifications/README.md) : ligne de `veille-rss-web` (ce changement, en cours) et tableau « Inventaire OpenSpec » (RI-5, RI-6) — vérification : `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 4.4 Arc42, glossaire, diagrammes et ADR : aucune mise à jour, aucune vue n'étant dessinée et aucun terme, frontière ni décision ne changeant — vérification : relecture de arc42 §8.3 pour les valeurs 50, 10 par minute, 200 et 4 minutes, résultat noté ici
+- [ ] 4.4 Arc42, glossaire, diagrammes et ADR : aucune mise à jour, aucune vue n'étant dessinée et aucun terme, frontière ni décision ne changeant — vérification : relecture de arc42 §8.3 pour les valeurs 50, 10 par minute, 200, 4 minutes et 100 éléments, résultat noté ici
 
 ## 5. Vérifications d'intégration
 
@@ -82,6 +86,8 @@ Preuves existantes : « écrit » signifie présent dans le dépôt, non exécut
 | WEB-18 | WEB-18-S2, WEB-18-S3 | design.md, « Contexte technique » | 2.3 | « web18S2FluxTropProfondRefuseALAjout », « web18S3FluxTropProfondALaCollecte » | à écrire |
 | WEB-19 | WEB-19-S1, WEB-19-S2 | design.md, D4 | 2.4 | `signal/web/CollecteWebTest#passageBorneEnNombreEtEnDuree` | à scinder et compléter |
 | WEB-20 | WEB-20-S1, WEB-20-S2 | design.md, D4 | 2.5 | `signal/web/CollecteWebTest#passageBorneEnNombreEtEnDuree` | à scinder et compléter |
+| WEB-21 | WEB-21-S1, WEB-21-S2 | design.md, D6 | 2.13 | « web21S1FluxDeCentElementsTousEnregistres », « web21S2FluxDeCentUnElementsCentEnregistres » ; `signal/web/CollecteWebTest#lectureDUnFluxNeGardeQueSesPremiersElements` (150 éléments, lecture seule) | à écrire |
+| WEB-21 | WEB-21-S3 | design.md, D6 | 2.14 | « web21S3FluxDeCentUnElementsALaCollecte » | à écrire |
 | WEB-01 | WEB-01-S1, WEB-01-S2 | inchangés | — | `chain/VeilleWebTest#fluxAtomValideCreeLaSourceEtSesArticlesApparaissent`, `chain/VeilleWebTest#refusSansIndiceReseau` | écrit |
 | WEB-01 | WEB-01-S3, WEB-01-S4 | design.md, « Sécurité et isolation » | 3.1 | `chain/VeilleWebTest#sourceEspaceReserveeAuxAdministrateursEtRefusJournalise` | à extraire et compléter |
 | WEB-01 | WEB-01-S5 | design.md, « Sécurité et isolation » | 3.2 | `chain/VeilleWebTest#cloisonnementEnBaseSousLeRoleApplicatif` | à renommer |
@@ -92,6 +98,7 @@ Preuves existantes : « écrit » signifie présent dans le dépôt, non exécut
 | WEB-03 | WEB-03-S3 | design.md, « Contexte technique » | 2.6 | `ingestion/web/GardeAdressesTest#portsLimitesAuxPortsAutorises` ; « web03S3PortNonAutoriseRefuseALAjout » | à renommer ; à écrire |
 | WEB-03 | WEB-03-S4, WEB-03-S5 | design.md, « Contexte technique » | 2.7 | « web03S4CinqRedirectionsSuivies », « web03S5SixiemeRedirectionRefusee » | à écrire |
 | WEB-03 | WEB-03-S6 | design.md, « Contexte technique » | 2.8 | `ingestion/web/RecuperateurWebTest#delaiEtTailleBornes` ; « web03S6DelaiLivreDeDixSecondes » | écrit ; à écrire |
+| WEB-04 | WEB-04-S1 | design.md, D7 | 3.7 | `chain/VeilleWebTest#articlePiegeCiteCommeDonneeSansEffetSurLesImpacts` | à renommer |
 | WEB-05 | WEB-05-S1 | inchangé | — | `signal/web/DeduplicationTest#memeArticleDansDeuxFluxAMemeEmpreinte`, `chain/ParcoursVeilleWebTest#parcoursVeilleWeb` | écrit |
 | WEB-05 | WEB-05-S2 | design.md, « Sécurité et isolation » | 3.5 | `chain/VeilleWebTest#contenuDUneSourcePersonnelleCloisonneParCompte` | à renommer |
 | WEB-06 | WEB-06-S1 | inchangé | — | `chain/VeilleWebTest#articleSurUneTechnologieUtiliseeRapprocheAVerifierSansAlerte` | écrit |
@@ -104,14 +111,16 @@ Preuves existantes : « écrit » signifie présent dans le dépôt, non exécut
 | WEB-10 | WEB-10-S1 à WEB-10-S3 | inchangés | — | `argos-server/src/test/java/io/argos/ingestion/web/ContenuVolumineuxTest.java` ; `signal/web/CollecteWebTest#collecteDUnContenuGzipTropVolumineuxLaissePasserLaSourceEnErreurDeTaille`, `signal/web/CollecteWebTest#ajoutDUnContenuGzipTropVolumineuxRefuseSansCreerDeSource` | écrit |
 | WEB-10 | WEB-10-S4 | design.md, « Contexte technique » | 2.11 | « web10S4ContenuDeHuitMebioctetsExactsAccepte » | à écrire |
 | WEB-10 | WEB-10-S5 | design.md, « Contexte technique » | 2.11 | `ingestion/web/RecuperateurWebTest#borneLivreeAccepteUnFluxVolumineux` | à extraire |
-| WEB-12 | WEB-12-S1 à WEB-12-S3, WEB-12-S5 à WEB-12-S7 | inchangés | — | `argos-server/src/test/java/io/argos/signal/web/ContenusEnMemoireVeilleWebTest.java` ; `entites/CollecteEntitesTest#sansContenuWebLibreLeFluxNEstPasRecupere` ; `argos-server/src/test/java/io/argos/signal/web/MesureMemoireContenusWebTest.java` | écrit |
+| WEB-12 | WEB-12-S1 à WEB-12-S3, WEB-12-S5, WEB-12-S6 | inchangés | — | `argos-server/src/test/java/io/argos/signal/web/ContenusEnMemoireVeilleWebTest.java` ; `entites/CollecteEntitesTest#sansContenuWebLibreLeFluxNEstPasRecupere` | écrit |
+| WEB-12 | WEB-12-S7 | design.md, « Contexte technique » | 2.15 | `argos-server/src/test/java/io/argos/signal/web/MesureMemoireContenusWebTest.java` | écrit |
 | WEB-12 | WEB-12-S4 | design.md, D5 | 2.12 | `signal/web/ContenusEnMemoireVeilleWebTest#contenuRenduApresUnSucces` | à renommer |
 | WEB-12 | WEB-12-S8 | design.md, D5 | 2.12 | `signal/web/ContenusEnMemoireVeilleWebTest#contenuRenduApresUnRefusDeRecuperation` | à renommer |
 | WEB-12 | WEB-12-S9 | design.md, D5 | 2.12 | `signal/web/ContenusEnMemoireVeilleWebTest#contenuRenduApresUneAttenteDePlaceDepassee` | à renommer |
 
 ## Workflow follow-up
 
-- Basculer dans la fiche les statuts [PROPOSITION] de WEB-15 à WEB-20 en [EXIGENCE] quand leurs tests sont écrits et verts et que le porteur a répondu à Q-1 et Q-2, et dans la spec principale après archivage.
-- Poser Q-1 à Q-7 de la proposition au porteur du projet.
+- Q-1 à Q-7 de la proposition sont répondues (2026-12-24) : aucune question à poser.
+- WEB-15, WEB-17 et WEB-18 gardent le statut [PROPOSITION] : les basculer en [EXIGENCE], dans le delta et dans la fiche, quand leurs tests sont écrits et verts et que le porteur les a validées.
+- Ouvrir le changement ultérieur qui scinde WEB-03 (Q-3), après vérification du comportement du client HTTP à 32 768 octets d'en-têtes exacts.
 - Archiver le changement uniquement sur demande explicite, après revue (`openspec archive inscrire-limites-et-refus-de-la-veille-web`).
 - Après archivage, remplacer dans la fiche les liens vers `/openspec/changes/inscrire-limites-et-refus-de-la-veille-web/` par la spec principale ou le dossier d'archive, puis exécuter `node scripts/verifier-docs.mjs`.

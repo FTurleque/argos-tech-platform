@@ -26,7 +26,7 @@ Source : décision du porteur du projet, 2026-12-24 (limite validée à sa valeu
 
 ### Requirement: ALR-14 Délai entre deux tentatives d'envoi
 Après une tentative d'envoi en échec passager, le système NE DOIT PAS (MUST NOT) retenter l'envoi avant un délai compté depuis le passage de la tâche d'envoi où elle a échoué : 1 minute après le premier échec, 2 après le deuxième, 4 après le troisième, 8 après le quatrième.
-Source : [EXISTANT] `EnvoiAlertes#delai`, `argos.alerting.envoi.delai-initial` ; valeurs à valider, Q-1 de `borner-envoi-et-liens-des-alertes`. Statut : [PROPOSITION].
+Source : décision du porteur du projet, 2026-12-24 (délais validés à leur valeur) ; ALR-13 ; `EnvoiAlertes#delai`, `argos.alerting.envoi.delai-initial`. Statut : [EXIGENCE].
 
 #### Scenario: ALR-14-S1 Échéance exacte après le premier échec
 - **GIVEN** une alerte au canal e-mail dont la première tentative a échoué au passage de la tâche d'envoi de l'instant T, le relais étant injoignable

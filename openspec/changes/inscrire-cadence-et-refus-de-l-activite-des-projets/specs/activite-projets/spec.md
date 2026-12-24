@@ -71,6 +71,71 @@ Source : décision du porteur du projet, 2026-11-16, Q-2 (/docs/specifications/a
 - **WHEN** elle s'exécute de nouveau le même jour
 - **THEN** aucune ligne de plus n'est supprimée
 
+### Requirement: PIN-10 Débit des demandes de synthèse limité par compte
+Le système DOIT (MUST) limiter à 10 par compte, valeur par défaut du débit configuré, sur une fenêtre glissante d'une minute, les demandes de synthèse de l'activité, tous projets confondus ; au-delà, il DOIT (MUST) répondre 429 `LIMITE_DEBIT` sans appeler le modèle d'IA.
+Source : décision du porteur du projet, 2026-12-24 (/docs/specifications/revue-2026-12-24.md, « Décisions du porteur ») ; PIN-04. Statut : [EXIGENCE].
+
+#### Scenario: PIN-10-S1 Dixième synthèse de la minute
+- **GIVEN** un débit réglé à 10 par minute (`argos.activite.synthese.debit.requetes-par-minute`)
+- **AND** un membre qui a demandé 9 synthèses depuis moins d'une minute, quel qu'en soit l'état
+- **WHEN** il demande une dixième synthèse
+- **THEN** la réponse est 200 avec la synthèse et son état
+
+#### Scenario: PIN-10-S2 Onzième synthèse de la minute
+- **GIVEN** un débit réglé à 10 par minute et un membre qui a demandé 10 synthèses depuis moins d'une minute
+- **WHEN** il demande une onzième synthèse
+- **THEN** la réponse est 429 `LIMITE_DEBIT` avec l'en-tête `Retry-After: 60`
+- **AND** le modèle d'IA ne reçoit aucun appel
+- **AND** le refus est journalisé avec le motif `LIMITE_DEBIT`
+
+#### Scenario: PIN-10-S3 Débit par compte
+- **GIVEN** un premier membre qui a atteint le débit configuré
+- **WHEN** un second membre du même espace demande la synthèse du même projet
+- **THEN** la demande du second membre est traitée et sa réponse est 200
+
+#### Scenario: PIN-10-S4 Projets confondus
+- **GIVEN** un débit réglé à 10 par minute et un membre qui a demandé dans la minute 10 synthèses réparties sur plusieurs projets
+- **WHEN** il demande la synthèse d'un projet qu'il n'a pas encore consulté
+- **THEN** la réponse est 429 `LIMITE_DEBIT`
+
+#### Scenario: PIN-10-S5 Débit retrouvé
+- **GIVEN** un membre refusé pour débit atteint
+- **WHEN** il demande une synthèse une minute ou plus après la plus ancienne de ses 10 demandes comptées
+- **THEN** la demande est traitée et sa réponse est 200
+
+#### Scenario: PIN-10-S6 Appelant d'un autre espace ou période hors bornes
+- **GIVEN** un débit réglé à 10 par minute
+- **AND** un utilisateur membre d'un autre espace seulement, ou un membre qui demande `jours=0`, dont 10 demandes de synthèse viennent d'être refusées
+- **WHEN** il fait une onzième demande dans la minute
+- **THEN** la réponse reste 404 pour l'utilisateur de l'autre espace et 400 `PERIODE_INVALIDE` pour la période hors bornes, jamais 429
+- **AND** aucune de ces demandes n'est comptée dans le débit
+
+#### Scenario: PIN-10-S7 Compteur distinct de celui des collectes immédiates
+- **GIVEN** un contributeur qui a atteint le débit des synthèses
+- **WHEN** il lance une collecte immédiate de l'activité (PIN-08)
+- **THEN** la collecte est traitée et sa réponse est 200
+
+### Requirement: PIN-11 Reprise de la collecte planifiée après une panne
+Le système DOIT (MUST), quand la collecte planifiée d'un projet échoue sur une panne d'accès aux données ou une erreur imprévue, compter un échec, collecter les autres projets échus du passage et laisser ce projet échu, sans état `ECHEC` ni échéance reportée : le passage suivant, une heure plus tard à la cadence par défaut, le reprend.
+Source : décision du porteur du projet, 2026-12-24 ; arc42 §8.5 ; PIN-05. Statut : [EXIGENCE].
+
+#### Scenario: PIN-11-S1 Erreur imprévue pour un projet
+- **GIVEN** deux projets échus d'une même forge, la lecture du dépôt du premier levant une erreur imprévue
+- **WHEN** un passage planifié s'exécute
+- **THEN** le second projet est collecté, le passage compte un échec et relance l'erreur à sa fin
+- **AND** l'état de collecte et l'échéance du premier projet sont inchangés
+
+#### Scenario: PIN-11-S2 Reprise au passage suivant
+- **GIVEN** le premier projet du scénario précédent, la lecture de son dépôt ne levant plus d'erreur
+- **WHEN** le passage suivant s'exécute, une heure plus tard (`argos.activite.cadence=1h`)
+- **THEN** ce projet est collecté et son état de collecte est `A_JOUR`
+
+#### Scenario: PIN-11-S3 Panne d'accès aux données
+- **GIVEN** un projet échu dont la collecte échoue sur une panne d'accès aux données
+- **WHEN** un passage planifié s'exécute
+- **THEN** le passage compte un échec, sans relancer d'erreur, et n'enregistre pour ce projet ni état `ECHEC` ni échéance reportée
+- **AND** chaque passage suivant reprend ce projet tant que la panne dure
+
 ## MODIFIED Requirements
 
 ### Requirement: PIN-01 Indicateurs factuels par projet

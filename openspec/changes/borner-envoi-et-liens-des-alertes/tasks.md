@@ -26,11 +26,11 @@ Partie touchée par toutes les tâches : « Alertes et diffusion » (`alerting`)
 
 ## 5. Documentation durable et décisions
 
-- [ ] 5.1 Mettre à jour la fiche `/docs/specifications/alertes-digests.md` : en-tête (ce changement, ALR-13 à ALR-15), règles métier (ALR-06, ALR-07, ALR-09, lignes nouvelles ALR-13 à ALR-15), retrait de la limite de cinq tentatives des « Interprétations » sans validation et maintien des délais avec la question Q-1, écart du plafond de 30 minutes (Q-2), questions Q-1 à Q-4 de la proposition, critères d'acceptation, traçabilité — couvre ALR-05 à ALR-07, ALR-09, ALR-13 à ALR-15 — vérification : `node scripts/verifier-docs.mjs` sans erreur.
+- [ ] 5.1 Mettre à jour la fiche `/docs/specifications/alertes-digests.md` : en-tête (ce changement, ALR-13 à ALR-15), règles métier (ALR-06, ALR-07, ALR-09, lignes nouvelles ALR-13 à ALR-15), retrait de la limite de cinq tentatives et des délais des « Interprétations » sans validation (décision du porteur du projet, 2026-12-24), plafond de 30 minutes consigné comme simple réglage (Q-2), questions Q-1 à Q-3 de la proposition avec leur réponse datée et Q-4 ouverte, critères d'acceptation, traçabilité — couvre ALR-05 à ALR-07, ALR-09, ALR-13 à ALR-15 — vérification : `node scripts/verifier-docs.mjs` sans erreur.
 - [ ] 5.2 Reporter DC-2 dans DF-ALR-2 (diagramme, tableau des transitions, retrait de la phrase « écrit `ENVOYEE` sans lire l'état de départ ») et DC-1 dans un nouveau DF-ALR-5 de la fiche ; ajouter DF-ALR-5 à l'inventaire des diagrammes de `/docs/specifications/README.md` — vérification : `node scripts/verifier-docs.mjs` sans erreur, rendu regardé.
 - [x] 5.3 Mettre à jour le registre `/docs/specifications/README.md` : ligne de la capacité `alertes-digests` et inventaire OpenSpec (changement actif) — vérification : `node scripts/verifier-docs.mjs` sans erreur (RI-5, RI-6, RI-10).
 - [ ] 5.4 Chercher « tentatives », « remise » et « lien » dans `docs/architecture/arc42/`, `docs/user/` et le glossaire, et corriger ce qui contredit ALR-13 à ALR-15 ; aucun écart relevé à la rédaction (arc42 §6.1.1 dit « nouvelles tentatives bornées, puis EN_ECHEC ») — vérification : `node scripts/verifier-docs.mjs` sans erreur.
-- [ ] 5.5 Poser au porteur les questions Q-1 à Q-4 de la proposition et reporter ses réponses dans la fiche ; basculer ALR-14 en [EXIGENCE] si Q-1 valide les délais — vérification : réponses datées dans la fiche.
+- [ ] 5.5 Reporter dans la fiche les réponses du porteur aux questions Q-1 à Q-3 de la proposition (2026-12-24 : délais validés, plafond de 30 minutes simple réglage, limite de 5 pour tout e-mail) et lui poser Q-4 — couvre ALR-13, ALR-14 — vérification : réponses datées dans la fiche.
 
 ## 6. Vérifications d'intégration
 

@@ -4,12 +4,14 @@ Type de changement : **documentaire** (spécification), avec des tests à écrir
 
 ## Why — Pourquoi
 
-La [revue des spécifications du 24 décembre 2026](/docs/specifications/revue-2026-12-24.md), section « activite-projets », relève que la spec ne dit pas ce que le code applique : la collecte immédiate est limitée à 6 par minute sans exigence ni test, la conservation de 13 mois n'a pas d'exigence, et plusieurs refus (appelant d'un autre espace, période hors bornes, états d'échec de la synthèse, quota ou erreur de forge à la demande) n'ont pas de scénario [EXISTANT]. Le porteur a décidé de traiter la revue par un changement par capacité, et a validé la limite de 6 collectes d'activité par minute à sa valeur actuelle comme exigence [DÉCISION — porteur du projet, 2026-12-24].
+La [revue des spécifications du 24 décembre 2026](/docs/specifications/revue-2026-12-24.md), section « activite-projets », relève que la spec ne dit pas ce que le code applique : la collecte immédiate est limitée à 6 par minute sans exigence ni test, la conservation de 13 mois n'a pas d'exigence, et plusieurs refus (appelant d'un autre espace, période hors bornes, états d'échec de la synthèse, quota ou erreur de forge à la demande) n'ont pas de scénario [EXISTANT]. Le porteur a décidé de traiter la revue par un changement par capacité, a validé à leur valeur actuelle, comme exigences, la limite de 6 collectes d'activité et celle de 10 synthèses par minute et par compte, et a retenu la reprise horaire de la collecte planifiée telle que le code la fait [DÉCISION — porteur du projet, 2026-12-24].
 
 ## What Changes — Changements
 
 - **PIN-08 ajoutée** : les demandes de collecte immédiate sont limitées à 6 par compte sur une fenêtre glissante d'une minute, tous projets confondus ; la septième reçoit 429 `LIMITE_DEBIT` sans requête vers la forge. Scénarios à la borne (sixième admise, septième refusée), par compte, projets confondus, débit retrouvé, lecteur ou appelant d'un autre espace, compteur distinct de celui des imports d'inventaire.
 - **PIN-09 ajoutée** : l'historique de l'activité est conservé 13 mois, puis supprimé chaque jour ; scénarios à 13 mois exactement (conservé) et à 13 mois et un jour (supprimé).
+- **PIN-10 ajoutée** [EXIGENCE] : les demandes de synthèse sont limitées à 10 par compte sur une fenêtre glissante d'une minute, tous projets confondus ; la onzième reçoit 429 `LIMITE_DEBIT` sans appel au modèle d'IA. Sept scénarios, sur le modèle de PIN-08.
+- **PIN-11 ajoutée** [EXIGENCE] : un projet dont la collecte planifiée échoue sur une panne d'accès aux données ou une erreur imprévue reste échu, sans état `ECHEC` ni échéance reportée, et le passage suivant le reprend ; les autres projets du passage sont collectés.
 - **PIN-01 modifiée par ajout de scénarios** : PIN-01-S2 (appelant d'un autre espace : 404, refus journalisé), PIN-01-S3 (période de 1 et de 397 jours acceptée), PIN-01-S4 (période de 0 ou de 398 jours : 400 `PERIODE_INVALIDE`). L'énoncé ne change pas.
 - **PIN-04 modifiée par ajout de scénarios** : PIN-04-S2 à PIN-04-S5 (états `SANS_DONNEES`, `REFUSEE`, `INDISPONIBLE`, `PLAFOND_ATTEINT`), PIN-04-S6 (appelant d'un autre espace : 404). L'énoncé ne change pas.
 - **PIN-06 modifiée par ajout de scénarios** : PIN-06-S4 (quota épuisé à la demande), PIN-06-S5 (erreur de forge à la demande, issue `ECHEC`), PIN-06-S6 (projet inexistant : 404). L'énoncé et PIN-06-S1 à PIN-06-S3 ne changent pas.
@@ -24,7 +26,7 @@ Non applicable — aucune capacité nouvelle.
 
 ### Modified Capabilities — Capacités modifiées
 
-- `activite-projets` : PIN-01, PIN-04 et PIN-06 modifiées (scénarios ajoutés) ; PIN-08 et PIN-09 ajoutées. PIN-08 est le premier numéro libre : la spec de référence va jusqu'à PIN-07, et ni les changements actifs, ni les archives, ni le registre [/docs/specifications/README.md](/docs/specifications/README.md) ne citent de numéro supérieur (recherche du 2026-12-24).
+- `activite-projets` : PIN-01, PIN-04 et PIN-06 modifiées (scénarios ajoutés) ; PIN-08 à PIN-11 ajoutées. PIN-08 est le premier numéro libre : la spec de référence va jusqu'à PIN-07, et ni les autres changements actifs, ni les archives, ni le registre [/docs/specifications/README.md](/docs/specifications/README.md) ne citent de numéro supérieur (recherche du 2026-12-24).
 
 ## Périmètre
 
@@ -38,17 +40,17 @@ Non applicable — aucune capacité nouvelle.
 | PIN-06 : 6 collectes par minute (429) sans exigence ni test | g | PIN-08, sept scénarios |
 | PIN-06 : `REPORTEE_QUOTA` et `ECHEC` non testés à la demande | g | PIN-06-S4, PIN-06-S5 |
 | Conservation de 13 mois sans exigence | c | PIN-09, quatre scénarios |
-| Collecte planifiée retentée chaque heure après une panne d'accès aux données | g | décrite ci-dessous et dans `design.md` ; Q-1, non inscrite |
+| Collecte planifiée retentée chaque heure après une panne d'accès aux données | g | PIN-11, trois scénarios |
+| 10 demandes de synthèse par minute sans exigence ni test | g | PIN-10, sept scénarios |
 
 ### Exclu
 
-- **Reprise horaire de la collecte planifiée** après une panne d'accès aux données ou une erreur imprévue : comportement décrit par la Javadoc, sans exigence ni décision. Il n'est pas écrit comme exigence : voir Q-1.
-- **10 demandes de synthèse par minute et par compte** : la limite existe dans le code, mais la décision du 2026-12-24 ne la cite pas parmi les limites validées. Non inscrite : voir Q-2.
-- **PIN-02 non atomique** (deux MUST NOT : pourcentage sans dénominateur, indicateur calculé par l'IA) : la scission réécrit l'énoncé d'une exigence existante, ce qui demande une décision du porteur : voir Q-4. Hors périmètre.
-- **PIN-05 non atomique** (jeton en lecture seule, report sur quota épuisé, âge des données) : même raison, et PIN-06 et PIN-07 citent PIN-05 dans leur énoncé ; hors périmètre, Q-4.
+- **PIN-02 non atomique** (deux MUST NOT : pourcentage sans dénominateur, indicateur calculé par l'IA) : sa scission va dans un changement ultérieur (Q-4). Hors périmètre.
+- **PIN-05 non atomique** (jeton en lecture seule, report sur quota épuisé, âge des données) : même traitement, PIN-06 et PIN-07 citant PIN-05 dans leur énoncé ; hors périmètre, Q-4.
 - **PIN-03-S1 vague** (« aucun indicateur par personne n'est disponible ») : le rendre observable revient à en changer le sens ; hors périmètre, Q-4.
 - **PIN-06 non atomique et PIN-06-S2 à deux cas** : l'énoncé et PIN-06-S2 sont recopiés sans modification ; PIN-06-S4 détaille seul le cas du quota épuisé. La limite de débit est une exigence distincte (PIN-08) pour ne pas alourdir PIN-06.
-- **Rôle minimal de la collecte immédiate** (contributeur) : valeur proposée par la question Q-1 de `alimenter-inventaire-et-completer-ihm`, restée sans réponse du porteur, déjà consignée dans la [fiche](/docs/specifications/activite-projets.md), « Écarts constatés ». Non traité ici (rappel Q-6).
+- **Réglage propre à l'activité pour le débit des collectes** : écarté (Q-3) ; `argos.forges.debit.requetes-par-minute` reste commun à la collecte immédiate et aux imports d'inventaire, PIN-08-S7 fixant que les compteurs sont distincts.
+- **Borne de 397 jours liée au réglage de conservation** : écartée (Q-5) ; la borne reste une constante, et la fiche le consigne.
 - Mise à jour de la fiche et du registre : tâches du changement, faites par le coordinateur.
 
 ## Acteurs et parties prenantes
@@ -56,11 +58,12 @@ Non applicable — aucune capacité nouvelle.
 | Acteur | Rôle dans ce changement | Statut |
 |---|---|---|
 | Contributeur ou administrateur de l'espace du projet | lance la collecte immédiate, dont le débit et les issues d'échec sont précisés (PIN-06, PIN-08) | [EXISTANT] |
-| Membre de l'espace du projet | consulte l'activité et la synthèse (PIN-01, PIN-04) | [EXISTANT] |
+| Membre de l'espace du projet | consulte l'activité et la synthèse, dont le débit est précisé (PIN-01, PIN-04, PIN-10) | [EXISTANT] |
+| Planificateur | collecte les projets échus et reprend au passage suivant un projet en panne (PIN-11) | [EXISTANT] |
 | Utilisateur d'un autre espace, lecteur | reçoit 404 ou 403, sans consommer le débit (PIN-01-S2, PIN-04-S6, PIN-08-S6) | [EXISTANT] |
-| Porteur du projet | a validé la limite de 6 collectes par minute et le découpage de la revue ; a décidé la conservation de 13 mois | [DÉCISION] 2026-12-24 ; 2026-11-16 (Q-2) |
+| Porteur du projet | a validé les limites de 6 collectes et de 10 synthèses par minute, la reprise horaire et le découpage de la revue ; a confirmé le rôle de contributeur ; a décidé la conservation de 13 mois | [DÉCISION] 2026-12-24 ; 2026-11-16 (Q-2) |
 
-Surfaces : l'API REST porte tous les refus décrits. L'IHM et le client desktop, qui l'embarque, appellent la même route pour le bouton « Collecter maintenant » et reçoivent le même 429 ; ils n'ont pas de règle propre. Le serveur MCP est en lecture seule (ARCH-0059) et n'expose ni la collecte immédiate ni la synthèse de l'activité : aucune règle de ce changement ne le concerne.
+Surfaces : l'API REST porte tous les refus décrits. L'IHM et le client desktop, qui l'embarque, appellent la même route pour le bouton « Collecter maintenant » et reçoivent le même 429 ; ils n'ont pas de règle propre. La synthèse est demandée par l'IHM et le desktop sur la même route et reçoit le même 429 (PIN-10). Le serveur MCP est en lecture seule (ARCH-0059) et n'expose ni la collecte immédiate ni la synthèse de l'activité : aucune règle de ce changement ne le concerne. PIN-11 porte sur la tâche planifiée, sans surface.
 
 ## Sources et preuves
 
@@ -69,6 +72,8 @@ Chemins du serveur relatifs à `argos-server/src/main/java/io/argos/`, lus dans 
 | Élément | Statut | Source |
 |---|---|---|
 | Limite de 6 collectes d'activité par minute validée comme exigence | [DÉCISION] | porteur du projet, 2026-12-24, [/docs/specifications/revue-2026-12-24.md](/docs/specifications/revue-2026-12-24.md), « Décisions du porteur » |
+| 10 synthèses d'activité par minute et par compte validées comme exigence ; recommandation de chaque question suivie (reprise horaire inscrite telle quelle, borne de 397 jours voulue, rôle de contributeur confirmé) | [DÉCISION] | porteur du projet, 2026-12-24, même section, second tableau |
+| Valeur 10, propriété `argos.activite.synthese.debit.requetes-par-minute` ; limiteur propre aux synthèses, par compte ; demande comptée après le contrôle d'appartenance (404) et de la période (400), avant la production de la synthèse | [EXISTANT] | `api/ActiviteResource.java:66-67`, `73`, `80` et `104-109` ; `argos-server/src/main/resources/application.properties:404` |
 | Valeur 6, propriété `argos.forges.debit.requetes-par-minute` | [EXISTANT] | `api/ActiviteResource.java:69-70` ; `argos-server/src/main/resources/application.properties:408` |
 | Portée : par compte, tous projets et tous espaces confondus ; compteur propre à la collecte immédiate | [EXISTANT] | `api/ActiviteResource.java:76`, `81` et `124` (`exiger(caller.accountId())`) ; `commun/securite/LimiteurDebit.java:29` |
 | Opérateur : refus quand la fenêtre compte déjà 6 appels (`>=`), donc sixième admise et septième refusée ; un appel sort de la fenêtre à 60 secondes exactement (`<=`) | [EXISTANT] | `commun/securite/LimiteurDebit.java:70-77` |
@@ -81,16 +86,16 @@ Chemins du serveur relatifs à `argos-server/src/main/java/io/argos/`, lus dans 
 | Activité et synthèse : 404 pour un non-membre, refus `NON_MEMBRE` journalisé | [EXISTANT] | `api/ActiviteResource.java:128-130` ; `api/security/Access.java:87-99` ; `projectintel/ActiviteProjetsTest#cloisonnementSousArgosAppEtRefusJournalise` |
 | États `SANS_DONNEES`, `INDISPONIBLE`, `PLAFOND_ATTEINT`, `REFUSEE` de la synthèse | [EXISTANT] | `projectintel/SyntheseActivite.java:66-91` |
 | Issues `REPORTEE_QUOTA` et `ECHEC` de la collecte immédiate, données conservées | [EXISTANT] | `projectintel/CollecteActivite.java:204-236` ; `projectintel/ActiviteStore.java:96-109` |
-| Collecte planifiée : panne d'accès aux données ou erreur imprévue comptée comme échec, sans écriture ni report d'échéance | [EXISTANT] | `projectintel/CollecteActivite.java:177-201` (Javadoc et `catch`) ; cadence `argos.activite.cadence=1h`, `argos-server/src/main/resources/application.properties:319` |
+| Collecte planifiée : panne d'accès aux données ou erreur imprévue comptée comme échec, sans écriture ni report d'échéance ; l'erreur imprévue est retenue puis relancée à la fin du passage, la panne d'accès aux données ne l'est pas | [EXISTANT] | `projectintel/CollecteActivite.java:106-110` et `177-201` (Javadoc et `catch`) ; `projectintel/ActiviteProjetsTest#projetEnErreurImprevueNInterromptPasLePassage` ; cadence `argos.activite.cadence=1h`, `argos-server/src/main/resources/application.properties:319` |
 
 ## Écarts constatés
 
-- **Reprise horaire sans exigence** : dans un passage planifié, une panne d'accès aux données (`ErreurBase`) ou une erreur imprévue pour un projet est journalisée et comptée comme échec, mais n'écrit ni l'état `ECHEC` ni une prochaine collecte. Le projet reste échu et il est repris au passage suivant, une heure plus tard à la cadence par défaut, tant que la panne dure. Aucune exigence ne le porte : Q-1.
+- **Reprise horaire, preuve partielle** : dans un passage planifié, une panne d'accès aux données (`ErreurBase`) ou une erreur imprévue pour un projet est journalisée et comptée comme échec, mais n'écrit ni l'état `ECHEC` ni une prochaine collecte. Le projet reste échu et il est repris au passage suivant, une heure plus tard à la cadence par défaut, tant que la panne dure. PIN-11 le porte ; le test existant prouve l'échec compté et la collecte du projet suivant, pas l'état inchangé ni la reprise, et aucun test ne joue la panne d'accès aux données.
 - **Débit consommé sans requête vers la forge** : la demande est comptée avant la collecte ; une collecte d'issue `SANS_DEPOT` ou `NON_ADMIS` consomme donc le débit du compte (`api/ActiviteResource.java:124-125`). PIN-08-S1 l'écrit (« quelle qu'en soit l'issue »).
-- **Un réglage, deux compteurs** : `argos.forges.debit.requetes-par-minute` règle à la fois la collecte immédiate de l'activité et les imports d'inventaire (INV-16), chacun avec son compteur. Changer la valeur change les deux limites : Q-3.
-- **Borne de 397 jours figée** : `JOURS_MAX` est une constante, alors que la conservation se règle par `argos.activite.conservation-mois`. Une conservation réglée autrement que 13 mois ne déplace pas la borne de la période : Q-5.
+- **Un réglage, deux compteurs** : `argos.forges.debit.requetes-par-minute` règle à la fois la collecte immédiate de l'activité et les imports d'inventaire (INV-16), chacun avec son compteur. Changer la valeur change les deux limites ; le porteur garde ce réglage commun (Q-3).
+- **Borne de 397 jours figée** : `JOURS_MAX` est une constante, alors que la conservation se règle par `argos.activite.conservation-mois`. Une conservation réglée autrement que 13 mois ne déplace pas la borne de la période. C'est la valeur voulue (Q-5) ; la fiche le consigne (tâche 3.1).
 - **Preuves manquantes** : le profil de test relève le débit à 100 000 (`argos-server/src/main/resources/application.properties:409`), donc aucun test n'atteint la limite de la collecte immédiate ; la période n'est testée hors bornes qu'à 400 jours ; `REPORTEE_QUOTA` et `ECHEC` ne sont pas testés par la route de collecte immédiate ; les états d'échec de la synthèse sont vérifiés dans le test de PIN-04-S1, sans méthode qui les nomme. Les tâches les ajoutent.
-- **Limite des synthèses** : 10 demandes par minute et par compte, sans exigence ni test (`api/ActiviteResource.java:66-67` et `107`) : Q-2.
+- **Limite des synthèses, preuve manquante** : 10 demandes par minute et par compte (`api/ActiviteResource.java:66-67` et `107`), portées par PIN-10 ; le profil de test relève ce débit à 100 000 (`argos-server/src/main/resources/application.properties:405`), donc aucun test ne l'atteint. Les tâches l'ajoutent.
 
 ## Impact
 
@@ -110,9 +115,9 @@ Non applicable — le changement ne modifie aucun comportement exécutable : il 
 
 | ID | Question | Recommandation | Bloquante ? | Destinataire |
 |---|---|---|---|---|
-| Q-1 | La collecte planifiée reprend à chaque passage horaire un projet dont la collecte a échoué sur une panne d'accès aux données ou une erreur imprévue, sans écrire l'état `ECHEC`. Faut-il l'inscrire comme exigence ? | oui, tel quel : la reprise horaire égale le délai après échec d'une forge (1 h), et l'état ne peut pas être écrit quand la base est en panne | non : non inscrit | porteur du projet |
-| Q-2 | La limite de 10 demandes de synthèse par minute et par compte doit-elle devenir une exigence, comme la limite des collectes ? | oui, à sa valeur actuelle, sur le modèle de PIN-08 | non : non inscrite | porteur du projet |
-| Q-3 | Le même réglage (`argos.forges.debit.requetes-par-minute`) sert la collecte immédiate de l'activité et les imports d'inventaire. Faut-il un réglage propre à l'activité ? | non : un réglage unique suffit à un exploitant seul ; PIN-08-S7 fixe que les compteurs sont distincts | non | porteur du projet |
-| Q-4 | PIN-02, PIN-05 et PIN-03-S1 sont non atomiques ou vagues. Le porteur autorise-t-il la réécriture de leur énoncé dans un changement ultérieur ? | oui pour PIN-02 et PIN-05 (scission), après ce changement | non : hors périmètre | porteur du projet |
-| Q-5 | La période consultable est bornée à 397 jours, constante qui ne suit pas le réglage de la conservation. Est-ce la valeur voulue ? | oui : 397 jours couvrent 13 mois ; consigner dans la fiche que la borne ne suit pas le réglage | non : PIN-01-S3 et PIN-01-S4 décrivent le code | porteur du projet |
-| Q-6 (rappel) | Le rôle minimal de la collecte immédiate est-il bien contributeur ? Déjà posée dans la fiche (Q-1 de `alimenter-inventaire-et-completer-ihm`). | oui | non : hors périmètre | porteur du projet |
+| Q-1 | La collecte planifiée reprend à chaque passage horaire un projet dont la collecte a échoué sur une panne d'accès aux données ou une erreur imprévue, sans écrire l'état `ECHEC`. Faut-il l'inscrire comme exigence ? | oui, tel quel : la reprise horaire égale le délai après échec d'une forge (1 h), et l'état ne peut pas être écrit quand la base est en panne | non — répondue le 2026-12-24 : oui, telle que le code la fait ; PIN-11 | porteur du projet |
+| Q-2 | La limite de 10 demandes de synthèse par minute et par compte doit-elle devenir une exigence, comme la limite des collectes ? | oui, à sa valeur actuelle, sur le modèle de PIN-08 | non — répondue le 2026-12-24 : oui, 10 par minute et par compte ; PIN-10 | porteur du projet |
+| Q-3 | Le même réglage (`argos.forges.debit.requetes-par-minute`) sert la collecte immédiate de l'activité et les imports d'inventaire. Faut-il un réglage propre à l'activité ? | non : un réglage unique suffit à un exploitant seul ; PIN-08-S7 fixe que les compteurs sont distincts | non — répondue le 2026-12-24 : non, pas de réglage propre | porteur du projet |
+| Q-4 | PIN-02, PIN-05 et PIN-03-S1 sont non atomiques ou vagues. Le porteur autorise-t-il la réécriture de leur énoncé dans un changement ultérieur ? | oui pour PIN-02 et PIN-05 (scission), après ce changement | non — répondue le 2026-12-24 : oui, PIN-02 et PIN-05 se scindent dans un changement ultérieur | porteur du projet |
+| Q-5 | La période consultable est bornée à 397 jours, constante qui ne suit pas le réglage de la conservation. Est-ce la valeur voulue ? | oui : 397 jours couvrent 13 mois ; consigner dans la fiche que la borne ne suit pas le réglage | non — répondue le 2026-12-24 : oui, 397 jours est la valeur voulue ; la fiche consigne que la borne ne suit pas le réglage | porteur du projet |
+| Q-6 (rappel) | Le rôle minimal de la collecte immédiate est-il bien contributeur ? Déjà posée dans la fiche (Q-1 de `alimenter-inventaire-et-completer-ihm`). | oui | non — répondue le 2026-12-24 : oui, contributeur ; la fiche retire la mention « sans réponse du porteur » | porteur du projet |

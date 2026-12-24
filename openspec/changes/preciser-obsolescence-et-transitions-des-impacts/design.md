@@ -9,6 +9,7 @@ Tous les faits ci-dessous sont [EXISTANT], lus dans le worktree le 2026-12-24. A
 | Sujet | Comportement du code | Preuve |
 |---|---|---|
 | Seuil d'obsolescence | une SBOM est obsolète si `date de génération + seuil` est strictement antérieure à l'instant de l'horloge ; à l'égalité, elle ne l'est pas | `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:457-459` |
+| SBOM sans date de génération | importée (`metadata.timestamp` facultatif), puis tenue pour obsolète : le candidat de la corrélation est dégradé | `argos-server/src/main/java/io/argos/inventory/CycloneDxParser.java:88-94` ; `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:369` et `457-459` |
 | Valeur du seuil | `argos.inventory.sbom-max-age`, 30 jours par défaut | `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:154-155` ; `argos-server/src/main/resources/application.properties:114` |
 | Effet sur le niveau | un candidat de la corrélation est « dégradé » si son inventaire n'est pas une SBOM ou si la SBOM est obsolète ; le niveau est alors `PROBABLE` au lieu de `EXACT` | `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:369` ; `argos-server/src/main/java/io/argos/impact/MatchRules.java:57-65` |
 | Consultation d'un impact | impact invisible de l'appelant : refus journalisé `NON_MEMBRE` s'il existe dans un autre espace, simple 404 sinon | `argos-server/src/main/java/io/argos/api/ImpactResource.java:124-133` ; `argos-server/src/main/java/io/argos/api/security/Access.java:96-99` |
@@ -124,11 +125,11 @@ Non applicable — le changement n'écrit aucun mécanisme. Pour les tests, le s
 
 ### D1 — COR-06 porte seule la borne d'obsolescence
 
-- **Statut** : [DÉCISION] pour le seuil (porteur du projet, 2026-12-24) ; [PROPOSITION] pour le choix de l'exigence porteuse.
-- **Choix** : la définition « strictement plus de 30 jours » et ses deux scénarios de borne vont dans COR-06 ; COR-02 n'est pas modifiée.
+- **Statut** : [DÉCISION] pour le seuil, la référence du délai (date de génération) et la SBOM sans date de génération (décision du porteur du projet, 2026-12-24) ; [PROPOSITION] pour le choix de l'exigence porteuse.
+- **Choix** : la définition « strictement plus de 30 jours depuis la date de génération, ou sans date de génération », ses deux scénarios de borne et le scénario sans date (COR-06-S4) vont dans COR-06, dans les termes d'INV-03 (changement `preciser-obsolescence-et-refus-de-l-inventaire`) ; COR-02 n'est pas modifiée.
 - **Justification** : COR-06 énonce déjà la définition ; COR-02-S2 dit déjà « plus de 30 jours ». Écrire la borne deux fois recréerait la redite que la revue relève (constat de type d).
 - **Alternatives écartées** : ajouter les scénarios de borne à COR-02 — deux exigences porteraient le même seuil ; retirer COR-06 — son scénario COR-06-S1 (repli sur les manifestes) perdrait son exigence, et un identifiant retiré ne se réutilise pas.
-- **Compromis** : la première phrase de COR-06 recoupe encore la définition du niveau `probable` de COR-02.
+- **Compromis** : la première phrase de COR-06 recoupe encore la définition du niveau `probable` de COR-02 ; la définition de l'obsolescence est écrite dans deux capacités (COR-06, INV-03), qui se citent.
 - **ADR** : non : décision locale ; BE-0058 (Accepté) est appliqué.
 
 ### D2 — Trois exigences ajoutées plutôt que COR-10 modifiée
@@ -159,8 +160,7 @@ Non applicable — le changement n'écrit aucun mécanisme. Pour les tests, le s
 
 | Écart | Sources comparées | Traitement |
 |---|---|---|
-| SBOM sans date de génération tenue pour obsolète, sans exigence | `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:458` ; COR-06, INV-03 | Q-1 de la proposition ; non inscrit |
-| Délai compté depuis la génération, alors que la décision ne nomme pas la référence | même fichier, ligne 458 ; COR-06 | Q-2 de la proposition |
+| SBOM sans date de génération tenue pour obsolète, sans test de corrélation | `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:458` ; COR-06, INV-03 | inscrit dans COR-06 (décision du porteur du projet, 2026-12-24, Q-1) ; COR-06-S4, tâche 1.5 |
 | Explication de DF-COR-3 : « obsolète 30 jours après sa date de génération » | fiche ; décision du 2026-12-24 | tâche 3.2 |
 | P-6 (réouverture d'un impact résolu par un utilisateur) | COR-11 ; `argos-server/src/main/java/io/argos/impact/TraitementImpacts.java:177-187` | hors périmètre, arbitrage du porteur attendu |
 
@@ -171,6 +171,7 @@ Niveau « intégration » : application démarrée et base réelle, comme `argos
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
 | COR-06-S2, COR-06-S3 | intégration | deux méthodes à écrire dans `CorrelationTest`, horloge fixée | à écrire |
+| COR-06-S4 | intégration | méthode à écrire dans `CorrelationTest` : SBOM sans `metadata.timestamp` | à écrire |
 | COR-08-S2 | intégration | `chain/CorrelationTest#cor08S1EtS2ConsultationFiltreeEtRefusJournalise` (404, `NON_MEMBRE`) | écrit, non exécuté pour ce changement |
 | COR-08-S3 | intégration | assertions présentes dans la même méthode ; à extraire dans une méthode qui nomme le scénario | à renommer |
 | COR-11-S1 | intégration | preuve inchangée (`CorrelationTest`), durée prouvée par EXP-26-S5 | écrit, non exécuté pour ce changement |
@@ -190,4 +191,4 @@ Niveau « intégration » : application démarrée et base réelle, comme `argos
 
 ## Questions ouvertes
 
-Aucune question propre à la conception ; Q-1 et Q-2 sont dans la proposition.
+Aucune : Q-1 et Q-2 de la proposition sont répondues le 2026-12-24.

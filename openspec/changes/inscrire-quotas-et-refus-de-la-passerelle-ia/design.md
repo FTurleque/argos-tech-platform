@@ -26,15 +26,19 @@ Motivation : voir `proposal.md`. État du code, relevé le 2026-12-24 par lectur
 | Résumé d'actualité non produit : extrait, méthode de l'extrait, mention absente, état `PLAFOND_ATTEINT`, `INDISPONIBLE` ou `REFUSE` | [EXISTANT] | `signal/web/ResumesIaActualites.java:107-111` |
 | File pleine : clé libérée, compteur `FILE_PLEINE`, aucun report, aucun appel à la passerelle | [EXISTANT] | `aigateway/ProductionResumes.java:147-151` |
 | Borne de sortie inférieure à 1 : démarrage refusé, message qui nomme la propriété et la tâche | [EXISTANT] | `aigateway/BornesSortieIa.java:39-46` |
-| Sortie arrêtée à la borne : signalée au journal du serveur, rendue telle quelle | [EXISTANT] | `aigateway/ollama/FournisseurOllama.java:103-105` |
+| Sortie arrêtée à la borne : signalée au journal du serveur, rendue telle quelle ; défaut au regard d'IAG-07-S5 (D5) | [EXISTANT] | `aigateway/ollama/FournisseurOllama.java:103-105` |
+| Sortie rejetée par la validation : issue `SORTIE_INVALIDE`, ligne au journal avec les jetons produits, compteur par motif | [EXISTANT] | `aigateway/PasserelleIa.java:168-180` et `:350-357` |
+| Résumé d'au moins 6 mots sans marqueur français : rejeté sous le motif `LANGUE` | [EXISTANT] | `aigateway/LangueSortie.java:36-38` et `:78`, `aigateway/ValidationSortie.java:119` |
+| Champ texte d'au moins 3 marqueurs anglais, plus nombreux que les marqueurs français : rejeté sous le motif `LANGUE` | [EXISTANT] | `aigateway/LangueSortie.java:34` et `:90-92` |
+| Résumé de veille demandé IA désactivée : une ligne `DESACTIVEE` par clé jusqu'au délai de reprise | [EXISTANT] | `aigateway/ProductionResumes.java:133-139` et `:155-166`, `aigateway/PasserelleIa.java:126-130` |
 
 ## Exigences couvertes
 
 | Exigence | Section(s) de conception | Diagramme(s) |
 |---|---|---|
-| IAG-01, IAG-02, IAG-04, IAG-05 | Contexte technique, D3 | DF-IAG-3 de la fiche, inchangé |
+| IAG-01, IAG-02, IAG-04, IAG-05 | Contexte technique, D3, D4 | DF-IAG-3 de la fiche, inchangé |
 | IAG-03, IAG-18, IAG-19 | Règles de décision, D1, D2 | DC-1 |
-| IAG-06, IAG-07, IAG-08 | Contexte technique, D4 | DF-IAG-4 de la fiche, inchangé |
+| IAG-06, IAG-07, IAG-08 | Contexte technique, D4, D5 | DF-IAG-4 de la fiche, inchangé |
 | IAG-16, IAG-17 | Contexte technique, Sécurité et isolation | DF-IAG-3 de la fiche, inchangé |
 
 ## Vues du changement
@@ -44,7 +48,7 @@ Motivation : voir `proposal.md`. État du code, relevé le 2026-12-24 par lectur
 | Séquence nominale et refus | sequenceDiagram (UML) | Non applicable — DF-IAG-3 de la fiche montre déjà la demande, ses refus et la réservation, et aucun message ne change : la redessiner serait une copie d'une vue inchangée | | | | |
 | Activité ou décision | flowchart (activité) | DC-1 | Quel compteur refuse une réservation, et sous quelle issue ? | Passerelle IA | IAG-03, IAG-18, IAG-19 | DF-IAG-n libre de la fiche `passerelle-ia` (tâche 2.6) |
 | Composants | flowchart (composants, stéréotypes C4) | Non applicable — niveau allégé, aucune partie ni dépendance ne change | | | | |
-| Domaine | classDiagram (UML) | Non applicable — aucun type, port ni record ne change (D-29 reste exact) | | | | |
+| Domaine | classDiagram (UML) | Non applicable — ce changement n'arrête aucun type, port ni record ; si le correctif d'IAG-07-S5 ajoute un composant à `FournisseurModele.Reponse` (D5), la tâche 3.2 relit D-29 | | | | |
 | États | stateDiagram-v2 (UML) | Non applicable — aucun cycle de vie ne change ; DF-IAG-4 porte déjà la transition « file pleine » | | | | |
 | Persistance | erDiagram (entité-relation) | Non applicable — aucune table ni colonne ne change | | | | |
 | Paquets | flowchart (paquets) | Non applicable — aucune dépendance entre modules ne change | | | | |
@@ -59,8 +63,9 @@ Motivation : voir `proposal.md`. État du code, relevé le 2026-12-24 par lectur
 - Nommer, pour chaque scénario nouveau, le test qui le prouve.
 
 **Non-objectifs :**
-- Changer une valeur, un ordre de contrôle ou une issue.
-- Trancher Q-1 à Q-3.
+- Changer une valeur, un ordre de contrôle ou une issue, hors le rejet d'IAG-07-S5.
+- Arrêter la forme du correctif d'IAG-07-S5 : la tâche 3.2 la conçoit par le skill `corriger-bug`.
+- Trancher Q-5.
 
 ## Composants impactés, responsabilités et frontières
 
@@ -105,7 +110,7 @@ flowchart TB
     accord --> appel(["Appel du modèle"])
 ```
 
-Chaque losange compare le compteur du jour à sa limite par « strictement inférieur » : le compteur passe de N-1 à N, puis refuse (`aigateway/QuotasIa.java:162-171`). Les quatre incréments partagent une transaction, annulée au premier refus (`aigateway/QuotasIa.java:94-99`). Le diagramme ne montre ni la restitution d'une réservation quand le fournisseur n'est pas joint, ni la panne de lecture des compteurs (Q-2).
+Chaque losange compare le compteur du jour à sa limite par « strictement inférieur » : le compteur passe de N-1 à N, puis refuse (`aigateway/QuotasIa.java:162-171`). Les quatre incréments partagent une transaction, annulée au premier refus (`aigateway/QuotasIa.java:94-99`). Le diagramme ne montre ni la restitution d'une réservation quand le fournisseur n'est pas joint, ni la panne de lecture des compteurs (IAG-01-S3).
 
 | Limite | Propriété | Valeur | Demandes qui l'imputent | Exigence |
 |---|---|---|---|---|
@@ -140,7 +145,7 @@ Non applicable — aucune table modifiée ; les compteurs restent dans `ia_quota
 
 ## Gestion des erreurs et reprise
 
-Non applicable — aucune reprise modifiée. Le refus sans trace d'une demande reçue IA désactivée ou quotas illisibles est Q-2.
+Aucune reprise modifiée. Le refus sans ligne au journal des appels d'une demande reçue IA désactivée ou quotas illisibles est inscrit par IAG-01-S3 (décision du porteur du projet, 2026-12-24) ; la panne de lecture des compteurs reste écrite au journal du serveur (`aigateway/PasserelleIa.java:152-155`).
 
 ## Observabilité
 
@@ -182,23 +187,32 @@ Non applicable — le changement n'écrit aucun mécanisme.
 - **Compromis** : le journal ne distingue pas un quota d'espace épuisé d'un sous-budget épuisé (proposition, « Écarts constatés »).
 - **ADR** : non : décision locale.
 
-### D3 — Le texte d'IAG-02 ne change pas
+### D3 — IAG-02 vaut pour un modèle local ou distant
 
-- **Statut** : [DÉCISION]
-- **Choix** : IAG-02 garde « modèle externe » ; sa portée sur un modèle local est la question Q-4 de la proposition.
-- **Justification** : le fournisseur en vigueur est local (BE-0029, Accepté) ; lue à la lettre, l'exigence ne s'appliquerait à aucun appel. Le code refuse avant de connaître le fournisseur (`aigateway/PasserelleIa.java:141-143`).
-- **Alternatives écartées** : écrire « modèle, local ou distant » — une exigence validée ne change pas de portée sans décision du porteur.
-- **Compromis** : lue à la lettre, l'exigence ne nomme pas le fournisseur local tant que Q-4 est ouverte.
+- **Statut** : [DÉCISION] — décision du porteur du projet, 2026-12-24 (Q-4 de la proposition)
+- **Choix** : IAG-02 s'écrit « à un modèle, local ou distant, » ; sa Source cite BE-0029 et la décision.
+- **Justification** : le fournisseur en vigueur est local (BE-0029, Accepté) ; avec « modèle externe », l'exigence lue à la lettre ne s'appliquerait à aucun appel. Le code refuse avant de connaître le fournisseur (`aigateway/PasserelleIa.java:141-143`).
+- **Alternatives écartées** : garder « modèle externe » — écarté par le porteur ; nommer les fournisseurs — la liste changerait à chaque fournisseur ajouté (`fournisseur-heimdall`).
+- **Compromis** : aucun ; IAG-02-S1 à IAG-02-S4 ne nomment pas le fournisseur.
 - **ADR** : non : BE-0029 couvre le fournisseur.
 
-### D4 — Aucun scénario pour une valeur ou un comportement sans source
+### D4 — Seuils de langue et refus sans trace inscrits par des scénarios
 
-- **Statut** : [DÉCISION]
-- **Choix** : les seuils de langue, la trace d'une demande IA désactivée et la sortie complète arrêtée à la borne restent des questions (Q-1 à Q-3 de la proposition).
-- **Justification** : règle « specs » de `/openspec/config.yaml` : aucun seuil sans source, et aucune exigence réécrite pour épouser le code.
-- **Alternatives écartées** : inscrire le comportement actuel — il deviendrait une exigence sans décision.
-- **Compromis** : IAG-07 et IAG-08 gardent chacune un défaut relevé par la revue.
+- **Statut** : [DÉCISION] — décision du porteur du projet, 2026-12-24 (Q-1 et Q-2 de la proposition)
+- **Choix** : IAG-08-S4 à IAG-08-S8 portent les bornes du contrôle de langue à leur valeur du code (6 mots, 1 marqueur français, 3 marqueurs anglais plus nombreux que les français) ; IAG-01-S3 et IAG-01-S4 portent le refus sans ligne au journal des appels et son exception. Le texte d'IAG-01 et d'IAG-08 ne change pas ; IAG-08 n'est pas scindée.
+- **Justification** : règle « specs » de `/openspec/config.yaml` : une borne sourcée a un scénario à la borne et un autre juste au-delà. IAG-08 tient en 500 caractères avec sa Source complétée.
+- **Alternatives écartées** : écrire les trois seuils dans le texte d'IAG-08 — l'exigence dépasserait 500 caractères et sa scission toucherait trois scénarios ; tracer toute demande refusée — écarté par le porteur (Q-2).
+- **Compromis** : IAG-08 reste non atomique (consignes, langue, copie) ; la valeur des seuils se lit dans ses scénarios.
 - **ADR** : non.
+
+### D5 — Une sortie arrêtée à la borne est rejetée, même complète
+
+- **Statut** : [DÉCISION] — décision du porteur du projet, 2026-12-24 (Q-3 de la proposition)
+- **Choix** : IAG-07-S5 exige le rejet de toute sortie que le fournisseur signale arrêtée à la borne de jetons, avec l'issue des autres sorties coupées (`SORTIE_INVALIDE`, IAG-07-S2). Le code est corrigé par la tâche 3.2, test de reproduction d'abord.
+- **Justification** : IAG-07 interdit de diffuser une sortie coupée à la borne ; le fournisseur lit `done_reason` et se borne à l'écrire au journal (`aigateway/ollama/FournisseurOllama.java:103-105`), et `FournisseurModele.Reponse` ne porte pas ce signal (`aigateway/FournisseurModele.java:26`) : un JSON complet et conforme passe la validation (`aigateway/PasserelleIa.java:168-180`).
+- **Alternatives écartées** : garder la diffusion d'un JSON complet — écarté par le porteur ; laisser le fournisseur lever une `IOException` — l'issue serait `INDISPONIBLE` et les jetons produits ne seraient pas journalisés, contre IAG-07-S2.
+- **Compromis** : le signal doit atteindre la passerelle ; s'il s'ajoute à `FournisseurModele.Reponse`, ses constructeurs sont à reprendre (`aigateway/ollama/FournisseurOllama.java:110`, `aigateway/heimdall/FournisseurHeimdall.java:214`, et, côté tests, `FournisseurModeleParTacheTest` (ligne 74) et `PasserelleIaUnitaireTest` (ligne 122)). Le motif de rejet est Q-5.
+- **ADR** : non : décision locale.
 
 ## Risques
 
@@ -207,7 +221,8 @@ Non applicable — le changement n'écrit aucun mécanisme.
 
 ## Écarts code / tests / specs / documentation
 
-- Q-2 et Q-3 de la proposition : écarts entre IAG-01, IAG-07 et le code, décrits sans être résolus ; la tâche 2.5 les consigne dans la fiche.
+- Sortie complète arrêtée à la borne : écart entre IAG-07 et le code, défaut à corriger (D5, tâche 3.2) ; `aigateway/ollama/FournisseurOllamaTest#iag07S2SortieCoupeeALaBorneRendueTelleQuelle` fige le comportement actuel du fournisseur. La tâche 2.5 le consigne dans la fiche jusqu'au correctif.
+- Refus sans ligne au journal des appels : comportement gardé, inscrit par IAG-01-S3 et IAG-01-S4 (D4) ; plus d'écart.
 - La fiche cite le quota par compte et le sous-budget sous IAG-03 et IAG-06 : à rattacher à IAG-18 et IAG-19 (tâche 2.5).
 - Plusieurs scénarios nouveaux sont déjà prouvés par un test qui ne porte pas leur identifiant : la stratégie ci-dessous dit lequel.
 
@@ -218,6 +233,8 @@ Aucun test n'a été exécuté pour ce changement. « À renommer » désigne un
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
 | IAG-01-S2 | unitaire | `aigateway/PasserelleIaUnitaireTest`, méthode `iag01S2RefusTraceSansJeton` | à écrire |
+| IAG-01-S3 | unitaire | `aigateway/PasserelleIaUnitaireTest`, méthode `iag01S3DemandeRefuseeSansLigneAuJournal` | à écrire |
+| IAG-01-S4 | application démarrée | `aigateway/ProductionResumesTest#iaDesactiveeTraceeUneFoisParCleDansLeJournal` | à renommer |
 | IAG-02-S3 | unitaire | partie RESTRICTED de `aigateway/PasserelleIaUnitaireTest#iag02S1DonneeConfidentielleRefuseeSansEnvoiEtJournalisee`, à extraire en `iag02S3DonneeRestreinteRefuseeSansQuota` | à scinder |
 | IAG-02-S4 | unitaire | `aigateway/PasserelleIaUnitaireTest`, méthode `iag02S4DonneeInterneTransmise` | à écrire |
 | IAG-03-S2, IAG-03-S4 | intégration, base réelle | `aigateway/PasserelleIaTest`, méthodes `iag03S2CentiemeAppelDeLEspaceAccorde` et `iag03S4MilliemeAppelDeLInstanceAccorde` | à écrire |
@@ -228,6 +245,8 @@ Aucun test n'a été exécuté pour ce changement. « À renommer » désigne un
 | IAG-06-S6 | application démarrée | `aigateway/ProductionResumesTest#filePleineRefuseSansBloquerLAppelant`, à compléter (compteur, journal, nouvelle demande) | à renommer et compléter |
 | IAG-07-S3 | unitaire | `aigateway/PasserelleIaUnitaireTest`, méthode `iag07S3BorneDUnJetonAdmise` | à écrire |
 | IAG-07-S4 | unitaire | `aigateway/PasserelleIaUnitaireTest#iag07S1BorneNonPositiveRefuseeAuDemarrage` | à renommer |
+| IAG-07-S5 | unitaire (fournisseur simulé, passerelle) | méthode `iag07S5SortieCompleteArreteeALaBorneRejetee` dans `aigateway/PasserelleIaUnitaireTest` et test du signal dans `aigateway/ollama/FournisseurOllamaTest` | à écrire ; échoue avant le correctif |
+| IAG-08-S4 à IAG-08-S8 | unitaire | `aigateway/LangueSortieTest`, méthodes `iag08S4` à `iag08S8` ; motif `LANGUE` dans `aigateway/PasserelleIaUnitaireTest` | à écrire |
 | IAG-16-S1, IAG-17-S1 | unitaire | `aigateway/PasserelleIaUnitaireTest#secretsRefusesEtDonneesPersonnellesMasquees`, à scinder ; `aigateway/FiltreDonneesTest#secretsEtJetonsSontRefuses`, `#donneesPersonnellesMasquees` | à scinder |
 | IAG-16-S2, IAG-17-S2 | unitaire | `aigateway/FiltreDonneesTest#identifiantsPublicsConserves` au niveau du filtre ; au niveau de la passerelle, méthode `iag17S2EntreeSansDonneePersonnelleTransmiseTelleQuelle` | à renommer ; à écrire |
 | IAG-18-S1 | intégration, base réelle | `aigateway/PasserelleIaTest`, méthode `iag18S1VingtiemeAppelDuCompteAccorde` | à écrire |
@@ -239,10 +258,10 @@ Aucun test n'a été exécuté pour ce changement. « À renommer » désigne un
 
 ## Documentation durable impactée
 
-- [`/docs/specifications/passerelle-ia.md`](/docs/specifications/passerelle-ia.md) : en-tête (changement en cours), règles métier (IAG-16 à IAG-19, tests renommés), critères d'acceptation, « Écarts constatés » (Q-2, Q-3), DC-1 reporté en DF-IAG-n (tâches 2.5 et 2.6).
+- [`/docs/specifications/passerelle-ia.md`](/docs/specifications/passerelle-ia.md) : en-tête (changement en cours), règles métier (IAG-16 à IAG-19, tests renommés), critères d'acceptation, « Écarts constatés » (sortie complète arrêtée à la borne, jusqu'au correctif), réponses datées à Q-1 à Q-4, DC-1 reporté en DF-IAG-n (tâches 2.5 et 2.6).
 - [`/docs/specifications/README.md`](/docs/specifications/README.md) : ligne de la capacité, inventaire OpenSpec, inventaire des diagrammes DF (tâches 2.5 et 2.6).
 - arc42 et le glossaire : aucun changement.
 
 ## Questions ouvertes
 
-Q-1 à Q-3 de la proposition ; aucune ne change les specs, l'approche ni les tâches de ce changement.
+Q-5 de la proposition (motif de rejet d'IAG-07-S5), à trancher avant la tâche 3.2. Q-1 à Q-4 sont répondues le 2026-12-24.

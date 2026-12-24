@@ -2,7 +2,7 @@
 
 ### Requirement: IAG-01 Appel tracé par la passerelle
 Le système DOIT (MUST) faire passer tout appel à un modèle d'IA par la passerelle, qui enregistre le modèle, la version du prompt, les jetons, le coût, l'empreinte des entrées et le résultat de validation.
-Source : ADR-0004 (remplacé par BE-0029) ; arc42 §8.8. Statut : [EXIGENCE].
+Source : ADR-0004 (remplacé par BE-0029) ; arc42 §8.8 ; décision du porteur du projet, 2026-12-24 (demande refusée avant tout appel). Statut : [EXIGENCE].
 
 #### Scenario: IAG-01-S1 Résumé d'une alerte
 - **WHEN** le module d'alerte demande le résumé d'un avis public
@@ -14,9 +14,21 @@ Source : ADR-0004 (remplacé par BE-0029) ; arc42 §8.8. Statut : [EXIGENCE].
 - **THEN** le journal des appels reçoit une ligne qui porte la tâche, la version du prompt, l'issue du refus, zéro jeton et un coût nul
 - **AND** le fournisseur ne reçoit aucune requête
 
+#### Scenario: IAG-01-S3 Demande refusée avant tout appel, sans ligne au journal
+- **GIVEN** l'IA désactivée, ou l'IA activée et les compteurs de quota illisibles
+- **WHEN** le module d'alerte demande le résumé d'un avis public
+- **THEN** la passerelle refuse la demande avec l'issue DESACTIVEE dans le premier cas, INDISPONIBLE dans le second, et le fournisseur ne reçoit aucune requête
+- **AND** le journal des appels ne reçoit aucune ligne pour cette demande
+
+#### Scenario: IAG-01-S4 Résumé de veille demandé IA désactivée
+- **GIVEN** l'IA désactivée et un utilisateur ayant choisi « faits et résumé » (IAG-06)
+- **WHEN** le même élément sans résumé lui est affiché deux fois de suite
+- **THEN** le journal des appels reçoit une seule ligne pour cet élément, avec l'issue DESACTIVEE, zéro jeton et un coût nul
+- **AND** le fournisseur ne reçoit aucune requête
+
 ### Requirement: IAG-02 Classes de données autorisées
-Le système NE DOIT PAS (MUST NOT) transmettre à un modèle externe une donnée classée CONFIDENTIAL ou RESTRICTED ; seules les classes PUBLIC et INTERNAL sont admises.
-Source : arc42 §10.2 Q-02 ; QS-09 ; risque R-01. Statut : [EXIGENCE].
+Le système NE DOIT PAS (MUST NOT) transmettre à un modèle, local ou distant, une donnée classée CONFIDENTIAL ou RESTRICTED ; seules les classes PUBLIC et INTERNAL sont admises.
+Source : arc42 §10.2 Q-02 ; QS-09 ; risque R-01 ; BE-0029 ; décision du porteur du projet, 2026-12-24. Statut : [EXIGENCE].
 
 #### Scenario: IAG-02-S1 Donnée confidentielle
 - **WHEN** une demande de résumé contient une donnée classée CONFIDENTIAL
@@ -140,7 +152,7 @@ Source : demande du porteur (2026-12-03) ; BE-0029 ; IAG-01 à IAG-05. Statut : 
 
 ### Requirement: IAG-07 Sortie du modèle bornée
 Le système DOIT (MUST) borner le nombre de jetons que le modèle peut produire pour chaque demande, par une valeur de configuration positive, globale et remplaçable par tâche. Une sortie coupée à la borne NE DOIT PAS (MUST NOT) être diffusée.
-Source : recette R-9 du 2026-12-11 (sortie de plus de 900 jetons jusqu'au délai) ; décision du porteur du 2026-12-11 ; IAG-04. Statut : [EXIGENCE].
+Source : recette R-9 du 2026-12-11 (sortie de plus de 900 jetons jusqu'au délai) ; décision du porteur du 2026-12-11 ; IAG-04 ; décision du porteur du projet, 2026-12-24 ([DÉCISION], IAG-07-S5). Statut : [EXIGENCE].
 
 #### Scenario: IAG-07-S1 Borne transmise au modèle
 - **GIVEN** une borne de sortie configurée pour la tâche, ou à défaut pour toutes les tâches
@@ -163,9 +175,15 @@ Source : recette R-9 du 2026-12-11 (sortie de plus de 900 jetons jusqu'au délai
 - **THEN** le démarrage est refusé avec un message qui nomme la propriété et la tâche
 - **AND** aucune demande n'est transmise à un modèle
 
+#### Scenario: IAG-07-S5 Sortie complète arrêtée à la borne
+- **GIVEN** une demande de résumé dont la sortie est bornée
+- **WHEN** le fournisseur signale que le modèle s'est arrêté à la borne de jetons, le JSON renvoyé étant complet et conforme au schéma de la tâche
+- **THEN** la sortie est rejetée comme non conforme et l'issue journalisée avec les jetons produits
+- **AND** aucun résumé n'est diffusé pour cet élément
+
 ### Requirement: IAG-08 Résumé en français, sans recommandation ajoutée
 Le système DOIT (MUST) demander un résumé en français, sans recommandation absente de la source, et NE DOIT PAS (MUST NOT) diffuser un texte du modèle hors alphabet latin, en anglais ou recopié de son entrée. La fidélité au sens reste une consigne, sans contrôle.
-Source : recettes R-9 et R-10 du 2026-12-11 ; IAG-06 ; décision du porteur du 2026-12-11. Statut : [EXIGENCE].
+Source : recettes R-9 et R-10 du 2026-12-11 ; IAG-06 ; décision du porteur du 2026-12-11 ; décision du porteur du projet, 2026-12-24 (seuils de langue). Statut : [EXIGENCE].
 
 #### Scenario: IAG-08-S1 Résumé qui n'est pas du français
 - **WHEN** le modèle renvoie un texte qui contient une lettre d'une écriture autre que latine, ou rédigé pour l'essentiel en anglais, ou assez long sans marque de français, ou qui recopie le titre ou l'essentiel de l'entrée
@@ -182,6 +200,32 @@ Source : recettes R-9 et R-10 du 2026-12-11 ; IAG-06 ; décision du porteur du 2
 - **WHEN** le résumé renvoyé par le modèle commence par l'étiquette « Titre : » d'une entrée
 - **THEN** les étiquettes « Titre : » et « Texte : » sont retirées et le texte qu'elles introduisent est gardé
 - **AND** les contrôles d'IAG-08 portent sur le résumé sans étiquettes
+
+#### Scenario: IAG-08-S4 Résumé de six mots sans marque de français
+- **GIVEN** un résumé en alphabet latin de six mots, sans aucun marqueur français et avec moins de trois marqueurs anglais, un marqueur étant un mot outil ou un verbe courant propre à une seule des deux langues, compté hors passages cités
+- **WHEN** la passerelle valide la sortie
+- **THEN** la sortie est rejetée comme non conforme, sous le motif LANGUE
+
+#### Scenario: IAG-08-S5 Résumé de cinq mots sans marque de français
+- **GIVEN** un résumé en alphabet latin de cinq mots, sans aucun marqueur français et avec moins de trois marqueurs anglais
+- **WHEN** la passerelle valide la sortie
+- **THEN** la sortie n'est pas rejetée pour sa langue
+
+#### Scenario: IAG-08-S6 Résumé de six mots avec une marque de français
+- **GIVEN** un résumé en alphabet latin de six mots, avec un seul marqueur français et aucun marqueur anglais
+- **WHEN** la passerelle valide la sortie
+- **THEN** la sortie n'est pas rejetée pour sa langue
+
+#### Scenario: IAG-08-S7 Trois marqueurs anglais
+- **GIVEN** un champ texte en alphabet latin qui compte trois marqueurs anglais et deux marqueurs français
+- **WHEN** la passerelle valide la sortie
+- **THEN** la sortie est rejetée comme non conforme, sous le motif LANGUE
+- **AND** le même texte porté à trois marqueurs français n'est pas rejeté pour sa langue
+
+#### Scenario: IAG-08-S8 Deux marqueurs anglais
+- **GIVEN** un champ texte en alphabet latin, autre qu'un résumé, qui compte deux marqueurs anglais et aucun marqueur français
+- **WHEN** la passerelle valide la sortie
+- **THEN** la sortie n'est pas rejetée pour sa langue
 
 ## ADDED Requirements
 

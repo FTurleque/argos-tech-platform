@@ -1,8 +1,8 @@
 ## MODIFIED Requirements
 
 ### Requirement: INV-03 Âge de l'inventaire visible
-Le système DOIT (MUST) afficher pour chaque projet l'âge de la SBOM à l'origine de son inventaire, signaler une SBOM obsolète, c'est-à-dire générée depuis strictement plus de 30 jours, et signaler un projet suivi qui ne dispose d'aucune SBOM. À 30 jours exacts, une SBOM n'est pas obsolète.
-Source : BE-0058 (décision 3) ; baseline v2.3 §6 critère 2 ; décision du 2026-11-16 (question Q-3) ; décision du porteur du projet, 2026-12-24 (seuil strict). Statut : [EXIGENCE].
+Le système DOIT (MUST) afficher pour chaque projet l'âge de la SBOM à l'origine de son inventaire, signaler une SBOM obsolète et signaler un projet suivi sans SBOM. Une SBOM est obsolète quand sa date de génération est absente ou remonte à strictement plus de 30 jours ; à 30 jours exacts, elle ne l'est pas.
+Source : BE-0058 (décision 3) ; baseline v2.3 §6 critère 2 ; décision du 2026-11-16 (Q-3) ; décision du porteur du projet, 2026-12-24 ; COR-06 (même règle). Statut : [EXIGENCE].
 
 #### Scenario: INV-03-S1 Projet avec SBOM
 - **GIVEN** un projet dont l'inventaire provient d'une SBOM produite à une date connue
@@ -29,6 +29,11 @@ Source : BE-0058 (décision 3) ; baseline v2.3 §6 critère 2 ; décision du 202
 - **WHEN** un utilisateur autorisé consulte le projet
 - **THEN** un âge de 30 jours est affiché et la SBOM est signalée obsolète
 
+#### Scenario: INV-03-S6 SBOM sans date de génération
+- **GIVEN** un projet dont l'inventaire provient d'une SBOM importée la veille de la consultation, qui ne déclare aucune date de génération (`metadata.timestamp` absent)
+- **WHEN** un utilisateur autorisé consulte le projet
+- **THEN** la SBOM est signalée obsolète
+- **AND** aucun âge n'est affiché
 ### Requirement: INV-05 Rejet d'une SBOM non conforme
 Le système DOIT (MUST) refuser l'import d'une SBOM qui n'est pas un document CycloneDX exploitable et rendre l'échec visible avec son motif.
 Source : arc42 §8.3 (validation des entrées externes) ; arc42 §11.2 (pas de suppression silencieuse d'erreur). Statut : [EXIGENCE].
@@ -46,8 +51,8 @@ Source : arc42 §8.3 (validation des entrées externes) ; arc42 §11.2 (pas de s
 - **AND** l'inventaire en place est conservé
 
 ### Requirement: INV-06 Consultation de l'inventaire par projet
-Le système DOIT (MUST) proposer le choix du projet parmi ceux des espaces de l'utilisateur, fournir la synthèse de l'inventaire de référence sans la liste des composants et lister les composants inventoriés du projet par pages de taille bornée, dans un ordre stable par nom puis version.
-Source : décisions F1, F5 et G5 du porteur du projet, 2026-11-19 ; SEC-0055 ; arc42 §8.10. Statut : [EXIGENCE].
+Le système DOIT (MUST) proposer le choix du projet parmi ceux des espaces de l'utilisateur, fournir la synthèse de l'inventaire de référence sans la liste des composants et lister les composants inventoriés du projet par pages de 1 à 200, 50 par défaut, une taille hors bornes étant ramenée à la borne la plus proche, dans un ordre stable par nom puis version.
+Source : décisions du porteur du projet, 2026-11-19 (F1, F5, G5) et 2026-12-24 (bornes) ; SEC-0055 ; arc42 §8.10. Statut : [EXIGENCE].
 
 #### Scenario: INV-06-S1 Projets visibles limités aux espaces de l'utilisateur
 - **GIVEN** un utilisateur membre de l'espace A, des projets dans l'espace A et un projet dans l'espace B dont il n'est pas membre
@@ -137,8 +142,8 @@ Source : AUD-QUA-01 ; INV-10 ; SEC-0055 (Accepté) ; décision du porteur du pro
 - **AND** le dépôt du projet reste rattaché et l'inventaire du projet est inchangé
 
 ### Requirement: INV-13 Import manuel par l'API et l'IHM
-Le système DOIT (MUST) permettre à un contributeur ou à un administrateur de l'espace d'un projet d'importer une SBOM CycloneDX JSON, d'importer des manifestes de dépendances et de relancer l'import depuis les dépôts du projet, par l'API et l'IHM, avec les mêmes règles que l'import planifié (INV-01, INV-05, INV-08, INV-09).
-Source : AUD-QUA-01 ; INV-08 ; décision du porteur du projet, 2026-11-26. Statut : [EXIGENCE].
+Le système DOIT (MUST) permettre à un contributeur ou à un administrateur de l'espace d'un projet d'importer une SBOM CycloneDX JSON, d'importer des manifestes de dépendances et de relancer l'import depuis les dépôts du projet, par l'API et l'IHM, avec les mêmes règles que l'import planifié (INV-01, INV-04, INV-05, INV-08, INV-09).
+Source : AUD-QUA-01 ; INV-08 ; décisions du porteur du projet, 2026-11-26 et 2026-12-24 (manifestes refusés sur un inventaire issu d'une SBOM). Statut : [EXIGENCE].
 
 #### Scenario: INV-13-S1 Import d'une SBOM conforme
 - **GIVEN** un projet de l'espace E et un contributeur de E
@@ -195,6 +200,18 @@ Source : AUD-QUA-01 ; INV-08 ; décision du porteur du projet, 2026-11-26. Statu
 - **WHEN** un contributeur envoie une SBOM de 20 971 521 octets
 - **THEN** la réponse est 200 avec le statut `REJECTED` et un motif qui cite la taille du document
 - **AND** l'inventaire en place est conservé et l'échec apparaît dans les imports refusés du projet
+
+#### Scenario: INV-13-S11 Manifestes refusés sur un inventaire issu d'une SBOM
+- **GIVEN** un projet dont l'inventaire du dépôt principal provient d'une SBOM ([DÉCISION] du porteur du projet, 2026-12-24)
+- **WHEN** un contributeur envoie un `package.json` lisible
+- **THEN** la réponse est 200 avec le statut `REJECTED` et un motif qui dit que l'inventaire provient d'une SBOM
+- **AND** l'inventaire issu de la SBOM reste en place, avec l'origine `SBOM`, et l'échec apparaît dans les imports refusés du projet
+
+#### Scenario: INV-13-S12 Corps HTTP au-delà de la limite du serveur
+- **GIVEN** un projet doté d'un inventaire et la limite configurée du corps d'une requête HTTP (`quarkus.http.limits.max-body-size`)
+- **WHEN** un contributeur envoie une SBOM dont le corps dépasse cette limite
+- **THEN** la réponse est 413
+- **AND** l'inventaire en place est conservé et aucun échec d'import n'est enregistré pour le projet
 
 ### Requirement: INV-17 Plafond de composants et de profondeur des documents importés
 Le système DOIT (MUST) refuser, pour tout import manuel ou depuis une forge, un document dont le nombre de composants ou la profondeur d'imbrication dépasse le plafond configuré ; l'import est `REJECTED` avec son motif et l'inventaire en place est conservé.

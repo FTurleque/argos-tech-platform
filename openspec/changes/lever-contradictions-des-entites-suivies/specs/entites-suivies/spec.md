@@ -4,7 +4,7 @@
 
 ### Requirement: ENT-23 Longueur maximale et caractères du texte cherché
 La recherche d'entités DOIT (MUST) refuser avant toute recherche, par une réponse 400 `DONNEE_INVALIDE` qui nomme le paramètre `q`, un texte absent, de plus de 100 caractères, espaces de début et de fin non comptés, ou qui porte un caractère de contrôle ; à 100 caractères, le texte est accepté.
-Source : contrat de `GET /api/v1/entites` (`argos-ui/src/api/openapi.json`) ; fiche, DF-ENT-5 ; revue du 2026-12-24. Statut : [PROPOSITION].
+Source : décision du porteur du projet, 2026-12-24 (borne validée à sa valeur) ; contrat de `GET /api/v1/entites` (`argos-ui/src/api/openapi.json`) ; fiche, DF-ENT-5. Statut : [EXIGENCE].
 
 #### Scenario: ENT-23-S1 Texte de 100 caractères
 - **GIVEN** un utilisateur connecté
@@ -59,7 +59,61 @@ Source : fiche, sections « Entrées, sorties et validations » et « Musique »
 - **THEN** la recherche est refusée par une réponse 400 `DONNEE_INVALIDE` qui nomme le paramètre `type`
 - **AND** aucune entité n'est restituée
 
+### Requirement: ENT-25 Cache des réponses MusicBrainz qui ne changent pas
+Le système DOIT (MUST) garder en cache, par MBID, les réponses de MusicBrainz qui ne changent pas, l'identité d'un artiste ou d'un label et le groupe de parutions d'une édition, et NE DOIT PAS (MUST NOT) garder les pages de groupes de parutions ou d'éditions, les crédits ni les sous-labels, relus à chaque passage.
+Source : décision du porteur du projet, 2026-12-24 ; ENT-17. Statut : [EXIGENCE].
+
+#### Scenario: ENT-25-S1 Identité relue depuis le cache
+- **GIVEN** l'identité d'un artiste déjà lue auprès de MusicBrainz
+- **WHEN** elle est demandée une seconde fois
+- **THEN** la même identité est rendue
+- **AND** MusicBrainz n'a reçu qu'une requête pour cet artiste
+
+#### Scenario: ENT-25-S2 Groupe d'une édition relu depuis le cache
+- **GIVEN** le groupe de parutions d'une édition déjà lu auprès de MusicBrainz
+- **WHEN** il est demandé une seconde fois
+- **THEN** le même groupe est rendu
+- **AND** MusicBrainz n'a reçu qu'une requête pour cette édition
+
+#### Scenario: ENT-25-S3 Page de groupes de parutions relue à la source
+- **GIVEN** la première page des groupes de parutions d'un artiste déjà lue auprès de MusicBrainz
+- **WHEN** elle est demandée une seconde fois
+- **THEN** MusicBrainz reçoit une seconde requête, et un groupe paru entre les deux lectures est rendu
+- **AND** aucune réponse de cette page n'est gardée en cache
+
+### Requirement: ENT-26 Collecte unique d'un artiste ou d'un label par passage
+Le système DOIT (MUST) collecter un artiste ou un label une seule fois par passage de collecte MusicBrainz, quel que soit le nombre de personnes qui le suivent.
+Source : ENT-17 (comportement séparé de son énoncé) ; ENT-10 ; décision du porteur du projet, 2026-12-24. Statut : [EXIGENCE].
+
+#### Scenario: ENT-26-S1 Artiste suivi par deux comptes
+- **GIVEN** un artiste suivi par `bea` et par `paul`
+- **WHEN** un passage de collecte MusicBrainz s'exécute
+- **THEN** MusicBrainz reçoit une seule lecture des groupes de parutions de cet artiste et une seule de ses éditions
+
+#### Scenario: ENT-26-S2 Artiste que personne ne suit
+- **GIVEN** un artiste connu par sa copie locale, qu'aucun abonnement ne désigne
+- **WHEN** un passage de collecte MusicBrainz s'exécute
+- **THEN** MusicBrainz ne reçoit aucune requête pour cet artiste
+
 ## MODIFIED Requirements
+
+### Requirement: ENT-01 Fiche locale d'une entité
+Le système DOIT (MUST) désigner chaque entité par un identifiant `<source>:<identifiant>` unique, où la source est une source ouverte ou une fiche locale de l'exploitant, deux entités homonymes ayant toujours deux identifiants distincts, et DOIT (MUST) conserver de chaque entité suivie une copie minimale : nom, type, identifiants externes, alias et date de mise à jour.
+Source : étude « Entités suivies » du 2026-11-29 ; ADR-0045 (Accepté) ; décision du porteur, 2026-12-24. Statut : [EXIGENCE].
+
+#### Scenario: ENT-01-S1 Homonymes
+- **GIVEN** deux personnes de même nom, d'identifiants TMDB 101 et 202
+- **WHEN** `bea` suit la première
+- **THEN** son abonnement désigne `tmdb-personne:101`
+- **AND** aucun élément n'est retenu pour `tmdb-personne:202`
+
+#### Scenario: ENT-01-S2 Copie minimale
+- **WHEN** une personne est suivie pour la première fois sur l'instance
+- **THEN** sa copie locale contient son nom, son type, son identifiant TMDB, ses alias et la date de mise à jour, et aucune autre donnée personnelle
+
+#### Scenario: ENT-01-S3 Sources d'identifiant
+- **WHEN** une entité est désignée
+- **THEN** sa source est `tmdb-personne`, `tmdb-film`, `tmdb-collection`, `tmdb-serie`, `tmdb-societe`, `tmdb-fournisseur`, `mb-artiste` ou `mb-label` pour une source ouverte, ou `univers` ou `media` pour une fiche locale de l'exploitant
 
 ### Requirement: ENT-02 Recherche d'entités
 Le système DOIT (MUST) restituer à tout utilisateur connecté, pour un texte d'au moins deux caractères, les entités correspondantes des fiches locales et de TMDB, chacune avec son type et un indice de désambiguïsation, au format paginé commun, et DOIT (MUST) restituer les fiches locales seules, avec la mention « recherche externe indisponible », si TMDB ne répond pas.
@@ -97,7 +151,7 @@ Source : étude « Entités suivies » ; ARCH-0059 (Accepté). Statut : [EXIGENC
 
 ### Requirement: ENT-03 Suivre une entité avec des options
 Le système DOIT (MUST) permettre à un utilisateur de suivre une entité en créant un abonnement personnel au filtre `ENTITE` et à ses options (types d'événements parmi ceux du type d'entité, territoire, fonction pour une personne), DOIT (MUST) activer le profil `culture` s'il ne l'est pas, et DOIT (MUST) supprimer l'abonnement quand l'utilisateur ne la suit plus.
-Source : catalogue étendu du 2026-11-29 ; D-4 et D-6 de l'étude des vignettes ; ABO-11. Statut : [EXIGENCE].
+Source : catalogue étendu du 2026-11-29 ; D-4 et D-6 de l'étude des vignettes ; ABO-11 ; porteur, 2026-12-24. Statut : [EXIGENCE].
 
 #### Scenario: ENT-03-S1 Suivi avec options par défaut
 - **WHEN** `bea` suit le film `tmdb-film:348` sans changer les options
@@ -115,7 +169,7 @@ Source : catalogue étendu du 2026-11-29 ; D-4 et D-6 de l'étude des vignettes 
 
 #### Scenario: ENT-03-S4 Options par défaut
 - **WHEN** un utilisateur suit une entité sans changer les options
-- **THEN** le territoire vaut `FR` et tous les types d'événements du type d'entité sont cochés
+- **THEN** le territoire vaut `FR` et les types d'événements cochés par défaut du type d'entité sont cochés
 
 #### Scenario: ENT-03-S5 Entité inconnue
 - **GIVEN** un identifiant bien formé, `tmdb-film:999999`, que ni une copie locale ni aucune source ne connaît
@@ -134,6 +188,12 @@ Source : catalogue étendu du 2026-11-29 ; D-4 et D-6 de l'étude des vignettes 
 - **WHEN** `paul` choisit « Ne plus suivre » pour ce film
 - **THEN** la demande de `paul` reçoit une réponse 204 sans effet
 - **AND** l'abonnement de `bea` existe toujours et le film reste suivi pour elle
+
+#### Scenario: ENT-03-S8 Options par défaut d'un artiste et d'un label
+- **GIVEN** un artiste et un label que `paul` ne suit pas
+- **WHEN** `paul` suit l'un, puis l'autre, sans changer les options
+- **THEN** chaque abonnement porte le territoire `FR` et les types d'événements `ACTUALITES` et `PARUTIONS`
+- **AND** ni `REEDITIONS`, ni `PARTICIPATIONS`, ni aucun format n'y est coché
 
 ### Requirement: ENT-08 Presse lue par flux RSS seulement
 Le système DOIT (MUST) collecter un média spécialisé uniquement par le flux RSS ou Atom déclaré dans sa fiche locale, et NE DOIT PAS (MUST NOT) lire les pages d'un site sans flux. Un article qui rapporte une information non confirmée par la source de référence (TMDB, studio) garde la mention « rapporté par » suivie du nom du média.
@@ -251,3 +311,35 @@ Source : catalogue étendu du 2026-11-29 (compositeurs, producteurs) ; étude «
 - **WHEN** `paul` demande à le suivre avec le type d'événement « Participations et crédits »
 - **THEN** la demande est refusée par une réponse 400 `DONNEE_INVALIDE` qui nomme l'option `evenements`
 - **AND** aucun abonnement n'est créé
+
+### Requirement: ENT-17 Débit MusicBrainz
+Le système DOIT (MUST) adresser à MusicBrainz au plus une requête par seconde pour toute l'instance, avec un User-Agent qui nomme Argos, sa version et un contact, et DOIT (MUST) ralentir puis reprendre sans perte quand MusicBrainz répond 503.
+Source : documentation MusicBrainz (limitation de débit) ; décision du porteur du projet, 2026-12-24 (cache : ENT-25 ; collecte unique : ENT-26). Statut : [EXIGENCE].
+
+#### Scenario: ENT-17-S1 Débit respecté
+- **GIVEN** 120 artistes à collecter
+- **WHEN** la collecte planifiée s'exécute
+- **THEN** deux requêtes successives à MusicBrainz sont toujours espacées d'au moins une seconde
+
+#### Scenario: ENT-17-S2 Réponse 503
+- **WHEN** MusicBrainz répond 503 pendant une collecte
+- **THEN** la collecte attend, reprend à l'entité interrompue et n'en saute aucune
+
+### Requirement: ENT-22 Texte cherché compté sans accents
+La recherche d’entités DOIT (MUST) refuser (400, paramètre `q`) un texte qui compte moins de deux caractères une fois sans accents, avant toute recherche ; les signes combinants non latins (thaï, devanagari) sont retirés comme des accents.
+Source : décision du porteur, 2026-12-16 ; décision du porteur du projet, 2026-12-24 (ENT-22-S2). Statut : [EXIGENCE].
+
+#### Scenario: ENT-22-S1 Texte trop court une fois sans accents
+- **WHEN** un utilisateur cherche un texte fait seulement d’accents détachés, ou une lettre suivie d’un accent détaché
+- **THEN** la recherche est refusée en 400, le paramètre `q` nommé
+- **AND** aucune base ni source externe n’est interrogée
+
+#### Scenario: ENT-22-S2 Signes combinants non latins
+- **WHEN** un utilisateur cherche « का » (dévanagari), dont le signe de voyelle est retiré comme un accent, ou un texte fait seulement de signes combinants thaï
+- **THEN** la recherche est refusée en 400, le paramètre `q` nommé
+- **AND** aucune base ni source externe n’est interrogée
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: ENT-17 Débit et cache MusicBrainz`
+- TO: `### Requirement: ENT-17 Débit MusicBrainz`

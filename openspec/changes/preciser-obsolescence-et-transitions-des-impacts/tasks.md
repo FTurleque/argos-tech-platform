@@ -10,6 +10,7 @@ Fichiers de test : `argos-server/src/test/java/io/argos/chain/CorrelationTest.ja
 - [ ] 1.2 Écrire dans `CorrelationTest` le test « cor06S3SbomDeTrenteJoursEtUneSecondeNiveauProbable » : même montage, SBOM générée 30 jours et une seconde avant, niveau `PROBABLE` ; il s'apparie à 1.1, qui prouve que le même montage donne `EXACT` — couvre COR-06-S3 — vérification : le test passe
 - [ ] 1.3 Extraire de `chain/CorrelationTest#cor08S1EtS2ConsultationFiltreeEtRefusJournalise` les assertions de l'impact inexistant (404, aucun refus journalisé de plus) dans un test « cor08S3ImpactInexistantSansRefusJournalise », en gardant l'assertion positive du refus journalisé de COR-08-S2 dans la méthode d'origine — couvre COR-08-S2, COR-08-S3 — vérification : les deux tests passent
 - [ ] 1.4 Vérifier que COR-11-S1 garde sa preuve (`CorrelationTest`, résolution `COMPOSANT_RETIRE`) et que la durée est prouvée par EXP-26-S5 (`argos-server/src/test/java/io/argos/impact/ConservationImpactsResolusTest.java`) — couvre COR-11-S1 — vérification : références inscrites dans la matrice, aucune assertion retirée
+- [ ] 1.5 Écrire dans `CorrelationTest` le test « cor06S4SbomSansDateDeGenerationNiveauProbable » : SBOM CycloneDX conforme sans `metadata.timestamp`, importée à l'instant de l'horloge, niveau `PROBABLE` ; il s'apparie à 1.1, où la même SBOM datée donne `EXACT` — couvre COR-06-S4 — vérification : le test passe
 
 ## 2. Transitions d'état et filtre (COR-12, COR-17, COR-18, COR-19)
 
@@ -31,8 +32,8 @@ Fichiers de test : `argos-server/src/test/java/io/argos/chain/CorrelationTest.ja
 
 ## 3. Documentation durable
 
-- [ ] 3.1 Mettre à jour la fiche [/docs/specifications/correlation-impact.md](/docs/specifications/correlation-impact.md) : en-tête (ce changement, RI-10), règles métier (COR-06 au seuil strict ; lignes COR-17, COR-18, COR-19 en [PROPOSITION]), critères d'acceptation, tableau de traçabilité, noms de tests renommés, et dans « Écarts constatés » la SBOM sans date de génération (Q-1) ; ne pas toucher à l'écart P-6 — couvre COR-06, COR-08, COR-11, COR-12, COR-17, COR-18, COR-19 — vérification : `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 3.2 Corriger l'explication de DF-COR-3 dans la fiche : « obsolète strictement plus de 30 jours après sa date de génération » — couvre COR-06 — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [ ] 3.1 Mettre à jour la fiche [/docs/specifications/correlation-impact.md](/docs/specifications/correlation-impact.md) : en-tête (ce changement, RI-10), règles métier (COR-06 au seuil strict, compté depuis la date de génération, SBOM sans date de génération obsolète ; lignes COR-17, COR-18, COR-19 en [PROPOSITION]), critères d'acceptation, tableau de traçabilité, noms de tests renommés, et les réponses du porteur du projet du 2026-12-24 à Q-1 et Q-2 ; ne pas toucher à l'écart P-6 — couvre COR-06, COR-08, COR-11, COR-12, COR-17, COR-18, COR-19 — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [ ] 3.2 Corriger l'explication de DF-COR-3 dans la fiche : « obsolète strictement plus de 30 jours après sa date de génération, ou sans date de génération » — couvre COR-06 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [x] 3.3 Mettre à jour le registre [/docs/specifications/README.md](/docs/specifications/README.md) : ligne de `correlation-impact` (ce changement, en cours) et tableau « Inventaire OpenSpec » (RI-5, RI-6) — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [ ] 3.4 Arc42, glossaire, diagrammes et ADR : aucune mise à jour, aucune vue n'étant dessinée et aucun terme, frontière ni décision ne changeant — vérification : relecture de arc42 §6.1 et §12 pour le mot « obsolète », résultat noté ici
 
@@ -53,6 +54,7 @@ Preuves existantes : « écrit » signifie présent dans le dépôt, non exécut
 | COR-06 | COR-06-S1 | design.md, « Contexte technique » | — | `argos-server/src/test/java/io/argos/chain/MatchRulesTest.java`, méthode `cor06S1ProbableSurInventaireDeRepliOuSbomObsolete` | écrit |
 | COR-06 | COR-06-S2 | design.md, D1 | 1.1 | « cor06S2SbomDeTrenteJoursExactsNiveauExact » | à écrire |
 | COR-06 | COR-06-S3 | design.md, D1 | 1.2 | « cor06S3SbomDeTrenteJoursEtUneSecondeNiveauProbable » | à écrire |
+| COR-06 | COR-06-S4 | design.md, D1 | 1.5 | « cor06S4SbomSansDateDeGenerationNiveauProbable » | à écrire |
 | COR-08 | COR-08-S1 | design.md, « Contexte technique » | — | `chain/CorrelationTest#cor08S1EtS2ConsultationFiltreeEtRefusJournalise` | écrit |
 | COR-08 | COR-08-S2 | design.md, « Contexte technique » | 1.3 | `chain/CorrelationTest#cor08S1EtS2ConsultationFiltreeEtRefusJournalise` | écrit |
 | COR-08 | COR-08-S3 | design.md, « Contexte technique » | 1.3 | « cor08S3ImpactInexistantSansRefusJournalise » | à renommer |
@@ -78,6 +80,6 @@ Preuves existantes : « écrit » signifie présent dans le dépôt, non exécut
 ## Workflow follow-up
 
 - Basculer dans la fiche les statuts [PROPOSITION] de COR-17, COR-18 et COR-19 en [EXIGENCE] quand leurs tests sont écrits et verts, et dans la spec principale après archivage.
-- Poser Q-1 et Q-2 de la proposition au porteur du projet ; l'écart P-6 reste à arbitrer, hors de ce changement.
+- Q-1 et Q-2 de la proposition sont répondues le 2026-12-24 ; l'écart P-6 reste à arbitrer, hors de ce changement.
 - Archiver le changement uniquement sur demande explicite, après revue (`openspec archive preciser-obsolescence-et-transitions-des-impacts`).
 - Après archivage, remplacer dans la fiche les liens vers `/openspec/changes/preciser-obsolescence-et-transitions-des-impacts/` par la spec principale ou le dossier d'archive, puis exécuter `node scripts/verifier-docs.mjs`.

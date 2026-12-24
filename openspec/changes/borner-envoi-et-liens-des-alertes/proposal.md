@@ -4,13 +4,13 @@ Type de changement : documentaire (spécification), avec des tests à écrire ou
 
 ## Why — Pourquoi
 
-La [revue des spécifications du 24 décembre 2026](/docs/specifications/revue-2026-12-24.md) relève, pour `alertes-digests`, une contradiction entre deux exigences, un défaut de code et des bornes que le code applique sans que la spec les énonce. ALR-09 donne une liste fermée de trois liens alors que REG-14 et le code en produisent un quatrième ; ALR-06-S2 dit « retenté » sans borne ; aucun scénario ne décrit le contrat du poste ni ses refus. Le porteur du projet a tranché le 24 décembre 2026 : la limite de 5 tentatives devient une exigence, et la confirmation de remise n'agit que sur une alerte en attente.
+La [revue des spécifications du 24 décembre 2026](/docs/specifications/revue-2026-12-24.md) relève, pour `alertes-digests`, une contradiction entre deux exigences, un défaut de code et des bornes que le code applique sans que la spec les énonce. ALR-09 donne une liste fermée de trois liens alors que REG-14 et le code en produisent un quatrième ; ALR-06-S2 dit « retenté » sans borne ; aucun scénario ne décrit le contrat du poste ni ses refus. Le porteur du projet a tranché le 24 décembre 2026 : la limite de 5 tentatives et les délais de 1, 2, 4 et 8 minutes entre deux envois sont des exigences, pour tout e-mail, et la confirmation de remise n'agit que sur une alerte en attente.
 
 ## What Changes — Changements
 
 - ALR-09 : la fiche réglementaire rejoint la liste des vues visées par un lien (REG-14) ; deux scénarios ajoutés (fiche réglementaire, adresse publique terminée par une barre oblique).
 - ALR-13 (nouvelle) : cinq tentatives d'envoi par e-mail au plus, puis `EN_ECHEC` ; scénarios à la quatrième, à la cinquième et après la cinquième tentative.
-- ALR-14 (nouvelle, [PROPOSITION]) : délai avant une nouvelle tentative, tel que le code l'applique (1, 2, 4 puis 8 minutes) ; sa validation est la question Q-1.
+- ALR-14 (nouvelle, [EXIGENCE]) : délai avant une nouvelle tentative, 1, 2, 4 puis 8 minutes, validé à la valeur du code (décision du porteur du projet, 2026-12-24, Q-1).
 - ALR-15 (nouvelle) : confirmation de remise par le poste, limitée à une alerte en attente du canal du poste, avec ses refus (autre canal, autre compte).
 - ALR-06 : le scénario d'échec d'envoi renvoie à la borne d'ALR-13 ; deux scénarios ajoutés (alerte mise à disposition du poste, alerte d'un autre compte).
 - ALR-07 : deux scénarios ajoutés (remise confirmée après l'annulation, impact rouvert).
@@ -40,6 +40,7 @@ Non applicable — aucune capacité créée.
 ### Exclu
 
 - ALR-02-S1 (type g, « article » dans le scénario, avis sans PURL dans le test) et le mot « actualité » d'ALR-04-S1 : ils dépendent de la question Q-5 de la fiche, qui reste ouverte.
+- Le plafond de 30 minutes du délai entre deux tentatives (`argos.alerting.envoi.delai-max`) : simple réglage, sans exigence (décision du porteur du projet, 2026-12-24, Q-2).
 - Les lignes Source d'ALR-02 (« arc42 §11 (bruit) ») et d'ALR-03 (« dossier v2.4 §8.4 », hors dépôt), type f : la source de remplacement n'est dans aucun document du dépôt (Q-4).
 - ALR-10 (type c, deux « DOIT ») : la scinder déplace le scénario ALR-10-S2 sous un nouvel identifiant, par REMOVED puis ADDED, pour un gain de forme seulement.
 - ALR-06 reste non atomique (deux canaux, lien, cloisonnement) : les scénarios ajoutés la couvrent sans la scinder.
@@ -53,7 +54,7 @@ Non applicable — aucune capacité créée.
 | Utilisateur | destinataire des alertes ; consulte une alerte en échec d'envoi | [EXISTANT] — `argos-server/src/main/java/io/argos/api/AlertesResource.java` |
 | Client desktop | lit les alertes du canal du poste et confirme leur remise | [EXISTANT] — `argos-server/src/main/java/io/argos/alerting/ConsultationAlertes.java#remettre` |
 | Serveur de messagerie | relais SMTP dont l'indisponibilité déclenche les nouvelles tentatives | [EXISTANT] — `argos-server/src/main/java/io/argos/alerting/CanalEmail.java` |
-| Porteur du projet | valide les bornes et répond aux questions Q-1 à Q-4 | [DÉCISION] du 2026-12-24 |
+| Porteur du projet | valide les bornes ; a répondu aux questions Q-1 à Q-3, Q-4 reste ouverte | [DÉCISION] du 2026-12-24 |
 
 ## Sources et preuves
 
@@ -61,7 +62,9 @@ Non applicable — aucune capacité créée.
 |---|---|---|
 | Cinq tentatives d'envoi au plus, validées à leur valeur | [DÉCISION] | porteur du projet, 2026-12-24 (`/docs/specifications/revue-2026-12-24.md`, « Décisions du porteur ») ; `argos.alerting.envoi.tentatives-max=5`, `argos-server/src/main/resources/application.properties` ligne 158 |
 | Abandon à la tentative de rang 5 | [EXISTANT] | `argos-server/src/main/java/io/argos/alerting/EnvoiAlertes.java` ligne 182 |
-| Délai initial d'une minute, doublé à chaque échec, plafonné à 30 minutes | [EXISTANT] | `EnvoiAlertes#delai` (lignes 238 à 244) ; `application.properties` lignes 159 et 160 ; aucune validation du porteur consignée (Q-1) |
+| Délais de 1, 2, 4 et 8 minutes entre deux envois, validés à leur valeur | [DÉCISION] | décision du porteur du projet, 2026-12-24 (Q-1) ; `EnvoiAlertes#delai` (lignes 238 à 244) ; `application.properties` ligne 159 |
+| La limite de 5 tentatives vaut pour tout e-mail (alerte, résumé, rappel, annonce) | [DÉCISION] | décision du porteur du projet, 2026-12-24 (Q-3) |
+| Plafond de 30 minutes du délai, simple réglage sans exigence | [DÉCISION] | décision du porteur du projet, 2026-12-24 (Q-2) ; `application.properties` ligne 160 |
 | La remise n'agit que sur une alerte en attente ; une alerte annulée reste annulée | [DÉCISION] | porteur du projet, 2026-12-24 ; livrée par la branche `fix/remise-alerte-annulee` |
 | Refus de la remise : autre canal (409, `CANAL_NON_DESKTOP`), autre compte (404, refus journalisé) | [EXISTANT] | `AlertesResource.java` lignes 70 à 83 ; `AlertesTest#remiseRefuseePourUneAlerteEmail`, `AlertesTest#contratDuClientDesktopListeRemiseEtCloisonnement` |
 | Quatrième gabarit de lien, la fiche réglementaire | [EXISTANT] | `argos-server/src/main/java/io/argos/alerting/LiensIhm.java` ligne 23 ; `LiensIhmTest#reg14S1LienDUneFicheReglementaire` ; `argos-ui/tests/liens-alertes.test.mjs` |
@@ -73,9 +76,9 @@ Non applicable — aucune capacité créée.
 
 - ALR-09 et REG-14 : la spec de référence ferme la liste des liens à trois vues, REG-14 et `LiensIhm` en produisent une quatrième. Ce changement lève la contradiction dans ALR-09.
 - Remise d'une alerte annulée : dans le code de `main` au 24 décembre 2026, la mise à jour de `ConsultationAlertes#remettre` ne porte aucune condition sur l'état (`ConsultationAlertes.java` lignes 75 à 78) et écrit `ENVOYEE` sur une alerte `ANNULEE`. ALR-07-S3 et ALR-15 décrivent le comportement décidé, que livre la branche `fix/remise-alerte-annulee` ; tant qu'elle n'est pas fusionnée, ces scénarios ne sont pas satisfaits.
-- Plafond de 30 minutes : avec cinq tentatives, le plus long délai appliqué est de 8 minutes ; `argos.alerting.envoi.delai-max` n'est jamais atteint. ALR-14 n'énonce donc pas ce plafond (Q-2).
+- Plafond de 30 minutes : avec cinq tentatives, le plus long délai appliqué est de 8 minutes ; `argos.alerting.envoi.delai-max` n'est jamais atteint. ALR-14 n'énonce pas ce plafond, qui reste un simple réglage (décision du porteur du projet, 2026-12-24, Q-2).
 - Aucun test ne s'exécute avec la limite de 5 : `EchecSmtpTest` la règle à 3 et `RelaisMuetTest` à 2.
-- La fiche range « cinq tentatives au plus, délai initial d'une minute doublé » parmi les interprétations sans validation du porteur ; la décision du 24 décembre valide la limite, pas les délais.
+- La fiche range « cinq tentatives au plus, délai initial d'une minute doublé » parmi les interprétations sans validation du porteur, alors que la décision du 24 décembre valide la limite et les délais (tâche 5.1).
 
 ## Impact
 
@@ -97,7 +100,7 @@ Allégée — le changement est local à la partie « Alertes et diffusion » et
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | [QUESTION] Les délais entre deux tentatives d'envoi lus dans le code (1 minute après le premier échec, doublée à chaque échec : 1, 2, 4, 8 minutes) sont-ils validés comme exigence ? | non : ALR-14 reste [PROPOSITION] jusqu'à la réponse | porteur du projet |
-| Q-2 | [QUESTION] Le plafond de 30 minutes (`argos.alerting.envoi.delai-max`), jamais atteint avec cinq tentatives, est-il à exiger, à garder comme simple réglage ou à retirer ? | non | porteur du projet |
-| Q-3 | [QUESTION] La limite de cinq tentatives est écrite pour tout message envoyé par e-mail (alerte, résumé, rappel, annonce), comme le code l'applique, alors que la décision nomme « l'envoi d'une alerte » : cette portée est-elle confirmée ? | non : ALR-13 suit le code | porteur du projet |
-| Q-4 | [QUESTION] Par quelles sources du dépôt remplacer « arc42 §11 (bruit) » (ALR-02) et « dossier v2.4 §8.4 » (ALR-03) ? | non : hors périmètre | porteur du projet |
+| Q-1 | [QUESTION] Les délais entre deux tentatives d'envoi lus dans le code (1 minute après le premier échec, doublée à chaque échec : 1, 2, 4, 8 minutes) sont-ils validés comme exigence ? | non — répondue le 2026-12-24 : oui, les délais de 1, 2, 4 et 8 minutes sont validés à leur valeur ; ALR-14 est une [EXIGENCE] | porteur du projet |
+| Q-2 | [QUESTION] Le plafond de 30 minutes (`argos.alerting.envoi.delai-max`), jamais atteint avec cinq tentatives, est-il à exiger, à garder comme simple réglage ou à retirer ? | non — répondue le 2026-12-24 : il reste un simple réglage, sans exigence | porteur du projet |
+| Q-3 | [QUESTION] La limite de cinq tentatives est écrite pour tout message envoyé par e-mail (alerte, résumé, rappel, annonce), comme le code l'applique, alors que la décision nomme « l'envoi d'une alerte » : cette portée est-elle confirmée ? | non — répondue le 2026-12-24 : oui, la limite vaut pour tout e-mail (alerte, résumé, rappel, annonce) ; ALR-13 inchangée | porteur du projet |
+| Q-4 | [QUESTION] Par quelles sources du dépôt remplacer « arc42 §11 (bruit) » (ALR-02) et « dossier v2.4 §8.4 » (ALR-03) ? | non : hors périmètre ; ouverte | porteur du projet |

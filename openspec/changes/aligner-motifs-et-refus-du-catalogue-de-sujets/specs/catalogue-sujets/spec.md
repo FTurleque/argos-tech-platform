@@ -98,8 +98,8 @@ Source : demande du porteur du projet, 2026-11-29 ; ABO-04 ; PRF-01. Statut : [E
 - **AND** la vignette `python` indique « Suivi »
 
 ### Requirement: SUJ-04 Ne plus suivre un sujet
-Le système DOIT (MUST) supprimer, quand un utilisateur ne suit plus un sujet, son abonnement personnel au filtre de ce sujet, sans désactiver son profil de veille ni toucher aux abonnements d'équipe ni aux suivis des autres comptes. Il DOIT (MUST) refuser (404) la demande qui porte sur un sujet absent du catalogue.
-Source : décision D-4 du porteur du projet, 2026-11-29 ; ABO-08. Statut : [EXIGENCE].
+Le système DOIT (MUST) supprimer, quand un utilisateur ne suit plus un sujet, son abonnement personnel au filtre de ce sujet, même retiré du catalogue, sans désactiver son profil de veille ni toucher aux abonnements d'équipe ni aux suivis des autres comptes. Il DOIT (MUST) refuser (404) la demande qui porte sur un sujet absent du catalogue que l'appelant ne suit pas.
+Source : décision D-4 du porteur, 2026-11-29 ; ABO-08 ; SUJ-08 ; décision du porteur du projet, 2026-12-24. Statut : [EXIGENCE].
 
 #### Scenario: SUJ-04-S1 Fin du suivi
 - **GIVEN** `bea` qui suit `python`
@@ -115,7 +115,7 @@ Source : décision D-4 du porteur du projet, 2026-11-29 ; ABO-08. Statut : [EXIG
 
 #### Scenario: SUJ-04-S3 Sujet inconnu
 - **GIVEN** `bea` qui suit `python`
-- **WHEN** elle demande à ne plus suivre un sujet absent du catalogue
+- **WHEN** elle demande à ne plus suivre un sujet dont l'identifiant n'a jamais figuré au catalogue et qu'elle ne suit pas
 - **THEN** la demande est refusée par une réponse 404
 - **AND** son abonnement au filtre `SUJET=python` est conservé
 
@@ -124,6 +124,12 @@ Source : décision D-4 du porteur du projet, 2026-11-29 ; ABO-08. Statut : [EXIG
 - **WHEN** `bea` ne suit plus `python`
 - **THEN** l'abonnement de `bea` au filtre `SUJET=python` est supprimé
 - **AND** celui d'`ines` est conservé, et sa vignette `python` indique toujours « Suivi »
+
+#### Scenario: SUJ-04-S5 Sujet retiré du catalogue
+- **GIVEN** `bea` qui suit `kotlin`, puis le sujet `kotlin` retiré du catalogue, son abonnement étant conservé (SUJ-08)
+- **WHEN** elle demande à ne plus suivre `kotlin`
+- **THEN** la réponse est 204
+- **AND** son abonnement personnel au filtre `SUJET=kotlin` est supprimé
 
 ### Requirement: SUJ-05 Sujet inclus par l'équipe
 Le système DOIT (MUST) indiquer comme « inclus » un sujet couvert par un abonnement d'équipe actif auquel l'utilisateur n'a pas renoncé, et NE DOIT PAS (MUST NOT) lui proposer de bouton de suivi ou de fin de suivi pour ce sujet. Il DOIT (MUST) refuser (409 `SUJET_INCLUS`) la demande de suivre un sujet inclus, sans créer d'abonnement.
@@ -223,7 +229,7 @@ Source : décision du porteur, 2026-12-18 (règle d'ENT-22). Statut : [EXIGENCE]
 
 ### Requirement: SUJ-15 Paramètres refusés du catalogue
 Le catalogue des sujets DOIT (MUST) refuser (400 `DONNEE_INVALIDE`, paramètre fautif nommé), sans restituer de sujet, un texte `q` de plus de 100 caractères, espaces de début et de fin non comptés, et une valeur de `suivis` autre que `true` ou `false`, casse indifférente ; `suivis` absent ou vide vaut `false`.
-Source : fiche `catalogue-sujets`, « Entrées, sorties et validations » (comportement livré par `suivre-des-sujets`) ; revue du 2026-12-24. Statut : [EXIGENCE].
+Source : décision du porteur du projet, 2026-12-24 (borne de 100 caractères validée) ; fiche `catalogue-sujets`, « Entrées, sorties et validations ». Statut : [EXIGENCE].
 
 #### Scenario: SUJ-15-S1 Texte de 100 caractères
 - **WHEN** un utilisateur cherche un texte de 100 caractères
@@ -243,3 +249,34 @@ Source : fiche `catalogue-sujets`, « Entrées, sorties et validations » (compo
 - **GIVEN** `bea`, qui suit `python` et ne suit pas `kotlin`
 - **WHEN** elle demande le catalogue avec `suivis` vide
 - **THEN** `python` et `kotlin` sont tous deux restitués
+
+### Requirement: SUJ-16 Limite de débit du catalogue et du suivi
+Le système DOIT (MUST) refuser (429 `LIMITE_DEBIT`, en-tête `Retry-After`), sans restituer de sujet ni modifier de suivi, toute requête à `/api/v1/sujets` d'un compte qui en compte déjà 60 dans la minute écoulée, valeur paramétrable ; la limite est propre à chaque compte, et une requête refusée pour un paramètre invalide y compte.
+Source : décision du porteur du projet, 2026-12-24 (limite validée à sa valeur) ; `argos.sujets.debit.requetes-par-minute`. Statut : [EXIGENCE].
+
+#### Scenario: SUJ-16-S1 Soixantième requête du compte
+- **GIVEN** `bea`, qui a fait 59 requêtes à `/api/v1/sujets` dans la minute écoulée, la limite valant 60
+- **WHEN** elle demande le catalogue
+- **THEN** la réponse est 200 et rend une page du catalogue
+
+#### Scenario: SUJ-16-S2 Soixante-et-unième requête du compte
+- **GIVEN** `bea`, qui a fait 60 requêtes à `/api/v1/sujets` dans la minute écoulée, la limite valant 60
+- **WHEN** elle demande le catalogue, puis demande à suivre `python`
+- **THEN** chaque demande est refusée par une réponse 429 de code `LIMITE_DEBIT`, avec l'en-tête `Retry-After` valant 60
+- **AND** aucun sujet n'est restitué, aucun abonnement n'est créé et le refus est journalisé
+
+#### Scenario: SUJ-16-S3 Limite propre au compte
+- **GIVEN** `ines`, dont la limite de la minute est atteinte
+- **WHEN** `alice`, autre compte, demande le catalogue
+- **THEN** la réponse faite à `alice` est 200
+- **AND** `ines` reste refusée en 429
+
+#### Scenario: SUJ-16-S4 Requête invalide comptée
+- **GIVEN** `bea`, dont les 60 requêtes de la minute écoulée ont été refusées en 400 pour un paramètre invalide
+- **WHEN** elle demande le catalogue
+- **THEN** la demande est refusée par une réponse 429 de code `LIMITE_DEBIT`
+
+#### Scenario: SUJ-16-S5 Minute écoulée
+- **GIVEN** `bea`, refusée en 429 après 60 requêtes
+- **WHEN** elle demande le catalogue plus d'une minute après la plus ancienne de ces 60 requêtes
+- **THEN** la réponse est 200

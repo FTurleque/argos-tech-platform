@@ -1,6 +1,6 @@
 # Tâches : inscrire les quotas et les refus de la passerelle IA
 
-Partie touchée par toutes les tâches : Passerelle IA. Les tests sont sous `argos-server/src/test/java/io/argos/`. Aucune tâche ne modifie le code de production : un test qui échoue révèle un écart, à consigner dans la fiche et à traiter par le skill `corriger-bug`, jamais en affaiblissant le test. Constats : revue du 2026-12-24, section « passerelle-ia » (aucun identifiant AUD).
+Partie touchée par toutes les tâches : Passerelle IA. Les tests sont sous `argos-server/src/test/java/io/argos/`. Seule la tâche 3.2 modifie le code de production : ailleurs, un test qui échoue révèle un écart, à consigner dans la fiche et à traiter par le skill `corriger-bug`, jamais en affaiblissant le test. Constats : revue du 2026-12-24, section « passerelle-ia » (aucun identifiant AUD).
 
 ## 1. Tests des scénarios nouveaux
 
@@ -16,6 +16,9 @@ Partie touchée par toutes les tâches : Passerelle IA. Les tests sont sous `arg
 - [ ] 1.10 Écrire `iag18S1VingtiemeAppelDuCompteAccorde` dans `aigateway/PasserelleIaTest` (compteur à 19, accordé, puis refusé `QUOTA_COMPTE`) et renommer `aigateway/PasserelleIaUnitaireTest#quotaDuCompteDemandeurEpuiseRefuseSansAppel` en `iag18S3AutreCompteServiQuandUnCompteEstEpuise` — couvre IAG-18-S1, IAG-18-S3 — vérification : les deux classes passent
 - [ ] 1.11 Dans `aigateway/ProductionResumesTest`, écrire `iag19S1CinquantiemeResumeDeLEspaceProduit` (compteur à 49, résumé conservé, compteur à 50) et `iag19S4SousBudgetDUnAutreEspaceIntact` ; renommer `#sousBudgetDesResumesDeVeilleNePriveAucuneAutreTache` en `iag19S2…` et `#sousBudgetDesElementsSansEspaceRefuseCommePlafondDeLInstance` en `iag19S3…`, en gardant leur suffixe — couvre IAG-19-S1 à IAG-19-S4 — vérification : `ProductionResumesTest` passe
 - [ ] 1.12 Relire que les tests des scénarios précisés passent sans retouche : `aigateway/PasserelleIaUnitaireTest#iag03S1QuotaDEspaceEpuiseRefuseSansAppel`, `aigateway/ProductionResumesTest#iag06S2DemandeRendueSansAttendreLeModele`, `aigateway/PasserelleIaUnitaireTest#iag07S1BorneDeSortieTransmiseEtRemplacableParTache`, `#iag08S2ConsignesDesResumesImposentLeFrancaisSansRecommandationAjoutee` — couvre IAG-03-S1, IAG-06-S2, IAG-07-S1, IAG-08-S2 — vérification : les deux classes passent, décomptes de tests notés ici, sautés compris
+- [ ] 1.13 Écrire `iag01S3DemandeRefuseeSansLigneAuJournal` dans `aigateway/PasserelleIaUnitaireTest` : IA désactivée, refus `DESACTIVEE` ; compteurs de quota illisibles (réservation qui lève `ErreurBase`), refus `INDISPONIBLE` ; dans les deux cas aucune ligne au journal et aucune requête au fournisseur ; assertion positive appariée : une demande servie par la même passerelle laisse sa ligne `PRODUIT` — couvre IAG-01-S3 — vérification : même commande que 1.1
+- [ ] 1.14 Renommer `aigateway/ProductionResumesTest#iaDesactiveeTraceeUneFoisParCleDansLeJournal` en `iag01S4ResumeDeVeilleDemandeIaDesactiveeTraceUneFois`, sans retirer d'assertion — couvre IAG-01-S4 — vérification : `ProductionResumesTest` passe
+- [ ] 1.15 Écrire dans `aigateway/LangueSortieTest` les méthodes `iag08S4ResumeDeSixMotsSansMarqueDeFrancaisRefuse`, `iag08S5ResumeDeCinqMotsSansMarqueDeFrancaisAdmis`, `iag08S6ResumeDeSixMotsAvecUneMarqueDeFrancaisAdmis`, `iag08S7TroisMarqueursAnglaisRefuses` (3 anglais et 2 français refusé, 3 et 3 admis) et `iag08S8DeuxMarqueursAnglaisAdmis`, avec des textes dont le compte de mots et de marqueurs est écrit dans le test ; ajouter dans `aigateway/PasserelleIaUnitaireTest` l'assertion du motif `LANGUE` pour le texte d'IAG-08-S4 — couvre IAG-08-S4 à IAG-08-S8 — vérification : `mvn -f argos-server/pom.xml clean test -Dtest=LangueSortieTest+PasserelleIaUnitaireTest`
 
 ## 2. Documentation durable
 
@@ -23,14 +26,18 @@ Partie touchée par toutes les tâches : Passerelle IA. Les tests sont sous `arg
 - [ ] 2.2 Registre [`README`](/docs/specifications/README.md) : ligne de la capacité `passerelle-ia` et inventaire OpenSpec — couvre RI-5, RI-6 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [ ] 2.3 Fiche, « Règles métier » : une ligne par exigence IAG-16 à IAG-19 avec la décision du porteur du 2026-12-24 ; la règle d'IAG-03 ne cite plus le quota par compte, celle d'IAG-06 renvoie à IAG-19 pour le sous-budget ; noms de tests mis à jour partout où la tâche 1 les change — couvre IAG-03, IAG-16 à IAG-19 — vérification : `node scripts/verifier-docs.mjs` sans erreur (ancres de méthode)
 - [ ] 2.4 Fiche, « Critères d'acceptation » et « Interprétations » : scénarios IAG-01-S2 à IAG-19-S4 de ce changement ; le quota par compte passe d'interprétation à exigence — couvre IAG-18 — vérification : `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 2.5 Fiche, « Écarts constatés » : consigner Q-2 (demande refusée sans ligne au journal des appels, IA désactivée ou quotas illisibles), Q-3 (sortie complète arrêtée à la borne, diffusée) et l'issue `QUOTA_ESPACE` du sous-budget ; « Qualités mesurables » : Q-1 (seuils de langue sans source) — couvre IAG-01, IAG-07, IAG-08, IAG-19 — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [ ] 2.5 Fiche, « Écarts constatés » : consigner la sortie complète arrêtée à la borne, diffusée par le code (défaut, IAG-07-S5, jusqu'à la tâche 3.2) et l'issue `QUOTA_ESPACE` du sous-budget ; « Règles métier » : refus sans ligne au journal des appels (IAG-01-S3, IAG-01-S4), IAG-02 « modèle, local ou distant », seuils de langue validés (IAG-08-S4 à IAG-08-S8), chacun avec la décision du porteur du projet, 2026-12-24 — couvre IAG-01, IAG-02, IAG-07, IAG-08, IAG-19 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [ ] 2.6 Reporter DC-1 (activité : quel compteur refuse une réservation) dans la fiche sous le numéro `DF-IAG-n` libre, avec son tableau des limites, et compléter l'inventaire des diagrammes du [`README`](/docs/specifications/README.md) — couvre IAG-03, IAG-18, IAG-19 — vérification : `node scripts/verifier-docs.mjs` sans erreur et diagramme rendu sans erreur par l'outil de validation Mermaid
 
-## 3. Décisions
+## 3. Décisions et défaut à corriger
 
-- [ ] 3.1 Poser Q-1 à Q-3 au porteur et reporter chaque réponse dans la fiche — vérification : réponses datées dans la fiche
-  - [ ] réponses du porteur reçues
+- [ ] 3.1 Reporter dans la fiche les réponses du porteur à Q-1 à Q-4 (2026-12-24) et lui poser Q-5 (motif de rejet d'IAG-07-S5) — couvre IAG-01, IAG-02, IAG-07, IAG-08 — vérification : réponses datées dans la fiche
+  - [ ] réponse du porteur à Q-5 reçue
   - [ ] fiche mise à jour, `node scripts/verifier-docs.mjs` sans erreur
+- [ ] 3.2 Corriger le défaut d'IAG-07-S5 par le skill `corriger-bug` (Passerelle IA ; `aigateway/ollama/FournisseurOllama.java`, validation de `aigateway/PasserelleIa.java`) : une sortie que le fournisseur signale arrêtée à la borne (`done_reason` « length ») est rejetée `SORTIE_INVALIDE` même quand son JSON est complet et conforme ; examiner le même signal dans `aigateway/heimdall/FournisseurHeimdall.java` ; si `FournisseurModele.Reponse` reçoit un composant, reprendre ses quatre constructeurs (design.md D5) et relire D-29 — couvre IAG-07-S5 — vérification : `mvn -f argos-server/pom.xml clean test -Dtest=PasserelleIaUnitaireTest+FournisseurOllamaTest`
+  - [ ] test de reproduction écrit et constaté en échec avant le correctif : méthode `iag07S5SortieCompleteArreteeALaBorneRejetee` dans `aigateway/PasserelleIaUnitaireTest` (sortie complète signalée arrêtée : issue `SORTIE_INVALIDE`, jetons journalisés, aucun champ rendu ; assertion positive appariée : la même sortie sans signal est rendue `PRODUIT`)
+  - [ ] correctif écrit, test vert ; `aigateway/ollama/FournisseurOllamaTest#iag07S2SortieCoupeeALaBorneRendueTelleQuelle` mis à jour pour prouver que le signal est transmis, sans assertion retirée
+  - [ ] écart retiré de la fiche (« Écarts constatés »), règle métier d'IAG-07 mise à jour
 
 ## 4. Vérifications d'intégration
 
@@ -46,6 +53,8 @@ Partie touchée par toutes les tâches : Passerelle IA. Les tests sont sous `arg
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
 | IAG-01 | IAG-01-S2 | design.md, Contexte technique | 1.1 | `aigateway/PasserelleIaUnitaireTest`, `iag01S2RefusTraceSansJeton` | à écrire |
+| IAG-01 | IAG-01-S3 | design.md D4 | 1.13 | `aigateway/PasserelleIaUnitaireTest`, `iag01S3DemandeRefuseeSansLigneAuJournal` | à écrire |
+| IAG-01 | IAG-01-S4 | design.md D4 | 1.14 | `aigateway/ProductionResumesTest#iaDesactiveeTraceeUneFoisParCleDansLeJournal` | à renommer, non rejoué |
 | IAG-02 | IAG-02-S3 | design.md D3 | 1.2 | `aigateway/PasserelleIaUnitaireTest#iag02S1DonneeConfidentielleRefuseeSansEnvoiEtJournalisee` | à scinder, non rejoué |
 | IAG-02 | IAG-02-S4 | design.md D3 | 1.2 | `aigateway/PasserelleIaUnitaireTest`, `iag02S4DonneeInterneTransmise` | à écrire |
 | IAG-03 | IAG-03-S1 | design.md DC-1 | 1.12 | `aigateway/PasserelleIaUnitaireTest#iag03S1QuotaDEspaceEpuiseRefuseSansAppel` | écrit, non rejoué |
@@ -60,7 +69,13 @@ Partie touchée par toutes les tâches : Passerelle IA. Les tests sont sous `arg
 | IAG-07 | IAG-07-S1 | design.md, Contexte technique | 1.12 | `aigateway/PasserelleIaUnitaireTest#iag07S1BorneDeSortieTransmiseEtRemplacableParTache` | écrit, non rejoué |
 | IAG-07 | IAG-07-S3 | design.md, Contexte technique | 1.8 | `aigateway/PasserelleIaUnitaireTest`, `iag07S3BorneDUnJetonAdmise` | à écrire |
 | IAG-07 | IAG-07-S4 | design.md, Contexte technique | 1.8 | `aigateway/PasserelleIaUnitaireTest#iag07S1BorneNonPositiveRefuseeAuDemarrage` | à renommer, non rejoué |
+| IAG-07 | IAG-07-S5 | design.md D5 | 3.2 | `aigateway/PasserelleIaUnitaireTest`, `iag07S5SortieCompleteArreteeALaBorneRejetee` | à écrire ; correctif non écrit |
 | IAG-08 | IAG-08-S2 | design.md D4 | 1.12 | `aigateway/PasserelleIaUnitaireTest#iag08S2ConsignesDesResumesImposentLeFrancaisSansRecommandationAjoutee` | écrit, non rejoué |
+| IAG-08 | IAG-08-S4 | design.md D4 | 1.15 | `aigateway/LangueSortieTest`, `iag08S4ResumeDeSixMotsSansMarqueDeFrancaisRefuse` | à écrire |
+| IAG-08 | IAG-08-S5 | design.md D4 | 1.15 | `aigateway/LangueSortieTest`, `iag08S5ResumeDeCinqMotsSansMarqueDeFrancaisAdmis` | à écrire |
+| IAG-08 | IAG-08-S6 | design.md D4 | 1.15 | `aigateway/LangueSortieTest`, `iag08S6ResumeDeSixMotsAvecUneMarqueDeFrancaisAdmis` | à écrire |
+| IAG-08 | IAG-08-S7 | design.md D4 | 1.15 | `aigateway/LangueSortieTest`, `iag08S7TroisMarqueursAnglaisRefuses` | à écrire |
+| IAG-08 | IAG-08-S8 | design.md D4 | 1.15 | `aigateway/LangueSortieTest`, `iag08S8DeuxMarqueursAnglaisAdmis` | à écrire |
 | IAG-16 | IAG-16-S1 | design.md, Sécurité et isolation | 1.9 | `aigateway/PasserelleIaUnitaireTest#secretsRefusesEtDonneesPersonnellesMasquees` ; `aigateway/FiltreDonneesTest#secretsEtJetonsSontRefuses` | à scinder, non rejoué |
 | IAG-16 | IAG-16-S2 | design.md, Sécurité et isolation | 1.9 | `aigateway/FiltreDonneesTest#identifiantsPublicsConserves` | à renommer, non rejoué |
 | IAG-17 | IAG-17-S1 | design.md, Sécurité et isolation | 1.9 | `aigateway/PasserelleIaUnitaireTest#secretsRefusesEtDonneesPersonnellesMasquees` ; `aigateway/FiltreDonneesTest#donneesPersonnellesMasquees` | à scinder, non rejoué |

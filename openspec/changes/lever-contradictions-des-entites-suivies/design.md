@@ -1,6 +1,6 @@
 # Conception : lever les contradictions de la spec des entités suivies et y inscrire les refus du code
 
-**Niveau de conception** : non applicable — le changement ne modifie aucun comportement exécutable. Il inscrit dans la spec `entites-suivies` des bornes et des refus que le code applique déjà, soumet deux contradictions au porteur et prévoit des tests. Ce document porte les preuves `chemin:ligne` de chaque exigence et la stratégie de vérification ; les autres sections du gabarit sont sans objet.
+**Niveau de conception** : non applicable — le changement ne modifie aucun comportement exécutable. Il inscrit dans la spec `entites-suivies` des bornes et des refus que le code applique déjà, y écrit les décisions du porteur du 2026-12-24 sur deux contradictions et sur le cache MusicBrainz, et prévoit des tests. Ce document porte les preuves `chemin:ligne` de chaque exigence et la stratégie de vérification ; les autres sections du gabarit sont sans objet.
 
 ## Contexte technique
 
@@ -23,21 +23,28 @@ Tous les faits ci-dessous sont [EXISTANT], lus dans le worktree le 2026-12-24. A
 | État de suivi restitué | calculé sur les abonnements personnels actifs de l'appelant seul | `argos-server/src/main/java/io/argos/api/SuiviDesEntites.java:170-183` |
 | Nombre de comptes | rendu par la base pour un univers ou un média seulement, quand au moins 5 comptes distincts ont un abonnement personnel actif | `argos-server/src/main/resources/db/migration/V43__entites_suivies.sql:242-253` |
 | Extrait d'un article | les 300 premiers caractères du texte brut ; un texte de 300 caractères ou moins est gardé entier | `argos-server/src/main/java/io/argos/entites/CollecteEntites.java:54` et `175` ; `argos-server/src/main/java/io/argos/commun/Conversions.java:35-37` |
-| Cache MusicBrainz | une réponse n'est gardée que si l'appel nomme une ressource : l'identité (`identite-…`) et le groupe d'une édition (`groupe-edition`) ; les autres lectures passent `null` | `argos-server/src/main/java/io/argos/ingestion/musicbrainz/ClientMusicBrainz.java:146-177` et `216-229` |
+| Cache MusicBrainz | une réponse n'est gardée que si l'appel nomme une ressource : l'identité (`identite-…`) et le groupe d'une édition (`groupe-edition`) ; les pages de groupes de parutions et d'éditions, les crédits et les sous-labels passent `null` et sont relus | `argos-server/src/main/java/io/argos/ingestion/musicbrainz/ClientMusicBrainz.java:146-177` et `216-229` ; `argos-server/src/test/java/io/argos/ingestion/musicbrainz/ClientMusicBrainzTest.java:302-314` et `437-451` |
+| Collecte unique par passage | un artiste suivi par deux comptes : une lecture de ses groupes de parutions et une de ses éditions ; une entité sans abonnement : aucune requête | `argos-server/src/test/java/io/argos/entites/CollecteMusiqueCreditsEtPassagesTest.java:207-231` |
+| Texte sans caractère une fois sans accents | refusé avec l'attribut `q` par `RechercheEntites.chercher`, avant toute lecture | `argos-server/src/test/java/io/argos/entites/TexteChercheMinimalTest.java:22-34` |
 
 ## Exigences couvertes
 
 | Exigence | Section(s) de conception | Diagramme(s) |
 |---|---|---|
+| ENT-01 | Contexte technique (sources d'identifiant) ; D1 | DF-ENT-4 de la fiche (existant) |
 | ENT-02 | Contexte technique (texte cherché) | DF-ENT-5 de la fiche (existant) |
-| ENT-03 | Contexte technique (identifiant mal formé, entité inconnue, fin de suivi) ; D1 | DF-ENT-1 de la fiche (existant) |
+| ENT-03 | Contexte technique (types d'événements par défaut, identifiant mal formé, entité inconnue, fin de suivi) ; D1 | DF-ENT-1 de la fiche (existant) |
 | ENT-08 | Contexte technique (extrait) | aucun |
 | ENT-11 | Contexte technique (nombre de comptes, état de suivi) | aucun |
 | ENT-12 | Contexte technique (identifiant musical) ; D1 | DF-ENT-4 de la fiche (existant) |
 | ENT-14 | Contexte technique (formats, types proposés) ; D1 | DF-ENT-4 de la fiche (existant) |
 | ENT-15 | Contexte technique (types proposés) ; D1 | DF-ENT-4 de la fiche (existant) |
+| ENT-17 | Contexte technique (cache MusicBrainz, collecte unique) ; D4 | aucun |
+| ENT-22 | Contexte technique (texte sans caractère une fois sans accents) ; D5 | DF-ENT-5 de la fiche (existant) |
 | ENT-23 | Contexte technique (texte cherché) ; D2 | DF-ENT-5 de la fiche (existant) |
 | ENT-24 | Contexte technique (filtre `type`) ; D3 | DF-ENT-5 de la fiche (existant) |
+| ENT-25 | Contexte technique (cache MusicBrainz) ; D4 | aucun |
+| ENT-26 | Contexte technique (collecte unique par passage) ; D4 | aucun |
 
 ## Vues du changement
 
@@ -57,12 +64,13 @@ Non applicable — aucun comportement exécutable ne change, donc aucune vue nou
 **Objectifs :**
 - écrire les bornes et les refus tels que le code les applique, avec leur preuve ;
 - donner à chaque scénario nouveau un test qui le nomme ;
-- soumettre au porteur les deux contradictions et les écarts, avec une recommandation.
+- écrire dans le delta les réponses du porteur à Q-1, Q-2, Q-4, Q-5 et Q-6 [DÉCISION — porteur du projet, 2026-12-24].
 
 **Non-objectifs :**
 - modifier le code de production, contrat OpenAPI compris ;
-- réécrire ENT-01-S3, ENT-03-S4, ENT-14, ENT-15 ou ENT-17 ;
-- scinder ENT-09, ENT-11 ou ENT-17.
+- réécrire l'énoncé de ENT-01, ENT-03, ENT-14 ou ENT-15 : seuls leurs scénarios changent ;
+- scinder ENT-09 ou ENT-11 ;
+- inscrire la durée du cache MusicBrainz, question F-Q53 de la fiche.
 
 ## Composants impactés, responsabilités et frontières
 
@@ -90,7 +98,7 @@ Non applicable.
 
 ## Contrats d'interface
 
-Aucun changement. Les réponses décrites sont déjà dans le contrat (`argos-ui/src/api/openapi.json`) : 400, 401 et 429 de `GET /api/v1/entites`, 400, 401 et 404 de `POST /api/v1/entites/{id}/suivi`, 204 et 404 de `DELETE /api/v1/entites/{id}/suivi`. L'écart de la description du paramètre `type` est décrit dans « Écarts » et n'est pas corrigé ici (Q-3 de la proposition).
+Aucun changement. Les réponses décrites sont déjà dans le contrat (`argos-ui/src/api/openapi.json`) : 400, 401 et 429 de `GET /api/v1/entites`, 400, 401 et 404 de `POST /api/v1/entites/{id}/suivi`, 204 et 404 de `DELETE /api/v1/entites/{id}/suivi`. L'écart de la description du paramètre `type` est décrit dans « Écarts » ; son correctif de code part dans une pull request à part (Q-3 de la proposition, tâche 5.1).
 
 ## Persistance et intégrité
 
@@ -130,18 +138,18 @@ Non applicable — le changement n'écrit aucun mécanisme. Pour les tests, le s
 
 ## Décisions, alternatives et compromis
 
-### D1 — Des scénarios ajoutés aux exigences en contradiction, sans toucher au point contesté
+### D1 — Le texte le plus récent et le code dans ENT-01-S3 et ENT-03-S4
 
-- **Statut** : [PROPOSITION].
-- **Choix** : ENT-03, ENT-12, ENT-14 et ENT-15 reçoivent des scénarios de refus (404, 400) ; leur énoncé et ENT-03-S4 sont recopiés tels quels ; aucun scénario n'est écrit sur les valeurs par défaut d'un artiste ou d'un label, ni sur la liste des sources.
-- **Justification** : les refus ne dépendent pas de l'arbitrage de Q-1 ni de Q-2 ; les écrire maintenant ne fixe aucun côté. Sert ENT-03, ENT-12, ENT-14, ENT-15.
-- **Alternatives écartées** : attendre l'arbitrage pour tout le delta — les refus resteraient sans scénario ; écrire le scénario des valeurs par défaut musicales — il inscrirait ENT-14 et ENT-15 contre ENT-03-S4 avant la décision.
-- **Compromis** : un second delta sur ces exigences suivra les réponses à Q-1 et à Q-2.
+- **Statut** : [DÉCISION — porteur du projet, 2026-12-24].
+- **Choix** : ENT-01-S3 énumère les dix sources de `SourceEntite` ; ENT-03-S4 dit « les types d'événements cochés par défaut du type d'entité » ; ENT-03-S8 donne les valeurs d'un artiste et d'un label (`ACTUALITES` et `PARUTIONS`, aucun format). Les énoncés de ENT-01, ENT-03, ENT-12, ENT-14 et ENT-15 sont recopiés tels quels ; ENT-03, ENT-12, ENT-14 et ENT-15 reçoivent en plus leurs scénarios de refus (404, 400).
+- **Justification** : ENT-12, ENT-14 et ENT-15 sont plus récentes que les scénarios qu'elles contredisent, et le code les suit (`argos-server/src/main/java/io/argos/entites/SourceEntite.java:10-20`, `argos-server/src/main/java/io/argos/entites/FamilleEvenement.java:16-37`). Sert ENT-01, ENT-03, ENT-12, ENT-14, ENT-15.
+- **Alternatives écartées** : tout cocher pour la musique — contredit ENT-14 et ENT-15 et modifie le code ; scénario des valeurs par défaut sous ENT-14 et sous ENT-15 — la règle « types cochés par défaut » est celle d'ENT-03, et deux scénarios la diraient deux fois.
+- **Compromis** : les valeurs par défaut de la musique se lisent dans ENT-03-S8, « décochés par défaut » dans ENT-14 et ENT-15.
 - **ADR** : non : décision locale.
 
 ### D2 — La borne de 100 caractères dans une exigence nouvelle
 
-- **Statut** : [PROPOSITION].
+- **Statut** : [DÉCISION — porteur du projet, 2026-12-24] pour la valeur ; [PROPOSITION] pour le rangement.
 - **Choix** : ENT-23 porte la longueur maximale, le texte absent et le caractère de contrôle ; ENT-02 garde sa borne de deux caractères et reçoit ses deux scénarios de borne.
 - **Justification** : l'énoncé de ENT-02 ne dit rien d'un maximum, et y ajouter une règle changerait son texte sans décision ; il approche déjà 450 caractères.
 - **Alternatives écartées** : scénarios de 100 et 101 caractères sous ENT-02 — un scénario porterait une règle absente de son exigence ; compléter ENT-22 — elle porte le décompte sans accents, décidé le 2026-12-16.
@@ -154,12 +162,30 @@ Non applicable — le changement n'écrit aucun mécanisme. Pour les tests, le s
 - **Choix** : ENT-24 énumère les dix types que le code accepte ; aucun scénario ne porte sur la description publiée dans le contrat.
 - **Justification** : la spec ne disait rien du filtre ; la liste est le contrat lui-même (schéma `TypeEntite`). Un scénario sur la description échouerait contre le code livré, ce qui en ferait un correctif de code, hors de ce changement.
 - **Alternatives écartées** : scénario « le contrat cite les dix types » — exigerait de modifier `EntitesResource` ; ne rien écrire — l'écart resterait sans exigence de référence.
-- **Compromis** : la description du contrat reste fausse jusqu'au correctif de Q-3.
+- **Compromis** : la description du contrat reste fausse jusqu'au correctif de code, livré à part (tâche 5.1).
+- **ADR** : non.
+
+### D4 — ENT-17 scindée : débit, cache restreint, collecte unique
+
+- **Statut** : [DÉCISION — porteur du projet, 2026-12-24] pour la restriction du cache et la scission ; [PROPOSITION] pour le découpage en trois.
+- **Choix** : ENT-17, renommée « Débit MusicBrainz », garde le débit, le `User-Agent` et la reprise sur 503, avec ENT-17-S1 et ENT-17-S2 ; ENT-25 porte le cache des réponses qui ne changent pas (identité, groupe d'une édition) et interdit celui des autres ; ENT-26 porte la collecte unique par passage.
+- **Justification** : l'énoncé d'origine réunit quatre comportements. Les deux scénarios existants portent sur le débit et le 503 : ils restent sous ENT-17, et aucun scénario n'est retiré. Garder 30 jours les pages de parutions masquerait les nouveautés que la collecte cherche. Sert ENT-17, ENT-25, ENT-26.
+- **Alternatives écartées** : garder le cache dans ENT-17 et ne sortir que la collecte unique — l'énoncé réunirait encore débit et cache ; une exigence de plus pour la reprise sur 503 — ENT-17-S2 devrait quitter ENT-17, donc un retrait et un ajout sous un autre nom.
+- **Compromis** : la durée du cache (30 jours, `argos-server/src/main/java/io/argos/ingestion/musicbrainz/ClientMusicBrainz.java:65`) n'est pas dans ENT-25 : elle n'a pas de source validée et reste la question F-Q53 de la fiche. Le titre d'ENT-17 change par une section RENAMED.
+- **ADR** : non.
+
+### D5 — ENT-22-S2 se termine comme ENT-22-S1
+
+- **Statut** : [DÉCISION — porteur du projet, 2026-12-24].
+- **Choix** : la clause « la colonne normalisée et la normalisation ne changent pas » laisse la place à « aucune base ni source externe n'est interrogée ».
+- **Justification** : la première ne s'observe par aucune réponse ; la seconde est celle d'ENT-22-S1 et le refus précède toute lecture (`argos-server/src/main/java/io/argos/api/EntitesResource.java:87-95`). Sert ENT-22.
+- **Alternatives écartées** : retirer la clause — le scénario perdrait son effet conservé.
+- **Compromis** : `TexteChercheMinimalTest` affirme le refus et son attribut, pas l'absence de lecture ; la tâche 2.9 ajoute cette assertion.
 - **ADR** : non.
 
 ## Risques
 
-- Archivage avant les réponses à Q-1 et à Q-2 → sans effet : les blocs recopiés gardent le texte en vigueur, contradictions comprises.
+- Archivage du renommage d'ENT-17 → la section RENAMED s'applique avant MODIFIED : le bloc modifié porte le nouveau titre ; `openspec validate --strict` le contrôle.
 - Un test d'extrait qui dépend de la réduction en texte brut (ENT-08-S4, ENT-08-S5) → servir un texte sans balise ni espace de bord, et affirmer la longueur et le contenu de l'extrait.
 - Un test de 100 caractères qui interroge une source externe → employer la source simulée de `EntitesResourceTest`, remise à zéro.
 
@@ -167,10 +193,10 @@ Non applicable — le changement n'écrit aucun mécanisme. Pour les tests, le s
 
 | Écart | Sources comparées | Traitement |
 |---|---|---|
-| Huit sources dans ENT-01-S3, dix dans ENT-12 et le code | spec de référence ; `argos-server/src/main/java/io/argos/entites/SourceEntite.java:10-20` | Q-1 de la proposition |
-| « Tous cochés » dans ENT-03-S4, trois options décochées dans ENT-14, ENT-15 et le code | spec de référence ; `argos-server/src/main/java/io/argos/entites/FamilleEvenement.java:35-37` | Q-2 de la proposition (F-Q47 de la fiche) |
-| Description du paramètre `type` sans `ARTISTE` ni `LABEL` | `argos-server/src/main/java/io/argos/api/EntitesResource.java:83` et `98-107` | Q-3 de la proposition |
-| Cache MusicBrainz limité à deux ressources, exigé « par MBID » sans réserve | ENT-17 ; `argos-server/src/main/java/io/argos/ingestion/musicbrainz/ClientMusicBrainz.java:146-177` | Q-4 de la proposition |
+| Huit sources dans ENT-01-S3 de la spec de référence, dix dans ENT-12 et le code | spec de référence ; `argos-server/src/main/java/io/argos/entites/SourceEntite.java:10-20` | delta : ENT-01-S3 (D1) |
+| « Tous cochés » dans ENT-03-S4 de la spec de référence, trois options décochées dans ENT-14, ENT-15 et le code | spec de référence ; `argos-server/src/main/java/io/argos/entites/FamilleEvenement.java:35-37` | delta : ENT-03-S4, ENT-03-S8 (D1) ; F-Q47 de la fiche close par la tâche 3.1 |
+| Description du paramètre `type` sans `ARTISTE` ni `LABEL` | `argos-server/src/main/java/io/argos/api/EntitesResource.java:83` et `98-107` | correctif de code à part, tâche 5.1 |
+| Cache MusicBrainz limité à deux ressources, exigé « par MBID » sans réserve dans la spec de référence | ENT-17 ; `argos-server/src/main/java/io/argos/ingestion/musicbrainz/ClientMusicBrainz.java:146-177` | delta : ENT-25 (D4) |
 | Explication de DF-ENT-1 : « tous les types » par défaut, sans le cas de la musique ni le refus 404 | fiche ; code ci-dessus | tâche 3.1 |
 
 ## Stratégie de vérification
@@ -181,11 +207,19 @@ Niveau « intégration » : application démarrée et base réelle, comme `argos
 |---|---|---|---|
 | ENT-02-S4, ENT-02-S5 | intégration | assertions présentes dans `EntitesResourceTest#leTexteCompteDeDeuxACentCaracteres` ; à extraire | à renommer |
 | ENT-02-S6, ENT-03-S5, ENT-03-S6 | intégration | assertions présentes dans `EntitesResourceTest#sansJetonLaRechercheEtLeSuiviSontRefuses` et `#uneEntiteInconnueOuMalFormeeEstIntrouvable` ; à extraire | à renommer |
+| ENT-01-S3 | unitaire | `IdentifiantEntiteTest#ent01S3SourcesDIdentifiant` | écrit, non exécuté pour ce changement |
+| ENT-03-S4 | unitaire | `OptionsSuiviTest#ent03S4OptionsParDefaut` | écrit, non exécuté pour ce changement |
+| ENT-03-S8 | intégration | méthode à écrire dans `EntitesResourceTest` ; lecture des options seule : `OptionsSuiviTest#ent14EtEnt15LesOptionsMusicalesSontDecocheesParDefaut` | à écrire |
 | ENT-03-S7, ENT-11-S5 | intégration | `EntitesResourceTest#lesSuivisSontPersonnels` ; à scinder | à renommer |
 | ENT-08-S4, ENT-08-S5 | intégration | méthodes à écrire dans `CollecteEntitesTest` | à écrire |
 | ENT-11-S3, ENT-11-S4 | intégration | `EntitesSuivieesTest#leSeuilEstDeCinqComptes` ; à scinder | à renommer |
 | ENT-12-S4 | intégration | méthode à écrire dans `EntitesResourceTest` | à écrire |
 | ENT-14-S2, ENT-14-S3, ENT-15-S2 | intégration | `EntitesResourceTest#uneOptionMusicaleInconnuePourLeTypeEstRefusee` ; à scinder | à renommer |
+| ENT-17-S1, ENT-17-S2 | unitaire (serveur simulé) | `ClientMusicBrainzTest#ent17S1DeuxRequetesSuccessivesSontEspaceesDUneSecondeAuMoins`, `#ent17S2UneReponse503FaitAttendrePuisReprendLaMemeRequete` | écrit, non exécuté pour ce changement |
+| ENT-22-S2 | unitaire | `TexteChercheMinimalTest#ent22S2UnTexteDontLesSignesCombinantsNonLatinsSontRetiresEstRefuse` ; assertion d'absence de lecture à ajouter | à compléter |
+| ENT-25-S1, ENT-25-S2 | unitaire (serveur simulé) | `ClientMusicBrainzTest#lIdentiteEstMiseEnCacheParIdentifiant`, `#leGroupeDUneEditionVientDuCacheLaSecondeFois` | à renommer |
+| ENT-25-S3 | unitaire (serveur simulé) | méthode à écrire dans `ClientMusicBrainzTest` | à écrire |
+| ENT-26-S1, ENT-26-S2 | intégration | `CollecteMusiqueCreditsEtPassagesTest#ent17UnArtisteSuiviParDeuxAbonnesEstLuUneSeuleFois`, `#uneEntiteSansAbonnementOuDuCinemaNEstPasCollectee` | à renommer |
 | ENT-23-S1, ENT-23-S5 | intégration | méthodes à écrire dans `EntitesResourceTest` | à écrire |
 | ENT-23-S2, ENT-23-S3 | intégration | assertions présentes dans `EntitesResourceTest#leTexteCompteDeDeuxACentCaracteres` ; à extraire et compléter (code et attribut) | à renommer et compléter |
 | ENT-23-S4 | intégration | `EntitesResourceTest#leTexteNePorteAucunCaractereDeControle` | à renommer |
@@ -195,10 +229,10 @@ Niveau « intégration » : application démarrée et base réelle, comme `argos
 
 ## Documentation durable impactée
 
-- [/docs/specifications/entites-suivies.md](/docs/specifications/entites-suivies.md) : en-tête (changement cité), règles métier (ENT-23, ENT-24), explication de DF-ENT-1, « Écarts constatés », questions ouvertes, critères d'acceptation, traçabilité.
+- [/docs/specifications/entites-suivies.md](/docs/specifications/entites-suivies.md) : en-tête (changement cité), règles métier (ENT-17, ENT-23 à ENT-26), explication de DF-ENT-1, « Écarts constatés », questions F-Q47 et F-Q53, critères d'acceptation, traçabilité.
 - [/docs/specifications/README.md](/docs/specifications/README.md) : ligne de la capacité et inventaire OpenSpec.
 - Aucune vue dessinée : rien à reporter vers une fiche ni vers arc42.
 
 ## Questions ouvertes
 
-Aucune question propre à la conception ; Q-1 à Q-6 sont dans la proposition.
+Aucune question propre à la conception ; Q-1 à Q-6 sont dans la proposition, avec leur réponse du 2026-12-24.

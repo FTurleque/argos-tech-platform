@@ -100,8 +100,8 @@ Source : conception du changement archivé `2026-11-20-automatiser-chaine-veille
 ## MODIFIED Requirements
 
 ### Requirement: COR-06 Confiance réduite sans SBOM à jour
-Le système DOIT (MUST) attribuer un niveau autre que `exact` à un impact calculé à partir d'un inventaire de repli ou d'une SBOM obsolète. Une SBOM est obsolète quand strictement plus de 30 jours séparent sa date de génération de la corrélation ; à 30 jours exacts, elle ne l'est pas.
-Source : BE-0058 (décision 3) ; décision du 2026-11-16 (question Q-3) ; décision du porteur du projet, 2026-12-24 (seuil strict). Statut : [EXIGENCE].
+Le système DOIT (MUST) attribuer un niveau autre que `exact` à un impact calculé à partir d'un inventaire de repli ou d'une SBOM obsolète. Une SBOM est obsolète quand sa date de génération est absente ou remonte à strictement plus de 30 jours ; à 30 jours exacts, elle ne l'est pas.
+Source : BE-0058 (décision 3) ; décision du 2026-11-16 (question Q-3) ; décision du porteur du projet, 2026-12-24 ; INV-03 (même règle). Statut : [EXIGENCE].
 
 #### Scenario: COR-06-S1 Inventaire issu des manifestes
 - **GIVEN** un projet dont l'inventaire provient du repli sur les manifestes
@@ -117,6 +117,12 @@ Source : BE-0058 (décision 3) ; décision du 2026-11-16 (question Q-3) ; décis
 
 #### Scenario: COR-06-S3 SBOM de 30 jours et une seconde
 - **GIVEN** un projet dont l'inventaire provient d'une SBOM générée 30 jours et une seconde avant la corrélation, avec le seuil par défaut (`argos.inventory.sbom-max-age=P30D`)
+- **AND** un signal dont le PURL et la plage correspondent à un composant de cet inventaire
+- **WHEN** la corrélation de ce signal s'exécute
+- **THEN** l'impact porte le niveau `probable`
+
+#### Scenario: COR-06-S4 SBOM sans date de génération
+- **GIVEN** un projet dont l'inventaire provient d'une SBOM importée la veille de la corrélation, qui ne déclare aucune date de génération (`metadata.timestamp` absent)
 - **AND** un signal dont le PURL et la plage correspondent à un composant de cet inventaire
 - **WHEN** la corrélation de ce signal s'exécute
 - **THEN** l'impact porte le niveau `probable`

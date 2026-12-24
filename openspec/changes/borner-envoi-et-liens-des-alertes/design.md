@@ -53,7 +53,8 @@ Motivation : voir [`proposal.md`](/openspec/changes/borner-envoi-et-liens-des-al
 
 **Non-objectifs :**
 - Modifier le code de production : le correctif de la remise vit dans la branche `fix/remise-alerte-annulee`.
-- Trancher Q-5 de la fiche (« actualité »), ni les questions Q-1 à Q-4 de la proposition.
+- Trancher Q-5 de la fiche (« actualité »), ni la question Q-4 de la proposition.
+- Exiger le plafond de 30 minutes du délai : il reste un simple réglage (décision du porteur du projet, 2026-12-24, Q-2).
 
 ## Composants impactés, responsabilités et frontières
 
@@ -119,7 +120,7 @@ Non applicable pour le diagramme. Délais d'ALR-14, lus dans `alerting/EnvoiAler
 | 4 | 8 minutes | `EN_ATTENTE` |
 | 5 | aucun | `EN_ECHEC` |
 
-Le plafond de 30 minutes n'intervient pas avec cette limite (Q-2 de la proposition).
+Le plafond de 30 minutes n'intervient pas avec cette limite : il reste un simple réglage, sans exigence (décision du porteur du projet, 2026-12-24, Q-2 de la proposition).
 
 ## Acteurs et cas d'utilisation
 
@@ -212,13 +213,13 @@ Non applicable — le changement n'écrit aucun mécanisme.
 - **Compromis** : la règle se lit à deux endroits liés par un renvoi.
 - **ADR** : non : décision locale.
 
-### D2 — Les délais forment ALR-14, au statut [PROPOSITION]
+### D2 — Les délais forment ALR-14, au statut [EXIGENCE]
 
-- **Statut** : [PROPOSITION]
-- **Choix** : énoncer les quatre délais observables (1, 2, 4, 8 minutes), avec pour source le code, et laisser l'exigence [PROPOSITION] jusqu'à la réponse à Q-1. Le plafond de 30 minutes n'y figure pas.
-- **Justification** : la décision du 24 décembre valide la limite de 5, pas les délais ; un plafond que cinq tentatives n'atteignent jamais n'a pas de scénario d'échec observable.
-- **Alternatives écartées** : statut [EXIGENCE] — aucune validation consignée ; taire les délais — « retenté » resterait sans borne de temps (constat b de la revue).
-- **Compromis** : si le porteur change les valeurs, ALR-14 et ses scénarios se réécrivent.
+- **Statut** : [DÉCISION] — décision du porteur du projet, 2026-12-24 (Q-1 et Q-2 de la proposition)
+- **Choix** : énoncer les quatre délais observables (1, 2, 4, 8 minutes), validés à la valeur du code (`alerting/EnvoiAlertes.java:238-244`, `application.properties:159`). Le plafond de 30 minutes n'y figure pas : il reste un simple réglage.
+- **Justification** : la décision du 24 décembre valide la limite de 5 pour tout e-mail (Q-3) et les quatre délais ; un plafond que cinq tentatives n'atteignent jamais n'a pas de scénario d'échec observable.
+- **Alternatives écartées** : exiger le plafond de 30 minutes — écarté par le porteur (Q-2) ; taire les délais — « retenté » resterait sans borne de temps (constat b de la revue).
+- **Compromis** : changer la valeur de `argos.alerting.envoi.delai-initial` contredit ALR-14 ; l'exigence et ses scénarios se réécrivent alors.
 - **ADR** : non : décision locale.
 
 ### D3 — ALR-09 nomme la fiche réglementaire et renvoie à REG-14
@@ -251,7 +252,7 @@ Non applicable — le changement n'écrit aucun mécanisme.
 | Liste des liens fermée à trois vues | ALR-09 ; REG-14 ; `alerting/LiensIhm.java:23` | ALR-09 modifiée (D3) |
 | Remise sans condition d'état | `alerting/ConsultationAlertes.java:75-78` (`main`) ; décision du 2026-12-24 | correctif de `fix/remise-alerte-annulee` ; ALR-07-S3, ALR-15 |
 | Aucun test à la limite de 5 | `EchecSmtpTest` (3), `RelaisMuetTest` (2) ; `application.properties:158` | tests à écrire, tâche 2.1 |
-| Plafond de 30 minutes jamais atteint | `application.properties:160` ; `alerting/EnvoiAlertes.java:238-244` | Q-2 ; à consigner dans la fiche |
+| Plafond de 30 minutes jamais atteint | `application.properties:160` ; `alerting/EnvoiAlertes.java:238-244` | simple réglage, sans exigence (décision du porteur du projet, 2026-12-24, Q-2) ; à consigner dans la fiche |
 | Phrase de la fiche sous DF-ALR-2 : la remise « écrit `ENVOYEE` sans lire l'état de départ » | fiche ; décision du 2026-12-24 | fiche mise à jour, tâche 5.1 |
 | Tests qui couvrent plusieurs scénarios sous un seul nom, ou sous le nom d'un autre scénario | `AlertesTest#contratDuClientDesktopListeRemiseEtCloisonnement`, `AlertesTest#qs10IaIndisponibleRefuseeOuTropLenteNeRetientPasLAlerte`, `AlertesImpactsTraitesTest#alr07S1ImpactEcarteAvantLaRemiseAuPoste` | tests à scinder ou à renommer, groupes 3 et 4 |
 
@@ -282,4 +283,4 @@ Aucun test n'a été exécuté pour rédiger ce changement : les faits viennent 
 
 ## Questions ouvertes
 
-Aucune autre que Q-1 à Q-4 de la proposition.
+Aucune autre que Q-4 de la proposition ; Q-1 à Q-3 sont répondues le 2026-12-24.

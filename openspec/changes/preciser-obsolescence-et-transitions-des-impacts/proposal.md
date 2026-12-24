@@ -4,11 +4,11 @@ Type de changement : **documentaire** (spécification), avec des tests à écrir
 
 ## Why — Pourquoi
 
-La [revue des spécifications du 24 décembre 2026](/docs/specifications/revue-2026-12-24.md), section « correlation-impact », relève que la spec de la capacité ne dit pas ce que le code applique : le seuil d'obsolescence d'une SBOM est ambigu (« 30 jours après »), plusieurs refus n'ont ni code de réponse ni scénario, et trois règles des transitions d'état (longueur des textes, impact sans composant, demandes concurrentes) n'ont pas d'exigence [EXISTANT]. Le porteur a décidé de traiter la revue par un changement par capacité, contradictions et écarts avec le code d'abord, et a tranché le seuil : strictement plus de 30 jours [DÉCISION — porteur du projet, 2026-12-24].
+La [revue des spécifications du 24 décembre 2026](/docs/specifications/revue-2026-12-24.md), section « correlation-impact », relève que la spec de la capacité ne dit pas ce que le code applique : le seuil d'obsolescence d'une SBOM est ambigu (« 30 jours après »), plusieurs refus n'ont ni code de réponse ni scénario, et trois règles des transitions d'état (longueur des textes, impact sans composant, demandes concurrentes) n'ont pas d'exigence [EXISTANT]. Le porteur a décidé de traiter la revue par un changement par capacité, contradictions et écarts avec le code d'abord, et a tranché le seuil : strictement plus de 30 jours [DÉCISION — porteur du projet, 2026-12-24]. Le délai court depuis la date de génération de la SBOM, et une SBOM sans date de génération est obsolète [DÉCISION — porteur du projet, 2026-12-24, réponses aux questions Q-1 et Q-2].
 
 ## What Changes — Changements
 
-- **COR-06 modifiée** : une SBOM est obsolète quand strictement plus de 30 jours séparent sa date de génération de la corrélation ; scénarios à 30 jours exacts (`exact`) et à 30 jours et une seconde (`probable`).
+- **COR-06 modifiée** : une SBOM est obsolète quand sa date de génération est absente ou remonte à strictement plus de 30 jours ; scénarios à 30 jours exacts (`exact`), à 30 jours et une seconde (`probable`) et sans date de génération (`probable`). L'énoncé emploie les termes d'INV-03 (changement `preciser-obsolescence-et-refus-de-l-inventaire`).
 - **COR-08 modifiée** : COR-08-S2 nomme la réponse 404 et le motif `NON_MEMBRE` ; COR-08-S3 ajouté (impact inexistant : 404 sans refus journalisé).
 - **COR-11 modifiée** : COR-11-S1 renvoie à EXP-26 pour la durée de conservation au lieu de recopier « 365 jours ». Rien d'autre ne change dans COR-11.
 - **COR-12 modifiée** : COR-12-S3 (filtre `etat` inconnu : 400) et COR-12-S4 (impacts du projet d'un autre espace : 404) ajoutés.
@@ -36,6 +36,7 @@ Non applicable — aucune capacité nouvelle.
 |---|---|---|
 | COR-02/COR-06 : seuil de 30 jours, code « strictement plus », test à 31 jours seulement | b | COR-06 modifiée, COR-06-S2 et COR-06-S3 |
 | COR-06 redit COR-02 | d | COR-06 porte seule la définition de l'obsolescence et sa borne ; COR-02 emploie le terme sans le redéfinir |
+| SBOM sans date de génération tenue pour obsolète par le code, sans exigence (Q-1) | g | COR-06 modifiée, COR-06-S4 — décision du porteur du projet, 2026-12-24 |
 | COR-08-S2 : « refusée » sans code | c | COR-08-S2 réécrit (404, `NON_MEMBRE`), COR-08-S3 |
 | COR-10 : motif borné à 1 000 caractères hors spec | b, g | COR-17 |
 | COR-10 : un impact sans composant ne redevient pas ouvert | g | COR-18 |
@@ -51,7 +52,8 @@ Non applicable — aucune capacité nouvelle.
 - **COR-14 non atomique** (non-attente, file persistante, cadence, lots, reprise) : ses quatre scénarios s'appuient sur l'énoncé entier ; hors périmètre.
 - **COR-15 placée avant COR-14** dans la spec de référence : défaut d'ordre qu'un delta ne corrige pas (l'archivage ne réordonne pas) ; correction de forme à faire directement dans la spec de référence, hors de ce changement.
 - **COR-02 non modifiée** : COR-02-S2 dit déjà « il y a plus de 30 jours », ce qui est conforme à la décision ; la borne exacte est portée par COR-06.
-- **INV-03** (même seuil, affichage de l'âge de la SBOM) : capacité `inventaire-sbom`, autre changement.
+- **INV-03** (même règle d'obsolescence, dans les mêmes termes, appliquée à l'affichage de l'âge de la SBOM) : capacité `inventaire-sbom`, changement `preciser-obsolescence-et-refus-de-l-inventaire`.
+- **Délai compté depuis l'import** : écarté, le délai court depuis la date de génération (Q-2, décision du porteur du projet, 2026-12-24).
 - Recalcul du niveau quand une SBOM vieillit sans nouvelle corrélation : écart déjà consigné dans la fiche, non traité ici.
 
 ## Acteurs et parties prenantes
@@ -60,7 +62,7 @@ Non applicable — aucune capacité nouvelle.
 |---|---|---|
 | Membre `CONTRIBUTEUR` ou `ADMINISTRATEUR` d'un espace | demande les transitions dont les refus sont précisés (COR-17 à COR-19) | [EXISTANT] |
 | Membre d'un espace | consulte et filtre les impacts (COR-08, COR-12) | [EXISTANT] |
-| Porteur du projet | a décidé le seuil strict et le découpage de la revue | [DÉCISION] 2026-12-24 |
+| Porteur du projet | a décidé le seuil strict, la référence du délai, le sort d'une SBOM sans date et le découpage de la revue | [DÉCISION] 2026-12-24 |
 
 Surfaces : l'API REST porte tous les refus décrits. L'IHM et le client desktop, qui l'embarque, affichent les transitions proposées par l'API (COR-18-S2) et ses refus ; ils n'ont pas de règle propre. Le serveur MCP est en lecture seule (ARCH-0059) : il n'expose aucune transition ; ses listes d'impacts n'acceptent pas le filtre `etat` (défaut `ouvert` et `confirmé`, fiche, « Écarts constatés »), COR-12-S3 ne le concerne donc pas.
 
@@ -69,6 +71,8 @@ Surfaces : l'API REST porte tous les refus décrits. L'IHM et le client desktop,
 | Élément | Statut | Source |
 |---|---|---|
 | SBOM obsolète strictement au-delà de 30 jours, pas à 30 jours exacts | [DÉCISION] | porteur du projet, 2026-12-24, [/docs/specifications/revue-2026-12-24.md](/docs/specifications/revue-2026-12-24.md), « Décisions du porteur » |
+| Le délai de 30 jours court depuis la date de génération de la SBOM, non depuis son import | [DÉCISION] | décision du porteur du projet, 2026-12-24, même section (second tableau, « SBOM obsolète ») |
+| Une SBOM sans date de génération est obsolète | [DÉCISION] | décision du porteur du projet, 2026-12-24, même section ; `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:457-459` (`sourceDate == null`) ; date facultative à l'import, `argos-server/src/main/java/io/argos/inventory/CycloneDxParser.java:88-94` |
 | Le code compare `date de génération + 30 jours` à l'instant courant par `isBefore` | [EXISTANT] | `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:457-459` ; seuil `argos.inventory.sbom-max-age=P30D`, lignes 154-155 |
 | Un candidat issu d'un repli ou d'une SBOM obsolète n'obtient pas `exact` | [EXISTANT] | `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:369` ; `argos-server/src/main/java/io/argos/impact/MatchRules.java:57-65` |
 | Impact d'un autre espace : 404 et refus `NON_MEMBRE` ; identifiant inconnu : 404 sans refus | [EXISTANT] | `argos-server/src/main/java/io/argos/api/ImpactResource.java:124-133` ; `argos-server/src/test/java/io/argos/chain/CorrelationTest.java:399-422` |
@@ -81,8 +85,8 @@ Surfaces : l'API REST porte tous les refus décrits. L'IHM et le client desktop,
 
 ## Écarts constatés
 
-- **SBOM sans date de génération** : le code la tient pour obsolète (`argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:458`, `sourceDate == null`). Aucune exigence, aucune fiche ni aucune décision ne le dit : voir Q-1. Non inscrit dans COR-06.
-- **Référence du délai** : la spec et le code comptent depuis la date de génération de la SBOM (`metadata.timestamp`), non depuis la date d'import. La décision du 2026-12-24 ne nomme pas la référence : voir Q-2. COR-06 garde la date de génération.
+- **SBOM sans date de génération** : le code la tient pour obsolète (`argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:458`, `sourceDate == null`). COR-06 l'énonce (décision du porteur du projet, 2026-12-24, Q-1) ; aucun test de corrélation ne le prouve (COR-06-S4, tâche 1.5).
+- **Référence du délai** : la spec et le code comptent depuis la date de génération de la SBOM (`metadata.timestamp`), non depuis la date d'import : confirmé (décision du porteur du projet, 2026-12-24, Q-2) ; aucun écart.
 - **Preuves manquantes** : le seuil n'est testé qu'à 31 jours (`argos-server/src/test/java/io/argos/chain/InventoryTest.java:189-195`, sur l'affichage, pas sur le niveau) ; la borne de 1 000 caractères n'est testée par l'API que pour un commentaire de 1 001 caractères (`argos-server/src/test/java/io/argos/chain/EtatTraitementImpactTest.java:243-244`) ; aucun test ne joue deux demandes concurrentes. Les tâches les ajoutent.
 - **P-6** : inchangé, voir « Exclu ».
 
@@ -104,6 +108,6 @@ Non applicable — le changement ne modifie aucun comportement exécutable : il 
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | Une SBOM sans date de génération est tenue pour obsolète par le code. Faut-il l'inscrire dans COR-06 (et INV-03), ou est-ce un défaut ? | non : COR-06 ne la mentionne pas | porteur du projet |
-| Q-2 | Le délai de 30 jours court-il bien depuis la date de génération de la SBOM (spec et code actuels), et non depuis son import ? | non : la spec garde la date de génération | porteur du projet |
+| Q-1 | Une SBOM sans date de génération est tenue pour obsolète par le code. Faut-il l'inscrire dans COR-06 (et INV-03), ou est-ce un défaut ? Répondue le 2026-12-24 : une SBOM sans date de génération est obsolète ; la règle est inscrite dans COR-06 (énoncé et COR-06-S4) et, dans les mêmes termes, dans INV-03. | non | porteur du projet |
+| Q-2 | Le délai de 30 jours court-il bien depuis la date de génération de la SBOM (spec et code actuels), et non depuis son import ? Répondue le 2026-12-24 : oui, le délai court depuis la date de génération. | non | porteur du projet |
 | P-6 (rappel) | Un impact `résolu` par un utilisateur et de nouveau vérifié doit-il rester résolu (code) ou repasser `ouvert` (COR-11) ? Déjà posée dans la fiche. | non : hors périmètre | porteur du projet |

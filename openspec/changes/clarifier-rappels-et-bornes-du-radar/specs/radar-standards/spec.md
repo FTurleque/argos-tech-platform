@@ -112,8 +112,8 @@ Source : baseline v2.3 §4 ; maquette « Radar des sorties » ; arc42 §8.15 ; r
 - **AND** aucune échéance de E ne lui est rendue
 
 ### Requirement: RAD-04 Rappels d'échéance
-Le système DOIT (MUST) rappeler une échéance du radar aux utilisateurs des projets concernés, une seule fois, chacun des jours de rappel de leur espace avant l'échéance ; ces jours se règlent par espace (RAD-12) et valent J-30, J-7 et J0 sans réglage enregistré.
-Source : dossier v2.4 §6.4 ; arc42 §8.15 ; décisions du porteur du projet, 2026-11-16 (Q-1 de la fiche) et 2026-12-24. Statut : [EXIGENCE].
+Le système DOIT (MUST) rappeler une sortie ou une fin de support du radar aux utilisateurs des projets concernés, une seule fois, chacun des jours de rappel de leur espace avant l'échéance ; ces jours se règlent par espace (RAD-12) et valent J-30, J-7 et J0 sans réglage enregistré.
+Source : dossier v2.4 §6.4 ; arc42 §8.15 ; décisions du porteur du projet, 2026-11-16 (Q-1 de la fiche) et 2026-12-24 (jours réglables, natures rappelées). Statut : [EXIGENCE].
 
 #### Scenario: RAD-04-S1 Rappel à J-30
 - **GIVEN** une fin de support d'une technologie utilisée par un projet suivi, dans 30 jours
@@ -146,6 +146,12 @@ Source : dossier v2.4 §6.4 ; arc42 §8.15 ; décisions du porteur du projet, 20
 - **WHEN** la tâche quotidienne s'exécute
 - **THEN** les membres de E reçoivent le rappel
 - **AND** le compte membre du seul espace F n'en reçoit aucun
+
+#### Scenario: RAD-04-S7 Correctif non rappelé
+- **GIVEN** un espace sans réglage de rappels et un correctif, daté du jour courant, d'une technologie utilisée par un de ses projets
+- **WHEN** la tâche quotidienne s'exécute
+- **THEN** aucun rappel n'est créé pour ce correctif
+- **AND** le correctif figure au radar de l'espace (RAD-03)
 
 ### Requirement: RAD-05 Dette de version
 Le système DOIT (MUST) créer un impact « dette de version » lorsqu'une version présente dans l'inventaire d'un projet a atteint sa fin de support, c'est-à-dire à compter du jour de cette fin de support, et une seule fois par projet et composant.
@@ -281,8 +287,8 @@ Source : porteur, 2026-12-12 ; RAD-04 ; RAD-12 ; décision du porteur du projet,
 ## ADDED Requirements
 
 ### Requirement: RAD-12 Jours de rappel acceptés
-Le système DOIT (MUST) enregistrer comme jours de rappel du radar d'un espace une liste de 1 à 10 valeurs entières comprises entre 0 et 365, en retirant sans refus les doublons, et la rendre du plus lointain au plus proche ; il DOIT (MUST) refuser toute autre liste par une réponse 400 sur le champ `rappelsJours`, sans modifier les jours enregistrés.
-Source : décisions du porteur du projet, 2026-11-16 (Q-1 de la fiche), 2026-12-12 (RAD-11) et 2026-12-24 (revue du 2026-12-24). Statut : [EXIGENCE].
+Le système DOIT (MUST) enregistrer comme jours de rappel du radar d'un espace une liste de 1 à 10 valeurs entières de 0 à 365, comptées avant le retrait des doublons, retirés sans refus, et la rendre du plus lointain au plus proche ; il DOIT (MUST) refuser toute autre liste par une réponse 400 sur le champ `rappelsJours`, sans modifier les jours enregistrés.
+Source : décisions du porteur du projet, 2026-11-16 (Q-1 de la fiche), 2026-12-12 (RAD-11) et 2026-12-24 (bornes). Statut : [EXIGENCE].
 
 #### Scenario: RAD-12-S1 Doublons retirés
 - **GIVEN** l'administrateur de l'espace E
@@ -326,6 +332,12 @@ Source : décisions du porteur du projet, 2026-11-16 (Q-1 de la fiche), 2026-12-
 #### Scenario: RAD-12-S8 Jour négatif
 - **GIVEN** l'administrateur de l'espace E, dont les jours de rappel sont 30, 7 et 0
 - **WHEN** il enregistre le jour -1
+- **THEN** l'enregistrement est refusé par une réponse 400 qui nomme le champ `rappelsJours`
+- **AND** les jours de rappel de E restent 30, 7 et 0
+
+#### Scenario: RAD-12-S9 Onze valeurs dont un doublon
+- **GIVEN** l'administrateur de l'espace E, dont les jours de rappel sont 30, 7 et 0
+- **WHEN** il enregistre onze valeurs dont dix distinctes, le jour 15 étant saisi deux fois
 - **THEN** l'enregistrement est refusé par une réponse 400 qui nomme le champ `rappelsJours`
 - **AND** les jours de rappel de E restent 30, 7 et 0
 

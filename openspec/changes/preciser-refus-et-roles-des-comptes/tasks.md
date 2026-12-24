@@ -1,10 +1,10 @@
 # Tâches : préciser les refus, les bornes et les rôles des comptes et des espaces
 
-Parties touchées : Comptes, espaces, abonnements (tests de `argos-server`), IHM (titres de tests de `argos-ui`) et documentation durable. Aucun code de production n'est modifié : chaque test ci-dessous doit passer dès son écriture ; un test qui échoue révèle un écart entre le code et la spec, à consigner dans la fiche (« Écarts constatés ») sans adapter ni l'exigence ni le test.
+Parties touchées : Comptes, espaces, abonnements (tests de `argos-server`), IHM (titres de tests de `argos-ui`) et documentation durable. Aucun code de production n'est modifié par les groupes 1 à 5 : chacun de leurs tests doit passer dès son écriture ; un test qui échoue révèle un écart entre le code et la spec, à consigner dans la fiche (« Écarts constatés ») sans adapter ni l'exigence ni le test.
 
 Fichiers de test du serveur : `argos-server/src/test/java/io/argos/api/comptes/EspacesEtRolesTest.java`, `argos-server/src/test/java/io/argos/api/comptes/InvitationsTest.java`, `argos-server/src/test/java/io/argos/api/comptes/DefenseEnProfondeurTest.java` (application démarrée, base réelle, jetons réels) et `argos-server/src/test/java/io/argos/workspace/EspacesServiceTest.java` (service, base réelle). Commande ciblée d'un groupe : `mvn -B -f argos-server/pom.xml clean verify -Dit.test=<Classe>`, un seul Maven à la fois dans le worktree. Un renommage ne retire aucune assertion.
 
-## 1. Rôles, départ et nom d'un espace (ACC-03, ACC-04, ACC-20, ACC-21)
+## 1. Rôles, départ, nom d'un espace et journal des refus (ACC-01, ACC-03, ACC-04, ACC-15, ACC-20, ACC-21)
 
 - [ ] 1.1 Écrire dans `EspacesEtRolesTest` le test « acc03S3GestionDesRolesParUnNonMembre » : un administrateur d'un autre espace change un rôle par l'adresse de l'espace E, 404 `INTROUVABLE`, rôles de E inchangés, une ligne `NON_MEMBRE` de plus dans `refus_acces` ; assertion positive appariée : l'administrateur de E réussit le même appel — couvre ACC-03-S3 — vérification : le test passe
 - [ ] 1.2 Écrire dans `EspacesEtRolesTest` le test « acc03S4RoleDUnCompteNonMembre » : l'administrateur de F vise par l'adresse de F un membre de E, 409 `MEMBRE_INCONNU`, rôle inchangé dans E, aucun membre de plus dans F — couvre ACC-03-S4 — vérification : le test passe
@@ -15,6 +15,9 @@ Fichiers de test du serveur : `argos-server/src/test/java/io/argos/api/comptes/E
 - [ ] 1.7 Écrire dans `EspacesEtRolesTest` le test « acc21S4NomDUnCaractereEtDeCentVingt » : nom d'un caractère puis de 120 caractères, 200 chaque fois, nom relu par un autre membre — couvre ACC-21-S4 — vérification : le test passe
 - [ ] 1.8 Extraire de `api/comptes/EspacesEtRolesTest#acc21S2S3RenommageRefuse` le cas du nom de 121 caractères dans un test « acc21S5NomDeCentVingtEtUnCaracteres » (400 `DONNEE_INVALIDE`, nom inchangé) ; il s'apparie à 1.7, qui prouve que 120 caractères sont admis — couvre ACC-21-S5 — vérification : les deux tests passent, ACC-21-S2 et S3 gardent leurs assertions
 - [ ] 1.9 Écrire dans `EspacesEtRolesTest` le test « acc21S6RenommageParUnNonMembre » : nom valide puis nom de 121 caractères, 404 les deux fois, nom de E inchangé — couvre ACC-21-S6 — vérification : le test passe
+- [ ] 1.10 Écrire dans `argos-server/src/test/java/io/argos/audit/JournalRefusTest.java` le test « acc15S3TrentiemeEcritTrenteEtUniemeCompte » : limite par défaut de 30, 29 refus écrits, le trentième est écrit, le trente et unième n'est pas écrit et le compteur des refus non journalisés avance de 1 ; le trentième est l'assertion positive appariée — couvre ACC-15-S3 (Q-6) — vérification : le test passe
+- [ ] 1.11 Écrire dans `JournalRefusTest` le test « acc15S4LimiteReglee » : limite de 5, 6 refus d'un même auteur, 5 écrits et 1 compté — couvre ACC-15-S4 (Q-6) — vérification : le test passe
+- [ ] 1.12 Vérifier que `argos-server/src/test/java/io/argos/api/comptes/CheminsPublicsTest.java` impose la liste des chemins publics qu'ACC-01 nomme (santé, identité, ressources statiques de l'IHM servie), sans le modifier — couvre ACC-01 (Q-1) — vérification : le test passe, référence inscrite dans la matrice
 
 ## 2. Invitations : émission, acceptation, durée et révocation (ACC-05, ACC-24, ACC-25, ACC-28, ACC-29, ACC-30)
 
@@ -47,7 +50,7 @@ Fichiers de test du serveur : `argos-server/src/test/java/io/argos/api/comptes/E
 
 ## 4. Documentation durable
 
-- [ ] 4.1 Mettre à jour la fiche [/docs/specifications/comptes-acces.md](/docs/specifications/comptes-acces.md) : en-tête (ce changement, RI-10) ; règles métier (lignes ACC-28, ACC-29, ACC-30 en [PROPOSITION] ; retrait de la mention d'écart sur ACC-09-S3) ; critères d'acceptation ; tableau de traçabilité et noms des tests renommés ; mention que les numéros 17 et 18 du préfixe `ACC` sont réservés par le registre ; dans « Écarts constatés », la saisie contrôlée avant l'appartenance (Q-3), les deux horloges d'une invitation (Q-4) et la révocation en 409 (Q-5) ; dans « Questions ouvertes », Q-7 reliée à Q-1 de ce changement — couvre ACC-03, ACC-04, ACC-05, ACC-09, ACC-20, ACC-21, ACC-24, ACC-25, ACC-28, ACC-29, ACC-30 — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [ ] 4.1 Mettre à jour la fiche [/docs/specifications/comptes-acces.md](/docs/specifications/comptes-acces.md) : en-tête (ce changement, RI-10) ; règles métier (ACC-01 et ses ressources publiques, ACC-15 et sa limite, ACC-29 en [EXIGENCE], ACC-28 et ACC-30 en [PROPOSITION] ; retrait de la mention d'écart sur ACC-09-S3) ; critères d'acceptation ; tableau de traçabilité et noms des tests renommés ; mention que les numéros 17 et 18 du préfixe `ACC` sont réservés par le registre ; dans « Écarts constatés », la saisie contrôlée avant l'appartenance (ACC-03-S5, ACC-05-S6, jusqu'à la tâche 6.1) et les deux horloges d'une invitation (jusqu'à la tâche 6.2) ; dans « Questions ouvertes », Q-7 répondue le 2026-12-24 (ACC-12 l'emporte) — couvre ACC-01, ACC-03, ACC-04, ACC-05, ACC-09, ACC-15, ACC-20, ACC-21, ACC-24, ACC-25, ACC-28, ACC-29, ACC-30 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [x] 4.2 Mettre à jour le registre [/docs/specifications/README.md](/docs/specifications/README.md) : ligne de `comptes-acces` (ce changement, en cours) et tableau « Inventaire OpenSpec » (RI-5, RI-6) — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [ ] 4.3 Arc42, glossaire, diagrammes et ADR : aucune mise à jour, aucune vue n'étant dessinée et aucun terme, frontière ni décision ne changeant — vérification : relecture de arc42 §8.1 (D-14) pour les codes de refus, résultat noté ici
 
@@ -59,25 +62,38 @@ Fichiers de test du serveur : `argos-server/src/test/java/io/argos/api/comptes/E
 - [ ] 5.4 Rejouer les classes de test touchées du serveur et de l'IHM — vérification, agent : `mvn -B -f argos-server/pom.xml clean verify` et `npm --prefix argos-ui test` en local, décomptes de tests et de tests sautés notés ici
 - [ ] 5.5 Même vérification par l'intégration continue — vérification, CI : jobs du serveur et de l'IHM verts sur la pull request
 
+## 6. Correctifs de code livrés à part (Q-3, Q-4)
+
+Chaque correctif part dans sa propre pull request (skill `corriger-bug`), après ce changement ; son test échoue avant la correction.
+
+- [ ] 6.1 Appartenance contrôlée avant la saisie : écrire d'abord dans `EspacesEtRolesTest` le test « acc03S5SaisieInvalideDUnNonMembre » (changement de rôle sans rôle par un non-membre : 404 `INTROUVABLE`, une ligne `NON_MEMBRE` de plus dans `refus_acces`, rôles inchangés) et dans `InvitationsTest` le test « acc05S6SaisieInvalideDUnNonMembre » (adresse mal formée, puis adresse valide sans rôle : 404, refus journalisés, aucune invitation) ; assertion positive appariée : un administrateur de l'espace reçoit 400 pour la même saisie ; puis appeler `exiger` avant les contrôles de saisie dans `inviter` et `changerRole` de `argos-server/src/main/java/io/argos/workspace/EspacesService.java`, et corriger l'ordre des refus de DF-ACC-4 dans la fiche — couvre ACC-03-S5, ACC-05-S6 [DÉCISION — porteur du projet, 2026-12-24] — vérification : les deux tests échouent avant, passent après
+- [ ] 6.2 Échéance d'une invitation calculée depuis l'horloge injectée : écrire d'abord un test « lEcheanceSuitLHorlogeInjectee » dans `InvitationsTest` (horloge fixée par `argos-server/src/test/java/io/argos/testsupport/HorlogeReglable.java` à un instant éloigné de l'heure de la base : l'invitation émise expire 14 jours après l'instant de l'horloge ; elle est acceptée une seconde avant cette échéance, refusée à l'échéance), puis remplacer `now() + make_interval` par l'instant de l'horloge dans `inviter` — couvre ACC-29-S1, ACC-29-S2, ACC-29-S3 [DÉCISION — porteur du projet, 2026-12-24] — vérification : le test échoue avant, passe après
+
 ## Matrice de traçabilité
 
 Preuves existantes : « écrit » signifie présent dans le dépôt, non exécuté pour ce changement.
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
+| ACC-01 | ACC-01-S1, ACC-01-S2 | design.md, D1 | 1.12 | `api/comptes/AuthentificationTest#accesSansSessionRefuse`, `#identiteDuServeurPublique`, `#santePublique` ; `api/comptes/CheminsPublicsTest#ressourcesDeLIhmSansSession`, `#seuleLaPermissionPublicOuvreSansSession` | écrit |
 | ACC-03 | ACC-03-S1, ACC-03-S2 | inchangés | — | `api/comptes/EspacesEtRolesTest#creationDUnEspace`, `#gestionDesRolesParUnContributeurInterdite` | écrit |
 | ACC-03 | ACC-03-S3 | design.md, « Sécurité et isolation » | 1.1 | « acc03S3GestionDesRolesParUnNonMembre » | à écrire |
 | ACC-03 | ACC-03-S4 | design.md, « Sécurité et isolation » | 1.2 | « acc03S4RoleDUnCompteNonMembre » | à écrire |
+| ACC-03 | ACC-03-S5 | design.md, D5 | 6.1 | « acc03S5SaisieInvalideDUnNonMembre » | à écrire, avec le correctif |
 | ACC-04 | ACC-04-S1, ACC-04-S2 | inchangés | — | `api/comptes/CloisonnementTest#lectureDUnAutreEspaceRefusee`, `#requeteEnBaseSansContexteNeRenvoieRien` | écrit |
 | ACC-04 | ACC-04-S3 | design.md, « Contexte technique » | 1.3 | `mcp/CloisonnementMcpTest#mcp04S1ProjetDUnAutreEspace` | écrit |
 | ACC-05 | ACC-05-S1, ACC-05-S2 | inchangés | — | `api/comptes/InvitationsTest#invitationAccepteeDonneUnAccesEnLectureSeule`, `#revocationImmediate` | écrit |
 | ACC-05 | ACC-05-S3 | design.md, « Contexte technique » | 2.1 | « acc05S3InvitationOuRevocationParUnMembreNonAdministrateur » | à écrire |
 | ACC-05 | ACC-05-S4 | design.md, « Sécurité et isolation » | 2.2 | « acc05S4InvitationOuRevocationParUnNonMembre » | à écrire |
 | ACC-05 | ACC-05-S5 | design.md, « Sécurité et isolation » | 2.3 | « acc05S5RevocationDUnCompteNonMembre » | à écrire |
+| ACC-05 | ACC-05-S6 | design.md, D5 | 6.1 | « acc05S6SaisieInvalideDUnNonMembre » | à écrire, avec le correctif |
 | ACC-09 | ACC-09-S1, S2, S4, S5 | inchangés | — | `argos-ui/tests/autorisation.test.mjs` ; `argos-ui/tests/vues/sortie-session.spec.ts` | écrit |
 | ACC-09 | ACC-09-S3 | design.md, D3 | 3.1 | `argos-ui/tests/vues/sortie-session.spec.ts`, test du 401 sur « Ma veille » | écrit |
 | ACC-09 | ACC-09-S6 | design.md, D3 | 3.1, 3.2 | `argos-ui/tests/vues/sortie-session.spec.ts`, tests du 401 sur une vue publique | à renommer |
 | ACC-09 | ACC-09-S7 | design.md, D3 | 3.1, 3.2 | `argos-ui/tests/vues/sortie-session.spec.ts` ; `argos-ui/tests/garde.test.mjs` | à renommer |
+| ACC-15 | ACC-15-S1, ACC-15-S2 | inchangés | — | `sujetSansCompteBorne` et `auteursIndependants` dans `JournalRefusTest` | écrit |
+| ACC-15 | ACC-15-S3 | design.md, D6 | 1.10 | « acc15S3TrentiemeEcritTrenteEtUniemeCompte » | à écrire |
+| ACC-15 | ACC-15-S4 | design.md, D6 | 1.11 | « acc15S4LimiteReglee » | à écrire |
 | ACC-20 | ACC-20-S1, S3, S4 | inchangés | — | `api/comptes/EspacesEtRolesTest#acc20S1DepartDUnLecteur`, `#acc20S4DepartDUnNonMembre` ; `api/comptes/DefenseEnProfondeurTest#acc20S3UnMembreNeRetireQueLuiMeme` | écrit |
 | ACC-20 | ACC-20-S2 | design.md, « Contexte technique » | 1.6 | `api/comptes/EspacesEtRolesTest#acc20S2DernierAdministrateurRetenu` | écrit |
 | ACC-20 | ACC-20-S5 | design.md, D4 | 1.4 | `api/comptes/EspacesEtRolesTest#dernierAdministrateurConserve` | à renommer |
@@ -109,8 +125,7 @@ Preuves existantes : « écrit » signifie présent dans le dépôt, non exécut
 
 ## Workflow follow-up
 
-- Poser Q-1 à Q-6 de la proposition au porteur du projet ; Q-1 (ACC-01 / ACC-12) appelle, selon la réponse, un delta qui modifie ACC-01.
-- Basculer dans la fiche les statuts [PROPOSITION] d'ACC-28, ACC-29 et ACC-30 en [EXIGENCE] quand leurs tests sont écrits et verts, et dans la spec principale après archivage ; ACC-29 attend en plus la réponse à Q-2. ACC-11 et ACC-16 gardent [PROPOSITION] jusqu'à la recette R-7.
-- Si le porteur retient les recommandations de Q-3 et de Q-4, ouvrir un correctif (skill `corriger-bug`) et un changement de dette (skill `refactorer`) distincts.
+- Q-1 à Q-6 de la proposition ont leur réponse du 2026-12-24. Restent hors de ce changement : les correctifs de code des tâches 6.1 et 6.2, chacun dans sa pull request.
+- Basculer dans la fiche les statuts [PROPOSITION] d'ACC-28 et d'ACC-30 en [EXIGENCE] quand leurs tests sont écrits et verts, et dans la spec principale après archivage. ACC-11 et ACC-16 gardent [PROPOSITION] jusqu'à la recette R-7.
 - Archiver le changement uniquement sur demande explicite, après revue (`openspec archive preciser-refus-et-roles-des-comptes`).
 - Après archivage, remplacer dans la fiche les liens vers `/openspec/changes/preciser-refus-et-roles-des-comptes/` par la spec principale ou le dossier d'archive, puis exécuter `node scripts/verifier-docs.mjs`.

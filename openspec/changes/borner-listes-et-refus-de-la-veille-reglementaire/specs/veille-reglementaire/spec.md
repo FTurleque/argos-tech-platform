@@ -26,7 +26,7 @@ Source : conception du changement archivé `2026-11-17-suivre-veille-reglementai
 
 ### Requirement: REG-16 Nombre de domaines d'un espace borné
 Le système DOIT (MUST) refuser par 400 `DONNEE_INVALIDE` (attribut `code`) la création d'un domaine métier dans un espace qui en compte déjà 100, sans rien enregistrer ; le libellé d'un domaine existant reste modifiable.
-Source : fiche `veille-reglementaire`, DF-REG-5 (`DOMAINES_MAX`) ; REG-12 ; revue du 2026-12-24. Statut : [PROPOSITION].
+Source : décision du porteur du projet, 2026-12-24 ; fiche `veille-reglementaire`, DF-REG-5 (`DOMAINES_MAX`) ; REG-12. Statut : [EXIGENCE].
 
 #### Scenario: REG-16-S1 Centième domaine
 - **GIVEN** un espace qui compte 99 domaines et son administrateur
@@ -58,7 +58,7 @@ Source : fiche `veille-reglementaire`, DF-REG-5 (`DOMAINES_MAX`) ; REG-12 ; revu
 
 ### Requirement: REG-17 Nombre de règles d'un domaine borné
 Le système DOIT (MUST) refuser par 400 `DONNEE_INVALIDE` (attribut `regles`) le remplacement des règles d'un domaine par une liste de plus de 200 règles, en conservant les règles en place.
-Source : fiche `veille-reglementaire`, « Entrées, sorties et validations » et DF-REG-5 (`REGLES_MAX`) ; REG-12 ; revue du 2026-12-24. Statut : [PROPOSITION].
+Source : décision du porteur du projet, 2026-12-24 ; fiche `veille-reglementaire`, DF-REG-5 (`REGLES_MAX`) ; REG-12. Statut : [EXIGENCE].
 
 #### Scenario: REG-17-S1 Deux cents règles
 - **GIVEN** un domaine d'un espace et son administrateur
@@ -79,7 +79,7 @@ Source : fiche `veille-reglementaire`, « Entrées, sorties et validations » et
 
 ### Requirement: REG-18 Nombre d'experts d'un domaine borné
 Le système DOIT (MUST) refuser par 400 `DONNEE_INVALIDE` (attribut `comptes`) la désignation de plus de 50 comptes comme experts d'un domaine, en conservant les experts en place.
-Source : fiche `veille-reglementaire`, DF-REG-5 (`EXPERTS_MAX`) ; REG-12 ; BE-0030 (Accepté) ; revue du 2026-12-24. Statut : [PROPOSITION].
+Source : décision du porteur du projet, 2026-12-24 ; fiche `veille-reglementaire`, DF-REG-5 (`EXPERTS_MAX`) ; REG-12 ; BE-0030 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: REG-18-S1 Cinquante experts
 - **GIVEN** un domaine d'un espace qui compte 50 membres contributeurs
@@ -100,7 +100,7 @@ Source : fiche `veille-reglementaire`, DF-REG-5 (`EXPERTS_MAX`) ; REG-12 ; BE-00
 
 ### Requirement: REG-19 Jours de rappel bornés
 Le système DOIT (MUST) n'accepter comme jours de rappel d'un espace qu'une liste de 1 à 10 valeurs entières comprises entre 0 et 365 ; sinon il DOIT (MUST) répondre 400 `DONNEE_INVALIDE` (attribut `rappelsJours`) et garder les jours en place.
-Source : contrat de `PUT /api/v1/reglementaire/espaces/{espaceId}/rappels` (`EcheancesReglementaires`) ; REG-07 ; REG-12 ; revue du 2026-12-24. Statut : [PROPOSITION].
+Source : décision du porteur du projet, 2026-12-24 ; contrat de `PUT /api/v1/reglementaire/espaces/{espaceId}/rappels` ; REG-07 ; REG-12. Statut : [EXIGENCE].
 
 #### Scenario: REG-19-S1 Dix valeurs aux bornes
 - **GIVEN** un administrateur d'un espace
@@ -143,7 +143,7 @@ Source : contrat de `PUT /api/v1/reglementaire/espaces/{espaceId}/rappels` (`Ech
 
 ### Requirement: REG-20 Abandon d'un jour de collecte en échec
 Le système DOIT (MUST) cesser de reprendre un jour de collecte en échec à son cinquième échec consécutif, ou dès qu'il précède la fenêtre de reprise de 31 jours, jour courant compris ; il DOIT (MUST) alors poursuivre par les jours suivants et laisser l'administrateur plateforme rejouer ce jour.
-Source : fiche `veille-reglementaire`, DF-REG-4 (`CollecteReglementaire`) ; REG-01 ; revue du 2026-12-24. Statut : [PROPOSITION].
+Source : décision du porteur du projet, 2026-12-24 ; fiche `veille-reglementaire`, DF-REG-4 ; REG-01. Statut : [EXIGENCE].
 
 #### Scenario: REG-20-S1 Quatrième échec
 - **GIVEN** un jour dont la lecture des archives a échoué trois fois de suite
@@ -179,6 +179,110 @@ Source : fiche `veille-reglementaire`, DF-REG-4 (`CollecteReglementaire`) ; REG-
 - **THEN** la réponse est 403
 - **AND** le jour reste abandonné
 
+### Requirement: REG-21 Liste des fiches bornée, fiches restantes signalées
+Le système DOIT (MUST) rendre par `GET /api/v1/reglementaire/fiches` un tableau d'au plus `limite` fiches visibles (de 1 à 200, 50 par défaut), des publications les plus récentes aux plus anciennes, et signaler par l'en-tête de réponse `Argos-Fiches-Restantes: true` que d'autres fiches visibles répondent aux critères ; sinon l'en-tête est absent.
+Source : décision du porteur du projet, 2026-12-24 ; ARCH-0059 (Accepté), point 5 ; REG-13. Statut : [DÉCISION].
+
+#### Scenario: REG-21-S1 Deux cents fiches exactement
+- **GIVEN** un membre d'un espace qui compte 200 fiches validées
+- **WHEN** il liste les fiches de l'espace avec `limite=200`
+- **THEN** la réponse est un tableau des 200 fiches
+- **AND** elle ne porte pas l'en-tête `Argos-Fiches-Restantes`
+
+#### Scenario: REG-21-S2 Deux cent une fiches
+- **GIVEN** un membre d'un espace qui compte 201 fiches validées
+- **WHEN** il liste les fiches de l'espace avec `limite=200`
+- **THEN** la réponse est un tableau des 200 fiches aux publications les plus récentes
+- **AND** elle porte l'en-tête `Argos-Fiches-Restantes: true`
+
+#### Scenario: REG-21-S3 Limite par défaut
+- **GIVEN** un membre d'un espace qui compte 51 fiches validées
+- **WHEN** il liste les fiches de l'espace sans paramètre `limite`
+- **THEN** la réponse est un tableau de 50 fiches et porte l'en-tête `Argos-Fiches-Restantes: true`
+
+#### Scenario: REG-21-S4 Limite hors bornes
+- **WHEN** un membre liste les fiches avec `limite=0`, puis avec `limite=201`
+- **THEN** chaque réponse est 400 avec le code `DONNEE_INVALIDE`
+- **AND** aucune fiche n'est restituée et l'en-tête `Argos-Fiches-Restantes` est absent
+
+#### Scenario: REG-21-S5 Critères pris en compte
+- **GIVEN** un membre d'un espace qui compte 201 fiches validées, dont 10 du domaine « paie »
+- **WHEN** il liste les fiches de l'espace avec `domaine=paie` et `limite=200`
+- **THEN** la réponse est un tableau des 10 fiches du domaine, sans l'en-tête `Argos-Fiches-Restantes`
+
+#### Scenario: REG-21-S6 Fiches invisibles non signalées
+- **GIVEN** un membre non expert d'un espace qui compte 200 fiches validées et une fiche en attente de validation
+- **WHEN** il liste les fiches de l'espace avec `limite=200`
+- **THEN** la réponse est un tableau des 200 fiches validées, sans l'en-tête `Argos-Fiches-Restantes`
+
+#### Scenario: REG-21-S7 Espace d'un autre utilisateur
+- **GIVEN** l'espace E, qui compte 201 fiches validées, et un utilisateur qui n'en est pas membre
+- **WHEN** cet utilisateur liste les fiches avec `espace=E`
+- **THEN** la réponse est 404, sans fiche ni en-tête `Argos-Fiches-Restantes`
+
+### Requirement: REG-22 Fiches restantes annoncées dans l'IHM
+L'IHM DOIT (MUST) annoncer sous la liste des fiches d'un espace que seules les fiches les plus récentes sont affichées et qu'un filtre montre les autres, quand la réponse porte le signalement de REG-21 ; elle NE DOIT PAS (MUST NOT) l'annoncer sans ce signalement.
+Source : décision du porteur du projet, 2026-12-24 ; REG-13 ; REG-21. Statut : [DÉCISION].
+
+#### Scenario: REG-22-S1 Signalement reçu
+- **GIVEN** un membre d'un espace qui compte 201 fiches validées
+- **WHEN** il ouvre la liste des fiches de l'espace
+- **THEN** la page affiche 200 fiches et l'annonce que d'autres fiches existent, atteignables par un filtre
+
+#### Scenario: REG-22-S2 Deux cents fiches sans signalement
+- **GIVEN** un membre d'un espace qui compte 200 fiches validées
+- **WHEN** il ouvre la liste des fiches de l'espace
+- **THEN** la page affiche les 200 fiches
+- **AND** elle n'affiche pas l'annonce
+
+#### Scenario: REG-22-S3 Filtre qui ramène toutes les fiches
+- **GIVEN** la liste d'un espace de 201 fiches validées, affichée avec l'annonce
+- **WHEN** le membre filtre sur un domaine qui compte 10 fiches
+- **THEN** la page affiche ces 10 fiches et l'annonce disparaît
+
+### Requirement: REG-23 Relecture des derniers jours du Journal officiel
+Le système DOIT (MUST) relire à chaque collecte quotidienne les 3 derniers jours, jour courant compris, en ne téléchargeant que leurs archives non encore lues : une archive publiée après la collecte de son jour est lue à la collecte suivante, tant que ce jour est l'un de ces 3 jours.
+Source : décision du porteur du projet, 2026-12-24 ; REG-01 ; réglage `argos.reglementaire.relecture-jours`. Statut : [EXIGENCE].
+
+#### Scenario: REG-23-S1 Archive tardive du troisième jour
+- **GIVEN** un jour déjà collecté, daté de 2 jours avant le jour courant, dont une archive est publiée après sa collecte
+- **WHEN** la collecte du jour courant s'exécute
+- **THEN** l'archive tardive est lue et ses textes sont enregistrés
+
+#### Scenario: REG-23-S2 Archive tardive d'un jour sorti de la relecture
+- **GIVEN** un jour déjà collecté, daté de 3 jours avant le jour courant, dont une archive est publiée après sa collecte
+- **WHEN** la collecte du jour courant s'exécute, tous les jours intermédiaires étant collectés
+- **THEN** l'archive tardive n'est pas téléchargée et aucun de ses textes n'est enregistré
+
+#### Scenario: REG-23-S3 Archive déjà lue
+- **GIVEN** un jour de la relecture dont toutes les archives ont été lues
+- **WHEN** la collecte du jour courant s'exécute
+- **THEN** aucune archive de ce jour n'est téléchargée de nouveau
+
+### Requirement: REG-24 Rattrapage d'un rappel manqué
+Le système DOIT (MUST) envoyer, une seule fois, un rappel d'échéance que la tâche n'a pas envoyé le jour prévu lors d'un passage de l'un des 2 jours suivants (3 jours, jour prévu compris) ; au-delà, il NE DOIT PAS (MUST NOT) l'envoyer.
+Source : décision du porteur du projet, 2026-12-24 ; REG-07 ; réglage `argos.reglementaire.rappels.rattrapage-jours`. Statut : [EXIGENCE].
+
+#### Scenario: REG-24-S1 Rappel rattrapé le lendemain
+- **GIVEN** une fiche validée entrant en vigueur dans 29 jours, dans un espace aux rappels 90, 30 et 7, dont le rappel J-30 n'est pas parti la veille
+- **WHEN** la tâche des rappels s'exécute
+- **THEN** les experts du domaine reçoivent le rappel, qui annonce 29 jours restants
+
+#### Scenario: REG-24-S2 Dernier jour du rattrapage
+- **GIVEN** la même fiche, entrant en vigueur dans 28 jours, dont le rappel J-30 n'est parti ni l'avant-veille ni la veille
+- **WHEN** la tâche des rappels s'exécute
+- **THEN** les experts du domaine reçoivent le rappel, qui annonce 28 jours restants
+
+#### Scenario: REG-24-S3 Rattrapage dépassé
+- **GIVEN** la même fiche, entrant en vigueur dans 27 jours, dont le rappel J-30 n'est jamais parti
+- **WHEN** la tâche des rappels s'exécute
+- **THEN** aucun rappel n'est envoyé pour cette fiche
+
+#### Scenario: REG-24-S4 Rappel déjà envoyé
+- **GIVEN** une fiche dont le rappel J-30 est parti le jour prévu
+- **WHEN** la tâche des rappels s'exécute le lendemain, puis le surlendemain
+- **THEN** aucun second message n'est envoyé pour ce rappel
+
 ## MODIFIED Requirements
 
 ### Requirement: REG-01 Collecte quotidienne sans doublon
@@ -194,6 +298,15 @@ Source : ADR-0018 (Remplacé par BE-0030) ; arc42 §6.3 ; Q-1 de la fiche (porte
 - **GIVEN** les archives du Journal officiel publiées par la DILA indisponibles
 - **WHEN** la collecte du jour s'exécute
 - **THEN** la source passe en état dégradé et la collecte reprend au jour manqué à son retour
+
+### Requirement: REG-04 Fiche d'analyse préparée
+Le système DOIT (MUST) préparer pour chaque texte qualifié une fiche d'analyse comprenant résumé, articles modifiés, date d'effet, domaines concernés et liens vers le texte publié et sa version consolidée.
+Source : ADR-0018 (Remplacé par BE-0030) ; IAG-04. Statut : [EXIGENCE].
+
+#### Scenario: REG-04-S1 Fiche préparée
+- **WHEN** un texte est rattaché au domaine « Paie »
+- **THEN** une fiche est préparée avec ses rubriques et les liens officiels
+- **AND** son résumé rédigé par le modèle porte la mention `produit par l'IA`, et la fiche est « en attente de validation »
 
 ### Requirement: REG-05 Validation par l'expert avant diffusion
 Le système NE DOIT PAS (MUST NOT) diffuser une fiche à d'autres utilisateurs que les experts du domaine tant qu'un expert ne l'a pas validée ; toute correction est historisée.
@@ -280,6 +393,40 @@ Source : ADR-0018 (Remplacé par BE-0030). Statut : [EXIGENCE].
 - **GIVEN** un espace dont les jours de rappel n'ont jamais été réglés
 - **WHEN** un membre lit les jours de rappel de l'espace
 - **THEN** la réponse donne 90, 30 et 7 jours avant l'entrée en vigueur
+
+### Requirement: REG-09 Demande d'évolution contrôlée avant tout appel à la forge
+Le système DOIT (MUST) vérifier que la fiche est visible de l'appelant, qu'il en est l'expert et qu'elle est à l'état « impact produit » ou au-delà avant d'interroger une forge sur une demande d'évolution ; pour un appelant non autorisé, la réponse NE DOIT PAS (MUST NOT) dépendre de l'existence de la demande sur la forge.
+Source : AUD-SEC-22 (/docs/project/audits/2026-11-21/findings.md) ; REG-08 ; BE-0030 ; ACC-03 ; ACC-04 ; porteur du projet, 2026-12-24. Statut : [EXIGENCE].
+
+#### Scenario: REG-09-S1 Appelant non membre de l'espace de la fiche
+- **GIVEN** une fiche « impact produit » d'un espace dont l'appelant n'est pas membre
+- **WHEN** l'appelant associe à cette fiche l'adresse d'un ticket existant puis celle d'un ticket inexistant d'une forge configurée
+- **THEN** les deux demandes reçoivent la même réponse que pour une fiche inexistante
+- **AND** aucune requête n'est envoyée à la forge et la fiche n'est pas modifiée
+
+#### Scenario: REG-09-S2 Membre non expert
+- **GIVEN** une fiche « impact produit » visible d'un membre qui n'en est pas l'expert
+- **WHEN** ce membre associe l'adresse d'une demande d'évolution d'une forge configurée
+- **THEN** la demande est refusée pour rôle insuffisant, quelle que soit l'existence de la demande sur la forge
+- **AND** aucune requête n'est envoyée à la forge et le refus est journalisé
+
+#### Scenario: REG-09-S3 Fiche pas encore « impact produit »
+- **GIVEN** une fiche visible de son expert, non validée, ou validée au suivi « nouveau », « en analyse » ou « sans impact »
+- **WHEN** l'expert associe l'adresse d'une demande d'évolution
+- **THEN** la demande est refusée par un 409 de code `IMPACT_PRODUIT_REQUIS`
+- **AND** aucune requête n'est envoyée à la forge
+
+#### Scenario: REG-09-S4 Expert autorisé
+- **GIVEN** une fiche « impact produit » visible de son expert
+- **WHEN** l'expert associe l'adresse d'une demande inexistante, puis celle d'une demande existante
+- **THEN** la première est refusée comme demande introuvable, la seconde est associée avec l'état lu sur la forge
+- **AND** l'association est historisée sur la fiche
+
+#### Scenario: REG-09-S5 Fiche « spécifié » ou « livré »
+- **GIVEN** une fiche validée au suivi « spécifié », puis « livré », visible de son expert, à laquelle une demande d'évolution est déjà associée
+- **WHEN** l'expert associe l'adresse d'une autre demande existante
+- **THEN** la nouvelle demande remplace la précédente avec l'état lu sur la forge, et le suivi de la fiche est inchangé
+- **AND** l'association est historisée sur la fiche
 
 ### Requirement: REG-11 Calendrier des entrées en vigueur paginé, total exact
 Le système DOIT (MUST) restituer le calendrier des entrées en vigueur (`GET /api/v1/reglementaire/calendrier`) par pages au format commun des listes, dans l'ordre chronologique des dates d'effet puis de la référence du texte, avec dans `total` le nombre exact de fiches validées visibles de la période ; il NE DOIT PAS (MUST NOT) omettre une fiche au-delà d'un nombre fixe de fiches lues.
