@@ -105,6 +105,120 @@ flowchart LR
 
 Les droits limitent d'abord l'ensemble cherché : un élément d'un autre espace n'entre jamais dans les résultats, et la relecture sous RLS écarte tout élément que la sélection aurait retenu à tort.
 
+### DF-RCH-2 — Une recherche, de l'écran à la base
+
+- **Question** : quels contrôles une recherche traverse-t-elle avant d'atteindre la base, et dans quel ordre tombent ses refus ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] — `argos-ui/src/views/RechercheView.vue`, `RechercheResource` (`rechercher`), `LimiteRecherche` (`admettre`), `TraductionCriteres` (`executer`, `traduire`), `RechercheVeille` (`rechercher`), `ProjetsConcernes` (`completer`), fonction `argos_selectionner_veille` (migration `V28__recherche_bornee.sql`) ; `api/recherche/RechercheVeilleTest`, `api/recherche/LimiteDebitRechercheVeilleTest`, `api/recherche/RechercheBorneeTest`, `api/ParametresPaginationTest#rechercheControleLesProjetsAvantLaPagination`
+- **Exigences** : RCH-01, RCH-02, RCH-03, RCH-06, RCH-07
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    actor Utilisateur
+    participant Ihm as RechercheView.vue
+    participant Api as RechercheResource
+    participant Limite as LimiteRecherche
+    participant Trad as TraductionCriteres
+    participant Rech as RechercheVeille
+    participant Base as PostgreSQL
+    participant Proj as ProjetsConcernes
+
+    Utilisateur->>Ihm: mots et filtres
+    Ihm->>Api: GET /api/v1/recherche
+    Api->>Limite: admettre(compte)
+    alt plus de 60 recherches du compte dans la minute
+        Api-->>Ihm: 429 LIMITE_DEBIT, Retry-After 60, refus journalisé
+    else recherche admise
+        Api->>Trad: executer(critères, appelant, page, taille)
+        alt mot, filtre, page ou taille invalide
+            Trad-->>Ihm: 400 CRITERE_INVALIDE avec l'attribut
+        else projet filtré inconnu ou d'un autre espace
+            Trad-->>Ihm: 404, refus journalisé pour l'autre espace
+        else critères valides
+            Trad->>Rech: rechercher(critères, compte, page, taille)
+            Rech->>Base: argos_selectionner_veille sous argos_app, compte courant posé
+            Base-->>Rech: page classée parmi 1 000 candidats au plus
+            Rech->>Base: relire chaque élément de la page sous RLS
+            Trad->>Proj: completer(résultats, compte, espaces du compte)
+            Proj-->>Trad: projets visibles concernés
+            Trad-->>Ihm: 200, éléments, total, totalPlafonne
+            Ihm-->>Utilisateur: résultats, ou message d'absence
+        end
+    end
+```
+
+La limite de débit est comptée avant toute validation : une demande refusée pour un filtre invalide consomme aussi le compteur du compte. Les projets filtrés sont contrôlés avant la pagination (décision H5). Le rappel d'une vue enregistrée (`GET /api/v1/vues/{id}/resultats`) suit le même chemin à partir de `LimiteRecherche`, après la lecture de la vue ; ses projets ne sont pas recontrôlés, un projet devenu invisible ne fait que restreindre les résultats.
+
+| Refus | Réponse | Preuve |
+|---|---|---|
+| Appelant sans jeton valide | 401 | `Access` (`authenticated`) |
+| 61e recherche ou lecture de vue du compte dans la minute | 429 `LIMITE_DEBIT`, `Retry-After: 60`, aucune recherche exécutée | `api/recherche/LimiteDebitRechercheVeilleTest#rch06RechercheEtRappelDeVueLimitesParCompte` |
+| `q` de plus de 500 caractères, plus de 20 valeurs dans un filtre, type ou gravité inconnus, horizon hors de 1 à 3 650 jours, profil absent du catalogue, `taille` hors de 1 à 100 | 400 `CRITERE_INVALIDE` | `api/recherche/RechercheVeilleTest#entreesNonFiables` |
+| Projet filtré inconnu | 404, non journalisé | `TraductionCriteres` (`exigerProjetVisible`) |
+| Projet filtré d'un espace dont l'appelant n'est pas membre | 404, journalisé | `api/recherche/RechercheVeilleTest#rch03S1MotPresentDansUnAutreEspace` |
+
+### DF-RCH-3 — Vue enregistrée, critères et résultats
+
+- **Question** : que conserve une vue enregistrée, et que produit son rappel ?
+- **Type** : UML classes
+- **Portée** : [EXISTANT] — table `workspace_vue` (migration `V11__recherche_veille.sql`), `VuesEnregistrees` (`creer`, `trouver`, `supprimer`), records `VuesResource.VueEnregistree`, `CriteresRecherche`, `RechercheVeille.Resultats`, `RechercheVeille.Element`, `RechercheVeille.ProjetVise` ; `api/recherche/RechercheVeilleTest#rch04S1VueRappelee`, `rch04S2VueDUnAutreUtilisateur`, `api/recherche/RechercheBorneeTest`
+- **Exigences** : RCH-02, RCH-04, RCH-07
+
+```mermaid
+classDiagram
+    class Compte
+    class VueEnregistree {
+        nom : 1 à 120 caractères
+        creeLe
+    }
+    class CriteresRecherche {
+        texte : 500 caractères au plus
+        projets
+        technologies
+        types
+        gravite
+        horizonJours : 1 à 3 650
+        profils
+    }
+    class Resultats {
+        page
+        taille : 1 à 100
+        total : 1 000 au plus
+        totalPlafonne
+        message
+    }
+    class Element {
+        type
+        titre
+        extrait : 300 caractères
+        gravite
+        date
+        lien : http ou https
+        pertinence
+    }
+    class ProjetVise {
+        projetId
+        projet
+    }
+
+    Compte "1" *-- "0..100" VueEnregistree : auteur, nom unique
+    VueEnregistree "1" *-- "1" CriteresRecherche
+    CriteresRecherche "1" ..> "0..1" Resultats : recherche ou rappel
+    Resultats "1" *-- "0..*" Element
+    Element "1" o-- "0..*" ProjetVise : projets visibles
+```
+
+Une vue ne conserve que des critères, jamais de résultats : son rappel rejoue la recherche sous les droits courants de son auteur. Elle n'accorde aucun droit et n'est jamais lue pour une autorisation.
+
+| Élément | Invariant | Preuve |
+|---|---|---|
+| `VueEnregistree` | visible, rappelée et supprimée par son seul auteur (politique `workspace_vue_compte`) ; la vue d'un autre compte et une vue inexistante reçoivent le même 404, seul le premier refus est journalisé | `VuesEnregistrees` (`trouver`, `refus`), `api/recherche/RechercheVeilleTest#rch04S2VueDUnAutreUtilisateur` |
+| `VueEnregistree.nom` | unique par compte (`workspace_vue_nom_uk`), sinon 409 `VUE_EXISTANTE` | `VuesEnregistrees` (`controlerNomEtPlafond`) |
+| Nombre de vues | 100 par compte (`argos.recherche.vues-max`), sinon 409 `LIMITE_VUES` ; créations concurrentes sérialisées par compte | `VuesEnregistrees` (`creer`) |
+| `Resultats.total` | au plus 1 000, `totalPlafonne` vrai au-delà | `RechercheVeille` (`PLAFOND`), `api/recherche/RechercheBorneeTest` |
+| `ProjetVise` | limité aux espaces de l'appelant, ajouté par le module `impact` | `ProjetsConcernes` (`completer`) |
+
 ## Critères d'acceptation
 
 Scénarios RCH-01-S1 à RCH-05-S1 du changement ; QS-13 (recherche). Scénarios RCH-06-S1 à RCH-06-S3 (`api/recherche/LimiteDebitRechercheVeilleTest`, `api/recherche/LimiteRechercheTest`) et RCH-07-S1, RCH-07-S2 (`api/recherche/RechercheBorneeTest`) de la [spec de référence](/openspec/specs/recherche-veille/spec.md) ; RCH-08-S1 à S3 de la même spec ; [delta de `refondre-navigation-et-pages`](/openspec/changes/archive/2026-12-12-refondre-navigation-et-pages/specs/recherche-veille/spec.md).

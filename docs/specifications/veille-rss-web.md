@@ -188,6 +188,97 @@ sequenceDiagram
 
 La borne du compte est prise après la limite de débit, qui compte donc aussi un refus par compte, et rendue en fin de demande. La place de contenu se prend après la borne du compte et la réservation de la source, pour qu'une demande déjà refusée n'en consomme pas, et avant le report de la source, pour qu'un refus ne la modifie pas ; elle couvre la réception, l'attente de la place d'analyse et la lecture, et elle est rendue avant l'enregistrement. La récupération ne tient ni place d'analyse ni connexion du pool ; la place d'analyse ne couvre que la lecture du contenu. L'ajout d'une source suit le même ordre, sans report ni verrou de source avant l'insertion. Le passage planifié, la collecte des sources d'un profil et celle des flux des médias suivent le même ordre sans borne de compte ; le passage planifié de la veille web prend la place réservée (WEB-13), les autres récupérations une place ouverte aux demandes.
 
+### DF-WEB-3 — État d'une source web
+
+- **Question** : quand une source passe-t-elle `EN_ERREUR`, comment en sort-elle, et quelles issues d'une collecte ne changent pas son état ?
+- **Type** : UML états (stateDiagram-v2)
+- **Portée** : [EXISTANT] — `source_web.etat` (migration `V10__veille_rss_web.sql`), `StockActualites` (`succes`, `echec`, `reporter`, `retablir`), `CollecteWeb` (`collecterSource`, `consignerEchecs`, `premiereCollecte`, `collecterSiEchueOuLaisser`) ; `signal/web/CollecteWebTest`, `signal/web/ContenusEnMemoireVeilleWebTest`, `signal/web/CollecteSimultaneeTest`
+- **Exigences** : WEB-01, WEB-03, WEB-09, WEB-10, WEB-12
+
+```mermaid
+stateDiagram-v2
+    state "ACTIVE" as Active
+    state "EN_ERREUR" as EnErreur
+
+    [*] --> Active: adresse acceptée, source créée
+    Active --> Active: collecte réussie
+    Active --> EnErreur: collecte en échec
+    EnErreur --> EnErreur: collecte en échec, attente doublée
+    EnErreur --> Active: collecte réussie
+    Active --> Active: collecte non commencée ou non lue
+    EnErreur --> EnErreur: collecte non commencée ou non lue
+    Active --> [*]: source supprimée
+    EnErreur --> [*]: source supprimée
+```
+
+Une adresse refusée à l'ajout ne crée aucune source (DF-WEB-1) : une source naît `ACTIVE`, et seule une collecte la fait changer d'état. Un échec est un refus de récupération ou de lecture, une panne d'accès aux données ou une erreur imprévue ; la source garde alors le motif générique du refus, sans hôte ni adresse.
+
+| Issue de la collecte | État | Échecs consécutifs | Prochaine collecte |
+|---|---|---|---|
+| Contenu lu et enregistré | `ACTIVE`, motif effacé | remis à zéro | une fréquence plus tard (`argos.veille-web.frequence`) |
+| Récupération ou lecture refusée, panne, erreur imprévue | `EN_ERREUR` avec son motif | augmentés de un | fréquence × 2^(échecs − 1), au plus × 8 |
+| Aucune place de contenu web libre (WEB-12, WEB-13) | inchangé | inchangés | inchangée, source non modifiée |
+| Aucune place d'analyse en 20 s, contenu reçu | inchangé | inchangés | rétablie à sa valeur d'avant le report |
+| Collecte de la même source en cours (`COLLECTE_EN_COURS`), ou seconde demande du compte (`ANALYSE_EN_COURS`, WEB-09) | inchangé | inchangés | inchangée |
+
+La première collecte suit l'ajout avec le contenu déjà lu pour valider l'adresse : son échec, après l'enregistrement de la source, la laisse `EN_ERREUR`.
+
+### DF-WEB-4 — Sources, actualités, citations et rapprochements
+
+- **Question** : comment une actualité se rattache-t-elle à ses sources et à son périmètre, et qu'est-ce qui empêche un doublon ?
+- **Type** : UML classes (modèle conceptuel, pas un schéma de base)
+- **Portée** : [EXISTANT] — tables `source_web`, `actualite`, `actualite_source` et `actualite_impact` (migrations `V10__veille_rss_web.sql`, `V41__theme_source_web.sql`, `V55__sources_editoriales_des_sujets.sql`, `V58__provenance_du_theme_des_sources.sql`) ; record `SourceWeb`, `StockActualites` (`integrerFlux`, `integrerPage`), `Deduplication` ; `signal/web/DeduplicationTest`, `chain/VeilleWebTest#cloisonnementEnBaseSousLeRoleApplicatif`
+- **Exigences** : WEB-01, WEB-02, WEB-05, WEB-06, WEB-08, WEB-11
+
+```mermaid
+classDiagram
+    class SourceWeb {
+        portee : ESPACE, PERSONNELLE ou CATALOGUE
+        type : FLUX ou PAGE
+        adresse canonique
+        etat
+        theme
+        themeAutomatique
+    }
+    class Actualite {
+        type : ARTICLE ou CHANGEMENT_PAGE
+        empreinte
+        titre
+        lien
+        contenu : citation non fiable
+    }
+    class Citation {
+        lien
+        recuLe
+    }
+    class Rapprochement {
+        technologie
+        niveau : A_VERIFIER
+    }
+    class Espace
+    class Compte
+    class Projet
+
+    Espace "0..1" o-- "0..*" SourceWeb : source d'espace
+    Compte "0..1" o-- "0..*" SourceWeb : source personnelle
+    SourceWeb "1" -- "0..*" Citation
+    Actualite "1" *-- "1..*" Citation : une par source
+    Actualite "0..*" --> "0..1" Espace : périmètre
+    Actualite "1" *-- "0..*" Rapprochement
+    Rapprochement "0..*" --> "1" Projet : même espace
+```
+
+`Citation` et `Rapprochement` sont les termes de la fiche pour les tables `actualite_source` et `actualite_impact`. Une source a exactement un périmètre : un espace, un compte ou, pour une source éditoriale tenue par le serveur, le catalogue (SUJ-12) ; une actualité naît dans le périmètre de la source qui la reçoit et n'en change pas. Le thème est porté par la source, pas par l'actualité (WEB-08, WEB-11).
+
+| Élément | Invariant | Preuve |
+|---|---|---|
+| `SourceWeb.adresse` | une adresse canonique par espace ou par propriétaire (`source_web_adresse_uk`), sinon 409 `SOURCE_EXISTANTE` | migration V10 |
+| `SourceWeb.portee` | `ESPACE` avec un espace, `PERSONNELLE` avec un propriétaire, `CATALOGUE` sans l'un ni l'autre (`source_web_portee_ck`) | migration V55 |
+| `Actualite.empreinte` | une actualité par empreinte et par périmètre (trois index uniques : espace, propriétaire, catalogue) ; le contenu d'une actualité existante n'est jamais modifié | migrations V10 et V55, `StockActualites` (`actualite`) |
+| `Citation` | une par couple actualité et source : un article reçu par deux sources d'un périmètre est une actualité à deux citations (WEB-05-S1) | clé primaire de `actualite_source` |
+| `Rapprochement` | niveau `A_VERIFIER` seulement (contrainte de la base), pour une actualité d'espace et un projet de cet espace ; une source personnelle n'en produit aucun | migration V10, `chain/VeilleWebTest#sourcePersonnelleNeRapprocheAucunProjet` |
+| Page surveillée | l'empreinte du dernier instantané est portée par la source (`page_empreinte`) ; un contenu différent crée une actualité `CHANGEMENT_PAGE` (WEB-02) | `StockActualites` (`integrerPage`) |
+
 ## Critères d'acceptation
 
 Scénarios WEB-01-S1 à WEB-06-S1 du changement, couverts par `argos-server/src/test/java/io/argos/chain/VeilleWebTest.java` et `chain/ParcoursVeilleWebTest`, `io/argos/ingestion/web/RecuperateurWebTest.java` (WEB-03-S1 et S2) et `io/argos/signal/web/DeduplicationTest.java` (empreinte identique d'un même article dans deux flux, première étape de WEB-05-S1) ; constats de relecture couverts par `chain/VeilleWebTest`, `chain/LimiteDebitVeilleWebTest`, `io/argos/signal/web/CollecteWebTest.java`, `signal/web/CollecteSimultaneeTest`, `io/argos/signal/analyse/PlacesAnalyseTest.java`, `io/argos/signal/analyse/DemandesParCompteTest.java`, `io/argos/signal/web/CapaciteAnalyseParCompteTest.java` et les tests unitaires de `io/argos/ingestion/web/`. Scénarios WEB-07-S1 à WEB-07-S4 de la [spec de référence](/openspec/specs/veille-rss-web/spec.md), couverts par `ingestion/web/RecuperateurWebTest` et `ingestion/web/TransportEpingleTest`. Scénarios WEB-12-S1 à WEB-12-S7 du changement [`borner-contenus-web-en-attente`](/openspec/changes/archive/2026-12-18-borner-contenus-web-en-attente/specs/veille-rss-web/spec.md), couverts par `signal/analyse/ContenusEnMemoireTest`, `signal/web/ContenusEnMemoireVeilleWebTest`, `entites/CollecteEntitesTest`, `chain/ProfilArtisteTest` et la mesure `signal/web/MesureMemoireContenusWebTest` (critère : au plus trois contenus tenus à tout instant, aucun `OutOfMemoryError`, pic du tas consigné). Scénarios WEB-13-S1 à WEB-13-S3, et scénarios de WEB-12 modifiés, du changement [`reserver-place-collecte-planifiee`](/openspec/changes/archive/2026-12-18-reserver-place-collecte-planifiee/specs/veille-rss-web/spec.md), couverts par `signal/analyse/ContenusEnMemoireTest` et `signal/web/ContenusEnMemoireVeilleWebTest`.

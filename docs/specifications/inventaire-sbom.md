@@ -279,6 +279,45 @@ sequenceDiagram
 
 Le contrôle de saisie donne un refus immédiat ; le contrôle de lecture, dans `scm-connector`, couvre les dépôts rattachés avant la mise en place de la liste et tout appelant futur, puisque c'est le seul module qui interroge les forges [EXIGENCE] — INV-15-S5 ; [`restreindre-rattachement-depots`](/openspec/changes/archive/2026-12-07-restreindre-rattachement-depots/proposal.md), design.md DC-1.
 
+### DF-INV-6 — Cycle de vie de l'inventaire d'un dépôt
+
+- **Question** : par quels états passe l'inventaire d'un dépôt rattaché, et quelles issues d'import le laissent inchangé ?
+- **Type** : UML états (stateDiagram-v2)
+- **Portée** : existant vérifié [EXISTANT] — `argos-server/src/main/java/io/argos/inventory/InventoryService.java` (`lire`, `lireSbom`, `lireManifestes`, `importSbom`, `importManifests`), `argos-server/src/main/java/io/argos/inventory/InventoryStore.java` (`remplacer`, `detacherDepot`), `argos-server/src/main/java/io/argos/inventory/StatutImport.java`, colonne `repository_inventory.origin` de `argos-server/src/main/resources/db/migration/V19__depots_projet_et_occurrences.sql` ; `argos-server/src/test/java/io/argos/chain/InventoryTest.java`, `argos-server/src/test/java/io/argos/chain/ImportPlanifieTest.java`
+- **Exigences** : INV-01, INV-04, INV-05, INV-07, INV-10, INV-14, INV-15, INV-17
+
+```mermaid
+stateDiagram-v2
+    state "Sans inventaire" as Sans
+    state "Repli MANIFEST" as Manifeste
+    state "Référence SBOM" as Sbom
+
+    [*] --> Sans: dépôt rattaché
+    Sans --> Sbom: SBOM importée
+    Sans --> Manifeste: manifestes importés
+    Sans --> Sans: import sans effet
+    Manifeste --> Sbom: SBOM importée
+    Manifeste --> Manifeste: manifestes importés ou import sans effet
+    Sbom --> Sbom: SBOM importée ou import sans effet
+    Sbom --> Manifeste: manifestes importés à la main
+    Sans --> [*]: dépôt détaché
+    Manifeste --> [*]: dépôt détaché
+    Sbom --> [*]: dépôt détaché
+```
+
+L'état est l'origine du dernier import réussi du dépôt (`repository_inventory.origin`, `SBOM` ou `MANIFEST`) ; un dépôt sans ligne n'a pas d'inventaire. Seule l'issue `IMPORTED` change l'état ou le contenu : toute autre issue est un « import sans effet », qui conserve le dernier import réussi (INV-10-S2). Depuis la forge, un dépôt en « Référence SBOM » ne redescend jamais au repli : sans SBOM lisible, son inventaire est conservé (`KEPT`) et ses manifestes ne sont pas lus (INV-04). L'obsolescence d'une SBOM (plus de 30 jours après sa génération, ou sans date) n'est pas un état enregistré : elle se calcule à la consultation (`InventoryQueries`, INV-03). Le détachement supprime le dernier import et les occurrences du dépôt, puis l'inventaire du projet est reconstitué (INV-10-S3).
+
+La transition « manifestes importés à la main » n'est portée par aucune exigence : l'import manuel de manifestes remplace l'inventaire du dépôt principal sans contrôler son origine, y compris quand elle vaut `SBOM`, alors qu'INV-04 réserve le repli à l'absence de SBOM et qu'INV-13-S4 ne décrit qu'un projet sans SBOM [EXISTANT] — `InventoryService#importManifests`, sans test dédié (voir « Écarts constatés »).
+
+| Issue (`StatutImport`) | Cause | Effet sur l'inventaire du dépôt | Exigence |
+|---|---|---|---|
+| `IMPORTED` | SBOM CycloneDX JSON 1.5 ou 1.6 lue, ou manifestes lisibles en l'absence de SBOM | remplacé, recorrélation du projet (INV-09) | INV-01, INV-04 |
+| `KEPT` | SBOM absente d'un dépôt en « Référence SBOM » ; document de la forge identique à celui du dernier import | conservé, sans écriture ni recorrélation | INV-09-S3, INV-14 |
+| `REJECTED` | document non conforme, autre format reconnu, plafond de composants ou d'imbrication dépassé, propriétaire non admis | conservé, échec enregistré avec son motif | INV-05, INV-15, INV-17, INV-18 |
+| `ERROR` | forge en erreur, dépôt introuvable, jeton refusé, quota épuisé | conservé, échec enregistré sans jeton | INV-07-S2 |
+| `DEFERRED` | quota de la forge déjà épuisé pendant le passage : dépôt non interrogé | conservé | [EXISTANT] — `InventoryService#importerProjet` |
+| `NONE` | ni SBOM ni manifeste lisible | conservé ; un dépôt sans inventaire le reste | INV-03-S2 |
+
 ## Critères d'acceptation
 
 - Scénarios `INV-01-S1` à `INV-05-S1` de la spec, et `INV-06-S1` à `INV-06-S4` (consultation par projet, [EXIGENCE] issue des décisions F1, F5 et G5 du 2026-11-19).
@@ -339,6 +378,7 @@ Interprétations introduites par le volet B du changement `automatiser-chaine-ve
 - L'écriture déclenchée par l'API repose sur le contrôle de rôle du service et non sur la RLS (décision D2 du changement `alimenter-inventaire-et-completer-ihm`) : défense en profondeur moindre que pour les consultations, assumée comme pour les traitements de plateforme (SEC-0055, conséquences négatives).
 - Le refus d'un rattachement en double porte sur la forge et l'identifiant du dépôt (`DepotDejaRattache`), quelle que soit la branche.
 - Règles P-7 et P-B1 : ni INV-10, COR-02 et COR-06 (niveau d'un composant présent dans plusieurs dépôts : meilleure occurrence, direct dès qu'un dépôt l'utilise directement) ni INV-08 et INV-13 (cible d'un import manuel : dépôt principal, sinon emplacement sans dépôt) ne portent ces règles ; elles sont observées dans le code et prouvées par des tests, sans exigence correspondante dans la spec de référence. Elles restent à faire valider par le porteur du projet, sans adapter la spec au code.
+- L'import manuel de manifestes (`POST /api/v1/projects/{projectId}/inventory/manifests`) remplace l'inventaire du dépôt principal sans contrôler son origine : il remplace aussi un inventaire issu d'une SBOM, alors qu'INV-04 réserve le repli sur les manifestes à l'absence de SBOM et qu'INV-13-S4 ne décrit qu'un projet sans SBOM [EXISTANT] — `InventoryService#importManifests`, `InventoryStore#remplacer`, sans test dédié (DF-INV-6). L'écart reste à faire arbitrer par le porteur du projet, sans adapter la spec au code.
 - Une forge qui sert durablement une SBOM SPDX ou CycloneDX XML fait refuser chaque rafraîchissement (`REJECTED`) sans repli sur les manifestes : un inventaire existant reste en l'état et n'est plus mis à jour tant que la SBOM n'est ni retirée ni remplacée par une SBOM CycloneDX JSON, comme pour une SBOM CycloneDX invalide.
 
 ## Questions ouvertes

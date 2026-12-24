@@ -10,6 +10,7 @@ Décision du porteur du projet du 2026-12-15 : publier une nouvelle version du c
 - [x] 1.1 Écrire d'abord dans `argos-desktop/test/fenetre.test.js` les cas du gestionnaire de vérification (design.md D1) : `notifications` accordée ; `geolocation`, `media`, `clipboard-read`, `fullscreen`, `openExternal` refusées ; contenu web nul, type inconnu (`local-network`) et chaîne vide refusés ; la réponse égale celle du gestionnaire de demandes pour chaque type (INV-1) — couvre NOT-11-S1, S2, S3 — vérification : `npm --prefix argos-desktop test` échoue (fonction absente) avant 1.3
 - [x] 1.2 Écrire d'abord dans `argos-desktop/test/main.test.js` le branchement par `main.js` : le double `argos-desktop/test/electron-principal-factice.js` reçoit `setPermissionCheckHandler` et journalise le gestionnaire ; le gestionnaire retenu accorde `notifications` et refuse `media`, `geolocation`, `clipboard-read`, `openExternal`, appelé avec un contenu web nul — couvre NOT-11-S1, S2 — vérification : le test échoue avant 1.3 (aucun gestionnaire de vérification branché)
 - [x] 1.3 Implémenter design.md D1 dans `argos-desktop/src/fenetre.js` (fonction exportée, typée en JSDoc, fondée sur `permissionAccordee`) et `argos-desktop/src/main.js` (`session.defaultSession.setPermissionCheckHandler`, à côté du gestionnaire de demandes, `:421-422`) — couvre NOT-11-S1 à S3 — vérification : `npm --prefix argos-desktop run check` vert (syntaxe, `tsc` strict, tests)
+- [ ] 1.4 Reporter DC-2 (séquence des vérifications et des demandes de permission) dans la section « Diagrammes » de la fiche `/docs/specifications/notifications-poste.md`, sous l'identifiant DF-NOT-n suivant libre, et l'inscrire à l'inventaire de `/docs/specifications/README.md` — couvre NOT-11-S1 à S3 ; parties : Client desktop, IHM — vérification : `node scripts/verifier-docs.mjs` sans erreur ; rendu du diagramme relu à la largeur d'une page
 
 ## 2. Fusibles du binaire publié (NOT-11-S4 à S6)
 
@@ -19,6 +20,8 @@ Décision du porteur du projet du 2026-12-15 : publier une nouvelle version du c
 - [x] 2.4 Écrire d'abord les tests `node --test` de `verifier-fusibles.mjs` (nouveau script sous `argos-desktop/scripts/`) sur des binaires factices (sentinelle des fusibles suivie d'un fil où l'un des trois est actif, où tous sont désactivés, sans sentinelle), puis écrire le script : il lit chaque binaire donné en argument, nomme le binaire et le fusible en cause, sort en 1 si un des trois est actif ou si les fusibles sont illisibles, en 0 sans sortie sinon — couvre NOT-11-S4, S5 (INV-2) — vérification : les tests échouent avant le script, passent après ; `tsc` strict couvre le script (`argos-desktop/tsconfig.json`, `scripts/**/*.mjs`)
 - [x] 2.5 Ajouter au job `construction` de `.github/workflows/publication-desktop.yml`, après l'étape « Installeur, sans publication ni signature » et avant les empreintes, l'appel du script sur le binaire décompressé de la cible (`release/win-unpacked`, `release/linux-unpacked`), lancé par Node sans `npx` ; mettre à jour l'en-tête du workflow — couvre NOT-11-S5 (DC-1) — vérification : relecture ; `node scripts/verifier-docs.mjs` sans erreur ; preuve d'exécution à la tâche 4.2
 - [x] 2.6 Sur le poste Windows, construire le binaire sans publication (`node node_modules/electron-builder/cli.js --win --dir --publish never` dans `argos-desktop`, après `npm --prefix argos-ui run build` et l'avis des licences), lancer `verifier-fusibles.mjs` sur `release/win-unpacked`, puis retirer un fusible de la configuration et constater l'échec du script — couvre NOT-11-S4, S5 — vérification : sorties consignées sous « Preuves » ; configuration rétablie
+- [ ] 2.7 Reporter DC-1 (séquence de la publication avec le contrôle des fusibles) dans la section « Diagrammes » de la fiche `/docs/specifications/notifications-poste.md`, sous l'identifiant DF-NOT-n suivant libre, et l'inscrire à l'inventaire de `/docs/specifications/README.md` — couvre NOT-11-S4, S5 ; parties : Exploitation et livraison, Client desktop — vérification : `node scripts/verifier-docs.mjs` sans erreur ; rendu du diagramme relu à la largeur d'une page
+- [ ] 2.8 Reporter DC-3 (activité de `argos-desktop/scripts/verifier-fusibles.mjs`) dans la même section de la fiche, sous l'identifiant DF-NOT-n suivant libre, et l'inscrire à l'inventaire de `/docs/specifications/README.md` — couvre NOT-11-S4, S5 ; partie : Client desktop — vérification : `node scripts/verifier-docs.mjs` sans erreur ; rendu du diagramme relu à la largeur d'une page
 
 ## 3. Documentation durable
 
@@ -41,11 +44,11 @@ Décision du porteur du projet du 2026-12-15 : publier une nouvelle version du c
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| NOT-11 | NOT-11-S1 | D1 ; INV-1 | 1.1, 1.2, 1.3 | `argos-desktop/test/fenetre.test.js`, `argos-desktop/test/main.test.js` | prouvé le 2026-12-18 (Preuves) |
-| NOT-11 | NOT-11-S2 | D1 ; INV-1 | 1.1, 1.2, 1.3 | `argos-desktop/test/fenetre.test.js`, `argos-desktop/test/main.test.js` | prouvé le 2026-12-18 (Preuves) |
-| NOT-11 | NOT-11-S3 | D1 ; INV-1 | 1.1, 1.3 | `argos-desktop/test/fenetre.test.js` | prouvé le 2026-12-18 (Preuves) |
-| NOT-11 | NOT-11-S4 | D2 ; DC-1 ; INV-2 | 2.1, 2.2, 2.4, 2.6, 4.2 | test de configuration d'empaquetage ; `verifier-fusibles.mjs` (nouveau script sous `argos-desktop/scripts/`) sur le binaire Windows du poste et dans le job `construction` | prouvé le 2026-12-18 (Preuves) |
-| NOT-11 | NOT-11-S5 | D2 ; DC-1 | 2.4, 2.5, 2.6, 4.2 | tests du script sur binaires factices ; étape du job `construction` ; échec constaté en 2.6 | prouvé le 2026-12-18 (Preuves) |
+| NOT-11 | NOT-11-S1 | D1 ; DC-2 ; INV-1 | 1.1, 1.2, 1.3 | `argos-desktop/test/fenetre.test.js`, `argos-desktop/test/main.test.js` | prouvé le 2026-12-18 (Preuves) |
+| NOT-11 | NOT-11-S2 | D1 ; DC-2 ; INV-1 | 1.1, 1.2, 1.3 | `argos-desktop/test/fenetre.test.js`, `argos-desktop/test/main.test.js` | prouvé le 2026-12-18 (Preuves) |
+| NOT-11 | NOT-11-S3 | D1 ; DC-2 ; INV-1 | 1.1, 1.3 | `argos-desktop/test/fenetre.test.js` | prouvé le 2026-12-18 (Preuves) |
+| NOT-11 | NOT-11-S4 | D2 ; DC-1, DC-3 ; INV-2 | 2.1, 2.2, 2.4, 2.6, 4.2 | test de configuration d'empaquetage ; `verifier-fusibles.mjs` (nouveau script sous `argos-desktop/scripts/`) sur le binaire Windows du poste et dans le job `construction` | prouvé le 2026-12-18 (Preuves) |
+| NOT-11 | NOT-11-S5 | D2 ; DC-1, DC-3 | 2.4, 2.5, 2.6, 4.2 | tests du script sur binaires factices ; étape du job `construction` ; échec constaté en 2.6 | prouvé le 2026-12-18 (Preuves) |
 | NOT-11 | NOT-11-S6 | D2 | 4.4 | recette sur poste Windows, client installé | non réalisée |
 
 ## Preuves

@@ -71,49 +71,98 @@ Identifiants réservés : les numéros 17 et 18 du préfixe `ACC` et les numéro
 | DF-COL-2 | organigramme | quelle décision pour chaque avis reçu ? | [collecte-avis-securite](collecte-avis-securite.md#df-col-2--traitement-dun-avis-reçu) |
 | DF-COL-3 | UML états | comment une source passe-t-elle en `DEGRADED` et en sort-elle ? | [collecte-avis-securite](collecte-avis-securite.md#df-col-3--état-de-synchronisation-dune-source) |
 | DF-COL-4 | UML états | quand un signal quitte-t-il la file d'enrichissement, et quand y revient-il ? | [collecte-avis-securite](collecte-avis-securite.md#df-col-4--cycle-de-vie-dun-signal-dans-la-file-denrichissement) |
+| DF-COL-5 | UML états | par quels états passe un traitement de synchronisation (`sync_run`), et quelles écritures lui sont refusées ? | [collecte-avis-securite](collecte-avis-securite.md#df-col-5--cycle-de-vie-dun-traitement-de-synchronisation) |
+| DF-COL-6 | UML séquence | que se passe-t-il, de l'écran à la base, quand l'administrateur plateforme relance la synchronisation d'une source, et quand la relance est-elle refusée ? | [collecte-avis-securite](collecte-avis-securite.md#df-col-6--relance-dune-synchronisation-depuis--sources-officielles-) |
 | DF-INV-1 | UML séquence | comment une SBOM remplace-t-elle l'inventaire ? | [inventaire-sbom](inventaire-sbom.md#df-inv-1--import-dune-sbom) |
 | DF-INV-2 | organigramme | d'où provient l'inventaire et quelle confiance en découle ? | [inventaire-sbom](inventaire-sbom.md#df-inv-2--origine-de-linventaire-dun-projet) |
 | DF-INV-3 | UML séquence | comment choisir un projet et parcourir ses composants inventoriés sans voir un autre espace ? | [inventaire-sbom](inventaire-sbom.md#df-inv-3--consultation-de-linventaire-dun-projet-choisi) |
 | DF-INV-4 | UML classes | comment un projet regroupe-t-il ses dépôts, et comment son inventaire se déduit-il des leurs ? | [inventaire-sbom](inventaire-sbom.md#df-inv-4--projet-à-plusieurs-dépôts) |
 | DF-INV-5 | UML séquence | dans quel ordre le propriétaire d'un dépôt est-il contrôlé à la saisie puis à la lecture, et que devient l'inventaire en cas de refus ? | [inventaire-sbom](inventaire-sbom.md#df-inv-5--rattachement-et-lecture-dun-dépôt-selon-les-propriétaires-admis) |
+| DF-INV-6 | UML états | par quels états passe l'inventaire d'un dépôt rattaché, et quelles issues d'import le laissent inchangé ? | [inventaire-sbom](inventaire-sbom.md#df-inv-6--cycle-de-vie-de-linventaire-dun-dépôt) |
 | DF-COR-1 | UML classes | quels concepts la corrélation relie-t-elle ? | [correlation-impact](correlation-impact.md#df-cor-1--modèle-conceptuel-de-la-corrélation) |
 | DF-COR-2 | UML séquence | comment un signal produit-il des impacts, avec ou sans IA ? | [correlation-impact](correlation-impact.md#df-cor-2--corrélation-dun-signal-avec-et-sans-ia) |
 | DF-COR-3 | organigramme | quel niveau porte un impact ? | [correlation-impact](correlation-impact.md#df-cor-3--détermination-du-niveau-dun-impact) |
 | DF-COR-4 | UML états | quels états de traitement un impact traverse-t-il, et qui fait chaque transition ? | [correlation-impact](correlation-impact.md#df-cor-4--état-de-traitement-dun-impact) |
+| DF-COR-5 | UML séquence | que traverse une demande de changement d'état d'un impact, et où chaque refus est-il prononcé ? | [correlation-impact](correlation-impact.md#df-cor-5--transition-détat-demandée-par-un-utilisateur) |
+| DF-COR-6 | UML états | quels états un signal traverse-t-il dans la file de corrélation, échecs et abandon compris ? | [correlation-impact](correlation-impact.md#df-cor-6--signal-dans-la-file-de-corrélation) |
 | DF-ABO-1 | UML classes | comment les abonnements se rattachent-ils sans toucher aux droits ? | [abonnements-veille](abonnements-veille.md#df-abo-1--abonnements-équipes-et-autorisations) |
 | DF-ABO-2 | UML séquence | dans quel ordre droits et abonnements s'appliquent-ils ? | [abonnements-veille](abonnements-veille.md#df-abo-2--restitution-de-la-veille-dun-utilisateur) |
 | DF-ABO-3 | UML états | quels états un abonnement connaît-il, et qu'est-ce qui distingue suspension et suppression ? | [abonnements-veille](abonnements-veille.md#df-abo-3--état-dun-abonnement) |
+| DF-ABO-4 | UML séquence | dans quel ordre l'autorisation, le choix du profil et la validation s'appliquent-ils à une demande de création, et quel refus chacun produit-il ? | [abonnements-veille](abonnements-veille.md#df-abo-4--création-dun-abonnement-et-ses-refus) |
 | DF-PERF-1 | organigramme | comment une campagne de mesure aboutit-elle à un verdict et à un rapport, sans quitter le poste ? | [performance-api-mcp](performance-api-mcp.md#df-perf-1--une-campagne-de-mesure) |
+| DF-PERF-2 | UML séquence | que traverse la demande d'une page d'une liste paginée, et où chaque refus est-il prononcé ? | [performance-api-mcp](performance-api-mcp.md#df-perf-2--une-page-de-dettes-de-version-de-lapi-à-la-base) |
+| DF-PERF-3 | UML classes | quels types portent la pagination commune, et quels invariants garantissent le format `{items, page, size, total}` ? | [performance-api-mcp](performance-api-mcp.md#df-perf-3--demande-de-page-et-page-rendue) |
 | DF-AFF-1 | organigramme | quelle mise en page s'affiche à l'ouverture ? | [affichage-personnalise](affichage-personnalise.md#df-aff-1--mise-en-page-appliquée-à-louverture) |
+| DF-AFF-2 | UML séquence | que traverse le choix d'une mise en page, de l'écran à la base, et qu'est-ce qui le refuse ? | [affichage-personnalise](affichage-personnalise.md#df-aff-2--choix-dune-mise-en-page) |
+| DF-AFF-3 | UML classes | que reçoit chaque mise en page, et qu'est-ce qui garantit les mêmes éléments et les mêmes mentions dans les quatre ? | [affichage-personnalise](affichage-personnalise.md#df-aff-3--modèle-commun-des-mises-en-page) |
 | DF-PRF-1 | UML classes | de quoi un profil de veille est-il composé ? | [profils-veille](profils-veille.md#df-prf-1--ce-que-décrit-un-profil) |
 | DF-PRF-2 | organigramme | comment se compose la veille d'un utilisateur à plusieurs profils ? | [profils-veille](profils-veille.md#df-prf-2--veille-dun-utilisateur-à-plusieurs-profils) |
 | DF-PRF-3 | UML séquence | comment produire une page et un total exacts de « Ma veille » sans lire tous les impacts ? | [profils-veille](profils-veille.md#df-prf-3--composition-dune-page-de--ma-veille-) |
+| DF-PRF-4 | UML séquence | que traverse le choix des profils actifs, de la page « Profil » à la base, et qu'est-ce qui le refuse ? | [profils-veille](profils-veille.md#df-prf-4--choix-des-profils-actifs) |
+| DF-PRF-5 | UML états | par quels états un profil du catalogue passe-t-il pour un compte, et quelles transitions sont refusées ? | [profils-veille](profils-veille.md#df-prf-5--état-dun-profil-pour-un-compte) |
 | DF-SUJ-1 | organigramme | comment l'état d'une vignette de sujet est-il décidé, et que fait chaque action ? | [catalogue-sujets](catalogue-sujets.md#df-suj-1--état-dun-sujet-pour-lappelant-et-effet-du-bouton) |
 | DF-SUJ-2 | organigramme | que devient un abonnement au filtre `SUJET` à chaque restitution ? | [catalogue-sujets](catalogue-sujets.md#df-suj-2--du-filtre-sujet-aux-éléments-de--ma-veille-) |
+| DF-SUJ-3 | UML séquence | que traverse le clic sur « Suivre », et à quelle étape chaque refus est-il rendu ? | [catalogue-sujets](catalogue-sujets.md#df-suj-3--suivre-un-sujet-de-la-vignette-à-la-base) |
+| DF-SUJ-4 | UML classes | de quoi une fiche de sujet est-elle faite, et quelles règles le démarrage refuse-t-il de voir enfreintes ? | [catalogue-sujets](catalogue-sujets.md#df-suj-4--composition-dune-fiche-de-sujet) |
 | DF-ENT-1 | séquence | que se passe-t-il quand une personne cherche puis suit une entité, avec ou sans options ? | [entites-suivies](entites-suivies.md#df-ent-1--suivre-une-entité-avec-ses-options) |
 | DF-ENT-2 | états | comment évolue un événement de sortie (annoncé, reporté, passé, retiré) ? | [entites-suivies](entites-suivies.md#df-ent-2--état-dun-événement-de-sortie) |
 | DF-ENT-3 | organigramme | dans quels cas un article d'un média est-il rattaché à une entité suivie ? | [entites-suivies](entites-suivies.md#df-ent-3--un-article-est-il-rattaché-à-une-entité-suivie-) |
+| DF-ENT-4 | UML classes | de quoi sont faits l'identifiant d'une entité et les options d'un suivi, et quelles combinaisons sont refusées ? | [entites-suivies](entites-suivies.md#df-ent-4--identifiant-dune-entité-et-options-de-son-suivi) |
+| DF-ENT-5 | UML séquence | d'où viennent les résultats d'une recherche, et quand est-elle refusée ou dégradée ? | [entites-suivies](entites-suivies.md#df-ent-5--recherche-dentités) |
+| DF-ENT-6 | UML séquence | comment un passage planifié lit-il les artistes et les labels suivis, et qu'est-ce qui l'arrête ? | [entites-suivies](entites-suivies.md#df-ent-6--passage-de-collecte-des-parutions-musicbrainz) |
 | DF-ACC-1 | organigramme | que se passe-t-il lors de la première connexion d'une personne ? | [comptes-acces](comptes-acces.md#df-acc-1--première-visite-dun-utilisateur) |
 | DF-ACC-2 | organigramme | que voit une personne qui ouvre une vue de l'IHM, selon sa session et la réponse de l'API ? | [comptes-acces](comptes-acces.md#df-acc-2--ouverture-dune-vue-de-lihm) |
 | DF-ACC-3 | diagramme d'états | quand l'écoute de bouclage du client desktop se ferme-t-elle ? | [comptes-acces](comptes-acces.md#df-acc-3--écoute-de-bouclage-du-client-desktop) |
+| DF-ACC-4 | UML séquence | quels contrôles une invitation passe-t-elle avant d'être enregistrée, et quel refus chacun produit-il ? | [comptes-acces](comptes-acces.md#df-acc-4--émission-dune-invitation) |
+| DF-ACC-5 | UML séquence | comment une personne invitée obtient-elle son compte puis son appartenance, et qu'est-ce qui l'en empêche ? | [comptes-acces](comptes-acces.md#df-acc-5--acceptation-dune-invitation-première-connexion-comprise) |
+| DF-ACC-6 | UML états | quels états une invitation connaît-elle, et que devient une demande faite sur une invitation close ou expirée ? | [comptes-acces](comptes-acces.md#df-acc-6--état-dune-invitation) |
+| DF-ACC-7 | UML états | par quels états la session de l'IHM passe-t-elle, de la connexion à l'expiration ou à la déconnexion ? | [comptes-acces](comptes-acces.md#df-acc-7--état-de-la-session-dans-lihm) |
 | DF-ALR-1 | organigramme | un élément part-il en alerte immédiate ou dans le résumé ? | [alertes-digests](alertes-digests.md#df-alr-1--alerte-immédiate-ou-résumé) |
+| DF-ALR-2 | UML états | quels états un message (alerte, résumé, rappel ou annonce) traverse-t-il entre son enregistrement et sa diffusion, échecs et annulation compris ? | [alertes-digests](alertes-digests.md#df-alr-2--état-denvoi-dun-message) |
+| DF-ALR-3 | UML séquence | comment un résumé est-il composé à l'heure dite, et quand n'en part-il aucun ? | [alertes-digests](alertes-digests.md#df-alr-3--composition-dun-résumé-périodique) |
+| DF-ALR-4 | UML classes | quels objets le module enregistre-t-il, et quelles règles d'unicité les tiennent ? | [alertes-digests](alertes-digests.md#df-alr-4--messages-et-éléments-de-résumé) |
 | DF-NOT-1 | organigramme | quand une alerte s'affiche-t-elle en notification système ? | [notifications-poste](notifications-poste.md#df-not-1--affichage-dune-alerte-sur-le-poste) |
 | DF-NOT-2 | organigramme | que fait le client quand une version plus récente est publiée ? | [notifications-poste](notifications-poste.md#df-not-2--nouvelle-version-disponible) |
+| DF-NOT-3 | UML états | par quels états passe la lecture des alertes du poste, et quand une reprise après coupure est-elle annoncée ? | [notifications-poste](notifications-poste.md#df-not-3--états-de-la-connexion-du-poste-au-serveur) |
+| DF-NOT-4 | UML séquence | que devient une adresse que la page demande d'ouvrir, et comment un refus est-il signalé ? | [notifications-poste](notifications-poste.md#df-not-4--ouverture-dune-adresse-hors-de-lihm) |
 | DF-MCP-1 | organigramme | comment une question du développeur devient-elle une réponse sourcée ? | [serveur-mcp](serveur-mcp.md#df-mcp-1--une-question-posée-à-lassistant) |
+| DF-MCP-2 | UML séquence | par quels contrôles passe un appel d'outil, et que reçoit l'assistant à chaque refus ? | [serveur-mcp](serveur-mcp.md#df-mcp-2--appel-dun-outil-du-jeton-au-journal) |
 | DF-IAG-1 | organigramme | dans quels cas un élément reçoit-il un résumé produit par l'IA ? | [passerelle-ia](passerelle-ia.md#df-iag-1--un-résumé-est-il-produit-) |
 | DF-IAG-2 | organigramme | que voit l'utilisateur d'un élément de veille avec « faits et résumé », et quand le résumé est-il produit ? | [passerelle-ia](passerelle-ia.md#df-iag-2--un-résumé-délément-de-veille-paraît-il-sur-la-page-) |
+| DF-IAG-3 | UML séquence | dans quel ordre la passerelle contrôle, appelle et trace une demande, et que rend-elle à chaque refus ? | [passerelle-ia](passerelle-ia.md#df-iag-3--que-fait-la-passerelle-dune-demande-étape-par-étape-) |
+| DF-IAG-4 | UML états | que devient la demande de résumé d'un élément de veille, de la première lecture de la page à la purge, échecs compris ? | [passerelle-ia](passerelle-ia.md#df-iag-4--par-quels-états-passe-la-clé-dun-résumé-de-veille-) |
 | DF-REG-1 | organigramme | quelles étapes un texte suit-il avant d'être diffusé ? | [veille-reglementaire](veille-reglementaire.md#df-reg-1--parcours-dun-texte-officiel) |
 | DF-REG-2 | séquence | dans quel ordre les contrôles et l'appel à la forge s'enchaînent-ils pour une demande d'évolution ? | [veille-reglementaire](veille-reglementaire.md#df-reg-2--association-dune-demande-dévolution) |
+| DF-REG-3 | UML états | quels états une fiche traverse-t-elle, de sa préparation à la livraison, et quelles demandes sont refusées ? | [veille-reglementaire](veille-reglementaire.md#df-reg-3--décision-et-suivi-dune-fiche) |
+| DF-REG-4 | UML états | que devient un jour de publication dont la collecte échoue ? | [veille-reglementaire](veille-reglementaire.md#df-reg-4--état-dun-jour-de-collecte) |
+| DF-REG-5 | UML classes | quels objets relient un texte officiel, sa fiche et les domaines d'un espace, et quels invariants les tiennent ? | [veille-reglementaire](veille-reglementaire.md#df-reg-5--modèle-de-domaine-de-la-veille-réglementaire) |
 | DF-RAD-1 | organigramme | que signifie chaque statut d'une technologie ? | [radar-standards](radar-standards.md#df-rad-1--statuts-du-référentiel) |
+| DF-RAD-2 | UML séquence | que traverse la modification d'un standard, où chaque refus est-il prononcé, et quand l'annonce part-elle ? | [radar-standards](radar-standards.md#df-rad-2--modification-du-référentiel-et-annonce) |
+| DF-RAD-3 | UML états | quels états une suggestion traverse-t-elle, et qui peut la faire changer d'état ? | [radar-standards](radar-standards.md#df-rad-3--suggestion-de-lia) |
+| DF-RAD-4 | UML classes | quels objets le radar relie-t-il, et quels invariants portent-ils ? | [radar-standards](radar-standards.md#df-rad-4--modèle-du-référentiel-et-du-radar) |
 | DF-WEB-1 | organigramme | quand une adresse proposée est-elle acceptée ? | [veille-rss-web](veille-rss-web.md#df-web-1--acceptation-dune-adresse) |
-| DF-WEB-2 | séquence | dans quel ordre une collecte à la demande prend-elle la borne du compte, la place d'analyse et l'enregistrement ? | [veille-rss-web](veille-rss-web.md#df-web-2--ordre-dune-collecte-à-la-demande) |
+| DF-WEB-2 | séquence | dans quel ordre une collecte à la demande prend-elle la borne du compte, la source, la place de contenu, la place d'analyse et l'enregistrement ? | [veille-rss-web](veille-rss-web.md#df-web-2--ordre-dune-collecte-à-la-demande) |
+| DF-WEB-3 | UML états | quand une source passe-t-elle `EN_ERREUR`, comment en sort-elle, et quelles issues d'une collecte ne changent pas son état ? | [veille-rss-web](veille-rss-web.md#df-web-3--état-dune-source-web) |
+| DF-WEB-4 | UML classes | comment une actualité se rattache-t-elle à ses sources et à son périmètre, et qu'est-ce qui empêche un doublon ? | [veille-rss-web](veille-rss-web.md#df-web-4--sources-actualités-citations-et-rapprochements) |
 | DF-RCH-1 | organigramme | dans quel ordre droits, mots et filtres s'appliquent-ils ? | [recherche-veille](recherche-veille.md#df-rch-1--une-recherche-filtrée) |
+| DF-RCH-2 | UML séquence | quels contrôles une recherche traverse-t-elle avant d'atteindre la base, et dans quel ordre tombent ses refus ? | [recherche-veille](recherche-veille.md#df-rch-2--une-recherche-de-lécran-à-la-base) |
+| DF-RCH-3 | UML classes | que conserve une vue enregistrée, et que produit son rappel ? | [recherche-veille](recherche-veille.md#df-rch-3--vue-enregistrée-critères-et-résultats) |
 | DF-PIN-1 | organigramme | quand un pourcentage d'avancement s'affiche-t-il ? | [activite-projets](activite-projets.md#df-pin-1--affichage-dun-avancement) |
+| DF-PIN-2 | UML séquence | dans quel ordre une collecte immédiate contrôle-t-elle l'appelant, le débit, le dépôt et son propriétaire, et que reste-t-il enregistré à chaque issue ? | [activite-projets](activite-projets.md#df-pin-2--collecte-immédiate-de-lactivité-dun-projet) |
+| DF-PIN-3 | UML états | quels états la collecte d'un projet traverse-t-elle, et quelles issues ne le changent pas ? | [activite-projets](activite-projets.md#df-pin-3--état-de-la-collecte-dun-projet) |
+| DF-PIN-4 | UML classes | de quoi une activité restituée est-elle composée, et où un pourcentage peut-il apparaître ? | [activite-projets](activite-projets.md#df-pin-4--ce-que-restitue-lactivité-dun-projet) |
 | DF-ART-1 | organigramme | à quelles conditions un appel est-il présenté comme une opportunité ? | [profil-artiste](profil-artiste.md#df-art-1--un-appel-est-il-proposé-à-lartiste-) |
+| DF-ART-2 | UML séquence | par quelles étapes la page « Profil » obtient-elle les opportunités d'un compte, et quand la liste reste-t-elle vide ? | [profil-artiste](profil-artiste.md#df-art-2--lecture-des-opportunités-par-lartiste) |
+| DF-ART-3 | UML états | quand une source du profil devient-elle collectable, et que devient son état après une collecte ? | [profil-artiste](profil-artiste.md#df-art-3--état-dune-source-du-profil) |
+| DF-ART-4 | UML classes | quelles données le profil artiste relie-t-il, et lesquelles appartiennent à un compte ? | [profil-artiste](profil-artiste.md#df-art-4--sources-opportunités-et-suivis) |
 | DF-EMP-1 | organigramme | par quelles étapes un couple métier-territoire devient-il un élément lu par un seul compte ? | [profil-emploi](profil-emploi.md#df-emp-1--du-suivi-à-lélément-de-la-page-actualités) |
 | DF-EXP-1 | organigramme | quand une sauvegarde est-elle conservée, et que devient la rotation en cas d'échec ? | [exploitation-plateforme](exploitation-plateforme.md#df-exp-1--une-sauvegarde) |
 | DF-EXP-2 | organigramme | dans quel ordre restaurer pour qu'un utilisateur retrouve son compte et ses espaces ? | [exploitation-plateforme](exploitation-plateforme.md#df-exp-2--une-restauration) |
 | DF-EXP-3 | organigramme | quels contrôles composent la disponibilité publique et le détail d'exploitation, et lesquels peuvent rendre le serveur indisponible ? | [exploitation-plateforme](exploitation-plateforme.md#df-exp-3--composition-du-contrôle-de-disponibilité) |
+| DF-EXP-4 | UML séquence | quels échanges une sauvegarde puis sa restauration font-elles entre les scripts, les conteneurs et le dossier des sauvegardes, et où chaque refus s'arrête-t-il ? | [exploitation-plateforme](exploitation-plateforme.md#df-exp-4--sauvegarde-puis-restauration-dun-script-à-lautre) |
+| DF-EXP-5 | UML états | quels états le contrôle `tache-<identité>` publie-t-il pour une tâche planifiée active, et qu'est-ce qui la fait passer de l'un à l'autre ? | [exploitation-plateforme](exploitation-plateforme.md#df-exp-5--état-dune-tâche-planifiée-dans-le-détail-dexploitation) |
+| DF-EXP-6 | UML classes | comment la purge quotidienne connaît-elle les règles de chaque module sans connaître leurs tables, et quels invariants les lient ? | [exploitation-plateforme](exploitation-plateforme.md#df-exp-6--règles-de-conservation-et-tâche-de-purge) |
+| DF-EXP-7 | UML séquence | que traverse une exécution planifiée de la purge, et comment l'échec d'une règle laisse-t-il les autres s'exécuter tout en restant visible ? | [exploitation-plateforme](exploitation-plateforme.md#df-exp-7--exécution-de-la-purge-erreur-dune-règle-isolée) |
 
 Les diagrammes d'architecture sont inventoriés dans [`/docs/architecture/diagrams/README.md`](../architecture/diagrams/README.md) ; les diagrammes de conception d'un changement (DC-*) restent dans son `design.md`.
 
@@ -306,6 +355,8 @@ Exigences classées selon la décision (a) du porteur du projet, implémentées 
 | — | version hébergée en ligne | exploitation | GEN-0026 (Synology d'abord) | décision reportée par le porteur |
 
 ### Écarts documentaires relevés
+
+Les défauts d'exigence relevés par la [revue du 24 décembre 2026](revue-2026-12-24.md) attendent un changement OpenSpec ou un arbitrage.
 
 | Point | État |
 |---|---|

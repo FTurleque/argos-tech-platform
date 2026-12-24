@@ -5,6 +5,7 @@
 - [x] 1.1 `FournisseurModele.Requete` porte la tâche, `nom(tache)` nomme le fournisseur qui l'a servie ; doublures et tests existants alignés — couvre IAG-10-S1 — vérification : `PasserelleIaUnitaireTest`, `FournisseurOllamaTest` passent
 - [x] 1.2 `FournisseurModeleParTache` (`@Alternative @Priority(1)`) : HEIMDALL pour les trois résumés quand il est actif, Ollama sinon, aucun repli — couvre IAG-10-S1, IAG-10-S2, IAG-12-S1 — vérification : `FournisseurModeleParTacheTest`
 - [x] 1.3 Règle d'architecture `seuleLaPasserelleConnaitLeFournisseur` étendue au paquet `aigateway.heimdall` — vérification : `ModuleBoundariesTest`
+- [ ] 1.4 Reporter DC-4 dans D-29 ([arc42 §8.8](/docs/architecture/arc42/08-concepts-transverses.md)) : `RefusAvantInference`, la tâche portée par `Requete` et `nom(tache)` ; ligne D-29 de l'inventaire [`README`](/docs/architecture/diagrams/README.md) relue — couvre IAG-10, IAG-11 — partie : Passerelle IA — vérification : `node scripts/verifier-docs.mjs` passe et le diagramme est rendu sans erreur par l'outil de validation Mermaid
 
 ## 2. Adaptateur HEIMDALL (IAG-10, IAG-11)
 
@@ -12,6 +13,8 @@
 - [x] 2.2 Démarrage refusé sans jeton, avec une adresse invalide ou un délai d'au plus 30 s ; désactivé, aucune vérification — couvre IAG-10-S3 — vérification : `FournisseurHeimdallTest#configurationIncompleteOuDangereuseRefuseeAuDemarrage`, `#desactiveNeVerifieRienEtRefuseToutAppel`
 - [x] 2.3 `RefusAvantInference` (400, 401, 403, 413, 415, 422, 429, message de plus de 12 000 caractères) : quota rendu par `PasserelleIa.nonTransmis` ; autres issues comptées — couvre IAG-11-S1, IAG-11-S2 — vérification : `FournisseurHeimdallTest#refusAvantInferenceTypeParStatut`, `#autresStatutsSontDesPannesOrdinaires`, `PasserelleIaUnitaireTest#reservationRendueApresUnRefusAvantInference`
 - [x] 2.4 Propriétés `argos.ia.heimdall.*` désactivées par défaut, réglées par `ARGOS_IA_HEIMDALL_*` (`application.properties`, `compose.yaml`, `.env.example`, guide ; Q-1) — couvre IAG-10-S3, IAG-12-S1 — vérification : `node scripts/verifier-configuration.mjs`, `RetourOllamaTest`
+- [ ] 2.5 Reporter DC-1 (activité : choix du fournisseur et sort du quota) dans la fiche [`passerelle-ia`](/docs/specifications/passerelle-ia.md) sous le numéro `DF-IAG-n` libre ; inventaire de [`README`](/docs/specifications/README.md) complété — couvre IAG-10, IAG-11, IAG-12 — partie : Passerelle IA — vérification : `node scripts/verifier-docs.mjs` passe et le diagramme est rendu sans erreur par l'outil de validation Mermaid
+- [ ] 2.6 Reporter DC-3 (séquence : résumé servi par HEIMDALL, refus et quota) dans la fiche [`passerelle-ia`](/docs/specifications/passerelle-ia.md) sous le numéro `DF-IAG-n` libre, à la suite de DF-IAG-3 ; inventaire de [`README`](/docs/specifications/README.md) complété — couvre IAG-10, IAG-11 — partie : Passerelle IA — vérification : `node scripts/verifier-docs.mjs` passe et le diagramme est rendu sans erreur par l'outil de validation Mermaid
 
 ## 3. Preuves T05, T10 et compatibilité (IAG-10 à IAG-12)
 
@@ -35,13 +38,13 @@
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| IAG-10 | IAG-10-S1 | design.md D1, DC-1 | 1.1, 1.2, 2.1 | `aigateway/FournisseurModeleParTacheTest#heimdallActifNeSertQueLesTroisResumes` ; `aigateway/heimdall/FournisseurHeimdallTest#demandeAuFormatDeHeimdall` ; `aigateway/ParcoursHeimdallTest#lesTroisResumesPassentParHeimdall` | exécutés le 2026-12-15 ; essai avec la passerelle réelle le 2026-12-15 |
-| IAG-10 | IAG-10-S2 | design.md D1 | 1.2 | `aigateway/FournisseurModeleParTacheTest#heimdallActifNeSertQueLesTroisResumes` ; `aigateway/ParcoursHeimdallTest#lesAutresTachesRestentSurOllama` | exécutés le 2026-12-15 |
+| IAG-10 | IAG-10-S1 | design.md D1, DC-1, DC-2, DC-3, DC-4 | 1.1, 1.2, 1.4, 2.1, 2.5, 2.6 | `aigateway/FournisseurModeleParTacheTest#heimdallActifNeSertQueLesTroisResumes` ; `aigateway/heimdall/FournisseurHeimdallTest#demandeAuFormatDeHeimdall` ; `aigateway/ParcoursHeimdallTest#lesTroisResumesPassentParHeimdall` | exécutés le 2026-12-15 ; essai avec la passerelle réelle le 2026-12-15 |
+| IAG-10 | IAG-10-S2 | design.md D1, DC-1, DC-2 | 1.2, 2.5 | `aigateway/FournisseurModeleParTacheTest#heimdallActifNeSertQueLesTroisResumes` ; `aigateway/ParcoursHeimdallTest#lesAutresTachesRestentSurOllama` | exécutés le 2026-12-15 |
 | IAG-10 | IAG-10-S3 | design.md D3 | 2.2, 2.4 | `aigateway/heimdall/FournisseurHeimdallTest#configurationIncompleteOuDangereuseRefuseeAuDemarrage` | exécuté le 2026-12-15 |
-| IAG-11 | IAG-11-S1 | design.md D2, D4, DC-1 | 2.1, 2.3, 3.1 | `aigateway/ParcoursHeimdallTest#t05MoteurIndisponibleDonneUneAbsenceSansRepli` ; `aigateway/heimdall/FournisseurHeimdallTest#aucuneRepetitionAutomatique` | exécutés le 2026-12-15 ; moteur arrêté essayé avec la passerelle réelle |
-| IAG-11 | IAG-11-S2 | design.md D2, D5 | 2.3, 3.1 | `aigateway/ParcoursHeimdallTest#refusAvantInferenceRendLeQuota` ; `aigateway/PasserelleIaUnitaireTest#reservationRendueApresUnRefusAvantInference` | exécutés le 2026-12-15 ; jeton invalide essayé avec la passerelle réelle |
+| IAG-11 | IAG-11-S1 | design.md D2, D4, DC-1, DC-3 | 2.1, 2.3, 2.5, 2.6, 3.1 | `aigateway/ParcoursHeimdallTest#t05MoteurIndisponibleDonneUneAbsenceSansRepli` ; `aigateway/heimdall/FournisseurHeimdallTest#aucuneRepetitionAutomatique` | exécutés le 2026-12-15 ; moteur arrêté essayé avec la passerelle réelle |
+| IAG-11 | IAG-11-S2 | design.md D2, D5, DC-1, DC-3, DC-4 | 1.4, 2.3, 2.5, 2.6, 3.1 | `aigateway/ParcoursHeimdallTest#refusAvantInferenceRendLeQuota` ; `aigateway/PasserelleIaUnitaireTest#reservationRendueApresUnRefusAvantInference` | exécutés le 2026-12-15 ; jeton invalide essayé avec la passerelle réelle |
 | IAG-11 | IAG-11-S3 | design.md D2 | 3.1 | `aigateway/heimdall/FournisseurHeimdallTest#niJetonNiTexteDansLesErreursEtLesJournaux` ; `aigateway/ParcoursHeimdallTest#niJetonNiTexteAuJournalPendantUnePanne` | exécutés le 2026-12-15 |
-| IAG-12 | IAG-12-S1 | design.md D1 | 1.2, 2.4, 3.2 | `aigateway/RetourOllamaTest` ; `aigateway/FournisseurModeleParTacheTest#retourArriereParLaSeuleActivation` | exécutés le 2026-12-15 |
+| IAG-12 | IAG-12-S1 | design.md D1, DC-1, DC-2 | 1.2, 2.4, 2.5, 3.2 | `aigateway/RetourOllamaTest` ; `aigateway/FournisseurModeleParTacheTest#retourArriereParLaSeuleActivation` | exécutés le 2026-12-15 |
 
 ## Workflow follow-up
 

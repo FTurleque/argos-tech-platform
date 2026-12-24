@@ -9,6 +9,7 @@
 ## 2. Contrôle (test d'abord)
 
 - [ ] 2.1 Variable en double : test dans `scripts/verifier-configuration.test.mjs` (doublon actif, doublon commenté, variable unique), puis contrôle — couvre AUD-DOC-60, INV-1 — vérification : test en échec puis vert ; `node scripts/verifier-configuration.mjs` sans erreur après 1.1
+- [ ] 2.2 Reporter DC-1 (activité du contrôle de configuration, doublon compris) dans la section « Diagrammes » de la fiche `/docs/specifications/exploitation-plateforme.md`, sous l'identifiant DF-EXP-n suivant libre, en trait plein une fois le contrôle livré, et l'inscrire à l'inventaire de `/docs/specifications/README.md` — couvre AUD-DOC-60, INV-1 ; partie : Exploitation et livraison — vérification : `node scripts/verifier-docs.mjs` sans erreur ; rendu du diagramme relu à la largeur d'une page
 
 ## 3. Vérifications d'intégration
 
@@ -19,7 +20,7 @@
 
 | Constat | Exigence / scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| AUD-DOC-60 | EXP-07 (inchangée) | D1, INV-1 | 1.1, 2.1 | `scripts/verifier-configuration.test.mjs` | à écrire |
+| AUD-DOC-60 | EXP-07 (inchangée) | D1, INV-1, DC-1 | 1.1, 2.1 | `scripts/verifier-configuration.test.mjs` | à écrire |
 
 ## Preuves
 

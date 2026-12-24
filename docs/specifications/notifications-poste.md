@@ -134,6 +134,81 @@ flowchart TD
     E --> F["Attestation vérifiée,<br/>installeur installé par l'utilisateur"]
 ```
 
+### DF-NOT-3 — États de la connexion du poste au serveur
+
+- **Question** : par quels états passe la lecture des alertes du poste, et quand une reprise après coupure est-elle annoncée ?
+- **Type** : UML états
+- **Portée** : [EXISTANT] — `argos-ui/src/contenu/alertes-poste.ts` (`SuiviAlertesPoste`, type `Connexion`, `echecLecture`, `lectureReussie`, `delaiReprise`), `argos-ui/src/contenu/suivi-poste.ts` ; `argos-ui/tests/alertes-poste.test.mjs` (« NOT-06-S1 : serveur injoignable pendant deux alertes… », « un refus d’authentification est distingué d’une coupure », « NOT-06 : la première connexion n’est pas une reprise… », « attente croissante après des échecs, bornée à cinq minutes »), `argos-ui/tests/reprise-poste.test.mjs`. L'échange nominal avec le serveur est en D-17 (arc42 §6.1.2).
+- **Exigences** : NOT-06, NOT-03
+
+```mermaid
+stateDiagram-v2
+    [*] --> INCONNUE : session ouverte
+    INCONNUE --> CONNECTE : lecture réussie
+    INCONNUE --> HORS_LIGNE : lecture impossible
+    INCONNUE --> NON_AUTORISE : lecture refusée
+    CONNECTE --> CONNECTE : lecture réussie, 30 s
+    CONNECTE --> HORS_LIGNE : lecture impossible
+    CONNECTE --> NON_AUTORISE : lecture refusée
+    HORS_LIGNE --> CONNECTE : lecture réussie
+    HORS_LIGNE --> HORS_LIGNE : nouvel échec
+    NON_AUTORISE --> CONNECTE : lecture réussie
+    NON_AUTORISE --> NON_AUTORISE : nouvel échec
+    CONNECTE --> [*] : fin de session
+```
+
+Les quatre états sont les valeurs du type `Connexion`. La fin de session (`arreterSuiviPoste`) est possible depuis chaque état : elle arrête la lecture et remet à zéro l'état présenté, compteur compris.
+
+| Transition | Effet | Attente avant la lecture suivante |
+|---|---|---|
+| lecture réussie depuis `INCONNUE` | alertes immédiates notifiées et comptées ; ce n'est pas une reprise, aucun nombre « pendant la coupure » | 30 s |
+| lecture réussie depuis `HORS_LIGNE` ou `NON_AUTORISE`, la session ayant déjà été connectée | reprise : les alertes immédiates nouvelles sont notifiées et leur nombre est présenté (`recuesPendantCoupure`) | 30 s |
+| lecture réussie depuis `HORS_LIGNE` ou `NON_AUTORISE`, sans connexion antérieure dans la session | comme la première connexion : aucun nombre présenté | 30 s |
+| lecture impossible | bandeau « Hors ligne », nombre « pendant la coupure » remis à zéro | 5 s, doublée à chaque échec, 5 minutes au plus |
+| lecture refusée (statut non autorisé) | bandeau « Connexion requise », même remise à zéro | 5 s, doublée à chaque échec, 5 minutes au plus |
+
+Une alerte n'est jamais perdue par une coupure : tant que sa remise n'est pas confirmée, le serveur la garde `EN_ATTENTE` et la lecture suivante la rend. Elle n'est pas notifiée deux fois : son identifiant est mémorisé sur le poste avant la notification (500 identifiants au plus).
+
+### DF-NOT-4 — Ouverture d'une adresse hors de l'IHM
+
+- **Question** : que devient une adresse que la page demande d'ouvrir, et comment un refus est-il signalé ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] — `argos-desktop/src/fenetre.js` (`gestionnaireNavigation`, `gestionnaireOuverture`, `adresseExterneAutorisee`), `argos-desktop/src/main.js` (`ouvrirSiAutorisee`, `ouvrirExterne`, `refuserLien`, `signalerRefus`, `ouvrirAutorisation`) ; `argos-desktop/test/fenetre.test.js` (« NOT-10-S1, S3… », « NOT-10-S2, S4, S5, S8… », « NOT-10-S2, S5 : une navigation vers une adresse refusée… »), `argos-desktop/test/main.test.js` (« NOT-10-S7… », « NOT-10-S6… »)
+- **Exigences** : NOT-10
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    actor Util as utilisateur
+    participant Page as IHM embarquée
+    participant Fenetre as fenetre.js
+    participant Main as main.js
+    participant Nav as navigateur du système
+
+    Util->>Page: suit un lien externe
+    Page->>Fenetre: navigation ou nouvelle fenêtre (url)
+    Fenetre->>Fenetre: adresseExterneAutorisee(url)
+    alt https, ou http de bouclage sans identifiants
+        Fenetre->>Main: ouvrirExterne(url)
+        Main->>Nav: shell.openExternal(url)
+    else toute autre adresse
+        Fenetre->>Main: refuserLien(url)
+        Main->>Main: journal, schéma et hôte seulement
+        Main-->>Util: boîte de message « Lien non ouvert »
+    end
+    Fenetre-->>Page: navigation empêchée, aucune fenêtre secondaire
+```
+
+`adresseExterneAutorisee` est le seul point de décision et `ouvrirSiAutorisee` le seul appelant de `shell.openExternal` : la règle vaut aussi pour les deux autres entrées, qui ne passent pas par la page.
+
+| Entrée | Fonction | Refus |
+|---|---|---|
+| Lien de la page, redirection, `window.open` | `gestionnaireNavigation`, `gestionnaireOuverture` | boîte « Lien non ouvert », une seule à la fois ; la fenêtre reste sur l'IHM |
+| Page d'autorisation de l'émetteur, à la connexion | `ouvrirAutorisation` | boîte nommant l'émetteur refusé ; la connexion échoue, aucune session n'est ouverte (NOT-10-S6) |
+| Page de la release, au clic sur l'annonce d'une version | `ouvrirExterne`, appelée par `creerMiseAJour` | comme un lien de la page |
+
+Une navigation interne à l'IHM n'atteint pas ce filtre : `navigationAutorisee` la laisse passer.
+
 ## Critères d'acceptation
 
 Scénarios NOT-01-S1 à NOT-06-S1 du changement `notifier-sur-le-poste` ; NOT-07-S1 à NOT-09-S4 du changement archivé `2026-12-10-securiser-publication-desktop` ; NOT-10-S1 à NOT-10-S8 du changement archivé `2026-12-09-durcir-ia-invitations-et-liens-desktop` ; NOT-11-S1 à NOT-11-S6 du changement actif [`durcir-permissions-desktop`](/openspec/changes/durcir-permissions-desktop/specs/notifications-poste/spec.md) ; aucun scénario qualité transverse supplémentaire.

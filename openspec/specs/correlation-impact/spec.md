@@ -41,7 +41,7 @@ Source : BE-0058 ; baseline v2.3 §4 ; décision D5 du 2026-11-18 (Q-COR-3) ; d�
 
 ### Requirement: COR-02 Niveau de chaque impact
 Le système DOIT (MUST) attribuer à chaque impact exactement un niveau, affiché avec l'impact : `exact` (PURL déclaré et version dans la plage, SBOM non obsolète), `probable` (même correspondance, inventaire de repli ou SBOM obsolète) ou `à vérifier` (correspondance sans PURL, version inconnue ou plage non interprétable).
-Source : ADR-0013 ; décision du porteur du projet du 2026-11-16 (question Q-2). Statut : [EXIGENCE].
+Source : ADR-0013 (remplacé par BE-0058) ; décision du porteur du projet du 2026-11-16 (question Q-2). Statut : [EXIGENCE].
 
 #### Scenario: COR-02-S1 Correspondance PURL et version établie
 - **GIVEN** un impact créé selon COR-01 à partir d'une SBOM CycloneDX non obsolète

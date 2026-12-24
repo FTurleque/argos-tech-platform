@@ -102,6 +102,175 @@ flowchart TD
 
 Un pourcentage n'apparaît qu'avec son dénominateur, et jamais pour une personne : l'API n'a ni paramètre ni opération par personne.
 
+### DF-PIN-2 — Collecte immédiate de l'activité d'un projet
+
+- **Question** : dans quel ordre une collecte immédiate contrôle-t-elle l'appelant, le débit, le dépôt et son propriétaire, et que reste-t-il enregistré à chaque issue ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] — `ActiviteResource` (`collecter`), `Access` (`contributor`), `CollecteActivite` (`collecterProjet`, `collecterDepot`), `RepositoryActivity` (`lire`), `ProprietairesAdmis` (`verifier`), `ActiviteStore` (`enregistrer`, `reporter`) ; `projectintel/CollecteImmediateTest`, `chain/ProprietairesAdmisTest`. La collecte planifiée et la consultation sont dessinées en arc42 §6.2 (D-07)
+- **Exigences** : PIN-05, PIN-06, PIN-07
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    actor Membre as Membre de l'espace
+    participant Api as ActiviteResource
+    participant Acces as Access
+    participant Collecte as CollecteActivite
+    participant Forges as RepositoryActivity
+    participant Forge as GitHub ou GitLab
+    participant Stock as ActiviteStore
+
+    Membre->>Api: POST /api/v1/projects/{id}/activite/collecte
+    Api->>Acces: contributor(espace du projet)
+    alt projet inconnu ou appelant non membre
+        Api-->>Membre: 404
+    else lecteur de l'espace
+        Api-->>Membre: 403, refus journalisé
+    else plus de 6 collectes du compte dans la minute
+        Api-->>Membre: 429 LIMITE_DEBIT, Retry-After 60
+    else contributeur ou administrateur
+        Api->>Collecte: collecterProjet(projet, maintenant)
+        alt projet sans dépôt
+            Collecte-->>Api: SANS_DEPOT
+        else projet relié à un dépôt
+            Collecte->>Forges: lire(dépôt, début de la fenêtre)
+            alt propriétaire non admis
+                Forges-->>Collecte: ProprietaireNonAdmis, aucune requête
+                Collecte-->>Api: NON_ADMIS
+            else quota épuisé
+                Forges->>Forge: GET en lecture seule
+                Forge-->>Forges: 429, ou 403 de limite de débit
+                Collecte->>Stock: reporter(REPORTEE_QUOTA, reprise annoncée)
+                Collecte-->>Api: REPORTEE_QUOTA
+            else autre erreur de la forge
+                Collecte->>Stock: reporter(ECHEC, une heure plus tard)
+                Collecte-->>Api: ECHEC
+            else activité lue
+                Forge-->>Forges: tickets, fusions, jalons, pipelines, versions
+                Collecte->>Stock: enregistrer(compteurs de la fenêtre, jalons, A_JOUR)
+                Collecte-->>Api: A_JOUR
+            end
+        end
+        Api-->>Membre: 200 avec l'issue
+    end
+```
+
+Le contrôle du rôle précède la limite de débit : un lecteur ou un non-membre ne consomme pas le compteur du compte. Les quatre issues autres que `A_JOUR` laissent les compteurs et les jalons enregistrés tels quels (PIN-06-S2, PIN-07-S1) ; l'âge des données reste lisible par `GET /api/v1/projects/{id}/activite` (PIN-05-S1).
+
+| Issue | Requête vers la forge | Écriture | Preuve |
+|---|---|---|---|
+| `SANS_DEPOT` | aucune | aucune | `CollecteImmediateTest#pin06S2ProjetSansDepot` |
+| `NON_ADMIS` | aucune | aucune, refus au journal applicatif sans jeton | `chain/ProprietairesAdmisTest#pin07S1CollecteImmediateDUnDepotNonAdmis` |
+| `REPORTEE_QUOTA` | oui | état, motif et prochaine collecte de `activite_collecte` | aucun test de la collecte immédiate (voir « Écarts constatés ») |
+| `ECHEC` | oui | état, motif et prochaine collecte (`argos.activite.delai-apres-echec`, 1 h) | aucun test de la collecte immédiate |
+| `A_JOUR` | oui | compteurs de la fenêtre remplacés, jalons remplacés, prochaine collecte dans 24 h | `CollecteImmediateTest#pin06S1CollecteDUnProjetDoteDUnDepot` |
+
+Un projet inconnu reçoit 404 sans ligne au journal des refus ; un non-membre reçoit la même réponse et son refus est journalisé (`CollecteImmediateTest#pin06S3LecteurOuNonMembre`). La limite de 6 collectes par minute et par compte (`argos.forges.debit.requetes-par-minute`) n'est portée par aucune exigence (voir « Écarts constatés »).
+
+### DF-PIN-3 — État de la collecte d'un projet
+
+- **Question** : quels états la collecte d'un projet traverse-t-elle, et quelles issues ne le changent pas ?
+- **Type** : UML états (stateDiagram-v2)
+- **Portée** : [EXISTANT] — `activite_collecte.etat` (migration `V14__activite_projets.sql`), `ActiviteStore` (`enregistrer`, `reporter`), `ActiviteQueries` (`fraicheur` : `JAMAIS_COLLECTE` sans ligne), `CollecteActivite` (`collecterDepot`, `collecterEchu`) ; `projectintel/ActiviteProjetsTest#pin05S1QuotaEpuiseCollecteReporteeEtAgeAffiche`
+- **Exigences** : PIN-05, PIN-06, PIN-07
+
+```mermaid
+stateDiagram-v2
+    state "JAMAIS_COLLECTE" as Jamais
+    state "A_JOUR" as AJour
+    state "REPORTEE_QUOTA" as Quota
+    state "ECHEC" as Echec
+
+    [*] --> Jamais: projet créé
+    Jamais --> AJour: activité lue
+    Jamais --> Quota: quota épuisé
+    Jamais --> Echec: erreur de forge
+    AJour --> AJour: activité lue
+    AJour --> Quota: quota épuisé
+    AJour --> Echec: erreur de forge
+    Quota --> AJour: activité lue
+    Quota --> Echec: erreur de forge
+    Echec --> AJour: activité lue
+    Echec --> Quota: quota épuisé
+```
+
+`JAMAIS_COLLECTE` est l'absence de ligne dans `activite_collecte` : la base ne connaît que les trois autres états (contrainte de la migration V14). La collecte planifiée et la collecte immédiate produisent les mêmes transitions. Trois situations laissent l'état, le motif et la prochaine collecte inchangés : un dépôt au propriétaire non admis (`NON_ADMIS`, PIN-07), un projet sans dépôt (`SANS_DEPOT`) et, dans la collecte planifiée, une panne d'accès aux données ou une erreur imprévue, comptée comme échec du passage sans écriture.
+
+| État atteint | Dernière mise à jour | Prochaine collecte | Motif |
+|---|---|---|---|
+| `A_JOUR` | instant de la collecte | 24 h plus tard (`argos.activite.frequence`) | effacé |
+| `REPORTEE_QUOTA` | inchangée, nulle si aucune collecte n'a réussi | réinitialisation annoncée par la forge, bornée à 24 h | message de quota, sans jeton |
+| `ECHEC` | inchangée | 1 h plus tard (`argos.activite.delai-apres-echec`) | message de l'erreur de forge, 500 caractères au plus |
+
+Dans un passage planifié, un quota épuisé sur une forge reporte aussi les projets suivants de cette forge, sans requête (PIN-05-S1).
+
+### DF-PIN-4 — Ce que restitue l'activité d'un projet
+
+- **Question** : de quoi une activité restituée est-elle composée, et où un pourcentage peut-il apparaître ?
+- **Type** : UML classes
+- **Portée** : [EXISTANT] — records `VueActivite` (`Periode`, `Compteurs`, `Jalon`, `Fraicheur`), `Avancement` (`calculer`), `SyntheseActivite.Synthese` ; `projectintel/AvancementTest`, `projectintel/AgregationEtIdentiteTest#pin03S1AucuneIdentiteDansLesStructuresDeLActivite`
+- **Exigences** : PIN-01, PIN-02, PIN-03, PIN-04, PIN-05
+
+```mermaid
+classDiagram
+    class VueActivite {
+        projectId
+    }
+    class Periode {
+        debut
+        fin
+        jours : 1 à 397
+    }
+    class Compteurs {
+        tickets ouverts, fermés
+        fusions ouvertes, fusionnées
+        pipelines réussis, échoués, autres
+        versions publiées
+    }
+    class Jalon {
+        titre : texte externe
+        etat : OUVERT ou FERME
+        echeance
+        ticketsFermes
+        ticketsTotal
+    }
+    class Avancement {
+        fermes
+        total : strictement positif
+        pourcentage : entier inférieur
+        libelle
+    }
+    class Fraicheur {
+        etat
+        derniereMiseAJour
+        prochaineCollecte
+        complet
+        motif
+    }
+    class Synthese {
+        etat
+        texte
+        mention : produite par l'IA
+        indicateurs
+    }
+
+    VueActivite "1" *-- "1" Periode
+    VueActivite "1" *-- "1" Compteurs
+    VueActivite "1" *-- "0..*" Jalon
+    VueActivite "1" *-- "1" Fraicheur
+    Jalon "1" *-- "0..1" Avancement : seulement avec un dénominateur
+    Synthese "0..1" ..> "1" VueActivite : découle de
+```
+
+Aucune classe ne porte de champ d'identité : l'activité est agrégée par jour et par type avant d'être enregistrée (PIN-03). Le seul pourcentage du modèle est celui d'`Avancement`, absent quand le jalon n'a aucun ticket ou que ses chiffres sont incohérents (PIN-02-S2). Les états de `Fraicheur` sont ceux de DF-PIN-3.
+
+| Élément | Invariant | Preuve |
+|---|---|---|
+| `Periode.jours` | de 1 à 397, 30 par défaut, sinon 400 `PERIODE_INVALIDE` | `ActiviteQueries` (`JOURS_MAX`) |
+| `Avancement` | `0 ≤ fermes ≤ total` et `total > 0` ; pourcentage arrondi à l'entier inférieur | `Avancement` (`calculer`), `projectintel/AvancementTest` |
+| `Synthese.etat` | `DISPONIBLE`, `INDISPONIBLE`, `PLAFOND_ATTEINT`, `REFUSEE` ou `SANS_DONNEES` ; le texte n'existe qu'à l'état `DISPONIBLE` | `SyntheseActivite` (`produire`) |
+| `Synthese` | refusée si elle cite un nombre absent des compteurs, des jalons ou de la période | `SyntheseActivite` (`fondeeSurLesIndicateurs`) |
+
 ## Critères d'acceptation
 
 Scénarios PIN-01-S1 à PIN-05-S1 du changement `mesurer-activite-projets` ; parcours de bout en bout `projectintel/ParcoursActiviteTest`. Scénarios PIN-06-S1 à PIN-06-S3 du changement [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/specs/activite-projets/spec.md) [EXIGENCE]. Scénarios PIN-07-S1 et PIN-07-S2 de [`restreindre-rattachement-depots`](/openspec/changes/archive/2026-12-07-restreindre-rattachement-depots/specs/activite-projets/spec.md) [EXIGENCE].

@@ -20,7 +20,7 @@ Source : SEC-0057 ; GEN-0062 (Accepté). Statut : [EXIGENCE].
 
 ### Requirement: ACC-02 Création du compte à la première connexion
 Le système DOIT (MUST) créer le compte d'un utilisateur à sa première connexion OIDC réussie seulement s'il est l'administrateur plateforme initial ou s'il a une invitation en attente et non expirée à son adresse vérifiée, sans lui donner accès à aucun espace existant ; aucun réglage ne dispense d'invitation.
-Source : GEN-0062 (Accepté) ; ADR-0016 ; porteur du projet, 2026-12-05 et 2026-12-19. Statut : [EXIGENCE].
+Source : GEN-0062 (Accepté) ; ADR-0016 (remplacé par SEC-0055) ; porteur du projet, 2026-12-05 et 2026-12-19. Statut : [EXIGENCE].
 
 #### Scenario: ACC-02-S1 Première connexion
 - **GIVEN** une personne sans compte Argos dont l'inscription est admise
@@ -110,7 +110,7 @@ Source : SEC-0055 ; arc42 §8.1. Statut : [EXIGENCE].
 
 ### Requirement: ACC-07 Connexion à l'IHM
 L'IHM, portail web comme client desktop, DOIT (MUST) exiger une session pour toute vue autre que « À propos » et obtenir cette session auprès du fournisseur d'identité par le flux code d'autorisation avec PKCE S256, en vérifiant le state du retour ; aucun mot de passe n'est saisi dans Argos.
-Source : SEC-0057 ; ADR-0022 point 6 ; SEC-0057 ; demande du lot 7 (connecter-ihm-oidc) ; porteur du projet, 2026-12-05. Statut : [EXIGENCE].
+Source : SEC-0057 ; ADR-0022 point 6 (remplacé par ARCH-0061) ; demande du lot 7 (connecter-ihm-oidc) ; porteur du projet, 2026-12-05. Statut : [EXIGENCE].
 
 #### Scenario: ACC-07-S1 Vue protégée sans session
 - **GIVEN** une personne sans session dans l'IHM
@@ -207,7 +207,7 @@ Source : ACC-01, ACC-02 ; SEC-0057 ; demande du lot 7. Statut : [EXIGENCE].
 
 ### Requirement: ACC-10 Connexion du client desktop
 Le client desktop DOIT (MUST) mener l'autorisation dans le navigateur du système avec une redirection vers l'interface de bouclage 127.0.0.1 sur un port éphémère, sans afficher la page du fournisseur dans l'application ; sa politique de sécurité du contenu NE DOIT PAS (MUST NOT) autoriser d'autres connexions que le serveur Argos et le fournisseur d'identité configurés.
-Source : ADR-0022 points 4 et 6 ; RFC 8252 §7.3 et §8.12 ; SEC-0057. Statut : [EXIGENCE].
+Source : ADR-0022 points 4 et 6 (remplacé par ARCH-0061) ; RFC 8252 §7.3 et §8.12 ; SEC-0057. Statut : [EXIGENCE].
 
 #### Scenario: ACC-10-S1 Autorisation dans le navigateur du système
 - **GIVEN** le client desktop sans session
@@ -235,7 +235,7 @@ Source : ADR-0022 points 4 et 6 ; RFC 8252 §7.3 et §8.12 ; SEC-0057. Statut : 
 
 ### Requirement: ACC-11 Connexion au portail servi selon la configuration de l'instance
 Le portail web servi par le serveur Argos DOIT (MUST) mener la connexion auprès de l'émetteur OIDC et du client configurés pour l'instance, avec une adresse de retour égale à l'adresse publique configurée d'Argos ; il NE DOIT PAS (MUST NOT) dépendre d'un émetteur ou d'un port figés lors de la construction de l'image.
-Source : AUD-DEP-21, AUD-DEP-25, AUD-QUA-38 ; GEN-0026, 0027, 0033 (Acceptés) ; ACC-07 ; porteur, 2026-12-05. Statut : [PROPOSITION].
+Source : AUD-DEP-21, AUD-DEP-25, AUD-QUA-38 ; GEN-0026, SEC-0057 (Acceptés) ; ACC-07 ; porteur, 2026-12-05. Statut : [PROPOSITION].
 
 #### Scenario: ACC-11-S1 Connexion depuis l'hôte avec les valeurs par défaut
 - **GIVEN** une installation selon le guide avec le profil Keycloak local et les valeurs par défaut du fichier d'exemple de configuration
@@ -364,7 +364,7 @@ Source : /docs/project/audits/2026-12-05/README.md (AUD-QUA-38) ; décision du p
 
 ### Requirement: ACC-19 Lecture des invitations réservée en base
 La base DOIT (MUST) ne rendre les invitations d'un espace, et par elles le compte de leur auteur, qu'aux administrateurs de cet espace et au destinataire de chaque invitation, même pour une requête qui contourne le service ; un membre lecteur ou contributeur NE DOIT PAS (MUST NOT) les lire.
-Source : AUD-DOC-41 (audit du 2026-12-05) ; décisions du porteur du projet, 2026-12-05 (Q-1 ; Q-2) ; SEC-0055 ; ACC-04, ACC-05. Statut : [PROPOSITION].
+Source : AUD-DOC-41 (audit du 2026-12-05) ; décisions du porteur du projet, 2026-12-05 (Q-1 ; Q-2) ; SEC-0055 ; ACC-04, ACC-05. Statut : [EXIGENCE].
 
 #### Scenario: ACC-19-S1 Contributeur sans accès en base
 - **GIVEN** l'espace « Atelier » avec une invitation en attente et un membre contributeur
@@ -466,7 +466,7 @@ Source : porteur, 2026-12-12 et 2026-12-13 ; ACC-03 ; ACC-05. Statut : [EXIGENCE
 - **AND** la page dit qu'aucun e-mail n'est envoyé
 
 #### Scenario: ACC-23-S3 Lecteur
-- **GIVEN** un lecteur sur la page de l'espace
+- **WHEN** un lecteur ouvre la page de l'espace
 - **THEN** il voit les membres et « Quitter l'espace »
 - **AND** ni la partie « Invitations », ni un changement de rôle, ni un retrait ne sont proposés
 

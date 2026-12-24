@@ -106,6 +106,72 @@ flowchart LR
 
 L'assistant s'appuie sur des faits d'Argos plutôt que sur ses connaissances datées ; Argos ne renvoie que ce que l'utilisateur peut voir. La chaîne d'un appel (authentification, limite, lecture, balisage, journal) est le diagramme DC-1 du [`design.md` du changement](/openspec/changes/archive/2026-11-20-exposer-serveur-mcp/design.md#dc-1--appel-dun-outil-mcp).
 
+### DF-MCP-2 — Appel d'un outil, du jeton au journal
+
+- **Question** : par quels contrôles passe un appel d'outil, et que reçoit l'assistant à chaque refus ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] — `io.argos.mcp.GardeAppels` (`appeler`, `appelantAdmis`, `executer`), `io.argos.mcp.OutilsSecurite`, `io.argos.mcp.BalisageExterne`, `io.argos.commun.securite.LimiteurDebit`, `io.argos.audit.JournalAppelsMcp`, `io.argos.audit.JournalRefus` ; `mcp/AuthentificationMcpTest#mcp03S1AppelSansJeton`, `#personneSansCompteRefusee`, `mcp/LimiteDebitMcpTest#mcp06S1LimiteDepassee`, `mcp/CloisonnementMcpTest#mcp04S1ProjetDUnAutreEspace`, `mcp/ErreursOutilsMcpTest`
+- **Exigences** : MCP-03, MCP-04, MCP-05, MCP-06, MCP-08
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    participant Client as assistant IA
+    participant Quarkus as Quarkus (OIDC, MCP)
+    participant Outil as OutilsSecurite
+    participant Garde as GardeAppels
+    participant Debit as LimiteurDebit
+    participant Metier as modules métier (RLS)
+    participant Audit as audit (mcp_appel, refus_acces)
+
+    Client->>Quarkus: POST /mcp, tools/call check_dependency
+    alt jeton absent ou invalide
+        Quarkus-->>Client: 401, l'outil n'est pas atteint
+    else jeton valide
+        Quarkus->>Outil: check_dependency(ecosystem, name, version)
+        Outil->>Garde: appeler(outil, paramètres, lecture)
+        Garde->>Garde: CallerResolver.current()
+        alt aucun compte Argos pour ce jeton
+            Garde->>Audit: refus et appel REFUS_ACCES
+            Garde-->>Client: NON_AUTORISE
+        else compte établi
+            Garde->>Debit: admettre(compte)
+            alt limite atteinte
+                Garde->>Audit: refus et appel REFUS_LIMITE
+                Garde-->>Client: LIMITE_DEBIT
+            else appel admis
+                Garde->>Metier: lecture pour l'appelant
+                alt ressource d'un autre espace
+                    Garde->>Audit: refus et appel REFUS_ACCES
+                    Garde-->>Client: INTROUVABLE
+                else lecture faite
+                    Metier-->>Outil: faits et sources
+                    Outil->>Outil: baliser et tronquer les textes externes
+                    Garde->>Audit: appel SUCCES
+                    Garde-->>Client: résultat structuré
+                end
+            end
+        end
+    end
+```
+
+Les huit outils passent par la même garde : seule la lecture métier change. L'appelant et ses espaces sont établis par le `CallerResolver` de l'API REST, puis la limite s'applique, parce que le refus de limite s'inscrit avec le compte. Chaque refus rendu par la garde est une erreur d'outil (`isError`) dont le texte commence par le code.
+
+| Situation | Réponse à l'assistant | Issue dans `mcp_appel` | Ligne dans `refus_acces` |
+|---|---|---|---|
+| Jeton absent ou invalide | 401 HTTP | aucune | non |
+| Outil inconnu | erreur JSON-RPC `-32602` | aucune | non |
+| Jeton valide sans compte Argos | `NON_AUTORISE` | `REFUS_ACCES`, avec le sujet OIDC | oui, motif `INSCRIPTION_SUR_INVITATION` |
+| Limite de débit atteinte | `LIMITE_DEBIT` | `REFUS_LIMITE` | oui, motif `LIMITE_DEBIT` |
+| Paramètre invalide | `PARAMETRES_INVALIDES` | `PARAMETRES_INVALIDES` | non |
+| Ressource d'un autre espace | `INTROUVABLE` | `REFUS_ACCES` | oui, motif du refus |
+| Ressource inexistante | `INTROUVABLE`, même texte | `INTROUVABLE` | non |
+| Panne d'accès aux données | `INDISPONIBLE`, sans donnée partielle | `ERREUR` | non |
+| Erreur imprévue | erreur de protocole JSON-RPC | `ERREUR` | non |
+| Lecture faite | résultat structuré | `SUCCES` | non |
+
+La ressource inscrite au journal des refus est `MCP tools/call <outil>`, sans paramètre (ACC-06). Une ressource d'un autre espace et une ressource inexistante reçoivent le même texte : la réponse ne dit pas laquelle des deux existe (MCP-04).
+
 ## Critères d'acceptation
 
 Scénarios MCP-01-S1 à MCP-07-S1 du changement, MCP-08-S1, MCP-08-S2 d'`isoler-erreurs-aux-frontieres` et MCP-09-S1 à MCP-09-S4 de `borner-listes-mcp-et-invitations` (archivé), couverts par les tests de `argos-server/src/test/java/io/argos/mcp/` ; l'injection et le cloisonnement par `mcp/ContenuExterneMcpTest` et `mcp/CloisonnementMcpTest`.

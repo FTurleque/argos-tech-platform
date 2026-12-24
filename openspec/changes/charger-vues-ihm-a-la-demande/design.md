@@ -17,6 +17,21 @@ Motivation : proposal.md.
 
 Non applicable — `skip_specs: true` ; le changement traite AUD-PER-46. Les exigences des vues (ACC-07 pour la garde, RCH-01 à RCH-04 pour la recherche, celles des autres écrans différés) sont conservées à l'identique.
 
+## Vues du changement
+
+| Vue | Type réel | DC | Question traitée | Parties montrées | Exigences | Destination durable |
+|---|---|---|---|---|---|---|
+| Composants | flowchart (composants, stéréotypes C4) | Non applicable — niveau « allégée » ; `router.ts` et `contenu/` gardent leur place et leurs dépendances dans D-30 | | | | |
+| Séquence nominale et refus | sequenceDiagram (UML) | DC-1, « Composants impactés, responsabilités et frontières » | Qui charge le code d'une vue rare, et que voit l'utilisateur quand il ne se charge pas ? | IHM, Surfaces (ressources statiques), Client desktop | AUD-PER-46 ; ACC-07 (inchangée) | D-nn, numéro suivant libre de l'inventaire `/docs/architecture/diagrams/README.md`, dans arc42 §8.10 |
+| Activité ou décision | flowchart (activité) | DC-2, « Règles de décision » | Comment `verifier-budget-ihm.mjs` décide-t-il de son code de sortie ? | Exploitation et livraison (script, job `ihm`) | AUD-PER-46 (I-2) | D-nn, numéro suivant libre du même inventaire, dans arc42 §8.11 |
+| Domaine | classDiagram (UML) | Non applicable — aucun modèle, port ni record public ; le type `VueAdressee` est interne au routeur | | | | |
+| États | stateDiagram-v2 (UML) | Non applicable — `etatChargementVues` n'a que deux états (vue affichée, message d'échec), sans transition interdite ; DC-1 les montre | | | | |
+| Persistance | erDiagram (entité-relation) | Non applicable — aucune donnée | | | | |
+| Paquets | flowchart (paquets) | Non applicable — aucun module du serveur touché, `ALLOWED` inchangé | | | | |
+| Cas d'utilisation | flowchart (cas d'utilisation) | Non applicable — ni acteur, ni écran, ni route, ni outil MCP ; le message d'échec remplace une vue existante | | | | |
+| Déploiement | flowchart (déploiement, stéréotypes C4) | Non applicable — ni conteneur, ni réseau, ni volume, ni port ; `/assets/*` est déjà servi | | | | |
+| Contexte externe | flowchart (contexte, stéréotypes C4) | Non applicable — aucun système externe | | | | |
+
 ## Objectifs et non-objectifs
 
 **Objectifs :**
@@ -41,22 +56,43 @@ Non applicable — `skip_specs: true` ; le changement traite AUD-PER-46. Les exi
 
 ### DC-1 — Ouverture d'une vue différée
 
-Question : qui charge le code d'une vue rare, sur le portail et sur le desktop ? Type : UML, séquence. Cible. Concerne AUD-PER-46.
+Question : qui charge le code d'une vue rare, sur le portail et sur le desktop, et que voit l'utilisateur quand il ne se charge pas ?
+
+Type : sequenceDiagram (UML) · Portée : existant (`argos-ui/src/router.ts`, `argos-ui/src/contenu/chargement-vues.ts`, `argos-ui/src/App.vue`) · Exigences : AUD-PER-46 ; ACC-07 (inchangée)
 
 ```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
 sequenceDiagram
-    participant U as Utilisateur
-    participant R as Routeur de l'IHM
-    participant S as Serveur ARGOS ou protocole app://argos/
+    autonumber
+    actor U as Utilisateur
+    participant R as Routeur, router.ts
+    participant G as Garde, session.ts
+    participant C as chargerVue
+    participant S as Serveur ARGOS ou app://argos/
+    participant A as App.vue
     U->>R: ouvre l'adresse d'une vue rare
-    R->>R: garde de session (ACC-07)
-    R->>S: GET assets/morceau-de-la-vue.js
-    S-->>R: script de la vue et ses dépendances partagées
-    R-->>U: vue affichée
-    Note over R,S: morceau introuvable : message et bouton Recharger dans la vue
+    R->>G: beforeEach, decisionGarde
+    alt vue protégée sans session
+        G-->>R: renvoi vers la connexion
+        R-->>U: écran de connexion, aucun fichier de vue demandé
+    else vue publique ou session ouverte
+        G-->>R: navigation admise
+        R->>C: fonction d'importation de la vue
+        C->>S: GET assets/, fichier de la vue
+        alt fichier servi
+            S-->>C: script de la vue et dépendances partagées
+            C-->>R: composant
+            R-->>U: vue affichée
+        else 404 après une mise à jour, ou réseau coupé
+            S-->>C: échec
+            C-->>R: EchecChargementVue
+            R->>A: onError, adresseEnEchec retenue
+            A-->>U: message et bouton Recharger
+        end
+    end
 ```
 
-Explication : le serveur sert `assets/` sans session, comme le paquet unique ; le desktop lit le même fichier dans son dossier `ui` par `resolveUiFile`. Une fois chargé, le morceau reste en mémoire pour les ouvertures suivantes.
+Explication : le serveur sert `assets/` sans session, comme le script d'entrée ; le desktop lit le même fichier dans son dossier `ui` par `resolveUiFile`. Une fois chargé, le fichier reste en mémoire pour les ouvertures suivantes. `suivreChargementVues` ne retient que l'échec de la dernière navigation demandée, et toute navigation suivante retire le message ; « Recharger » appelle `rechargerA`, seul rechargement de la page. Le diagramme ne montre ni la reconnexion qui suit le rechargement (SEC-0057), ni la première navigation de `main.ts` (`retenirEchecInitial`).
 
 ## Modèle de domaine et invariants
 
@@ -68,6 +104,27 @@ Invariants vérifiables :
 ## Traitements et interactions
 
 Voir DC-1. La garde de session s'exécute avant la résolution du composant différé : une vue protégée n'est pas téléchargée sans session.
+
+## Règles de décision
+
+### DC-2 — Comment `verifier-budget-ihm.mjs` décide-t-il de son code de sortie ?
+
+Type : flowchart (activité) · Portée : existant (`scripts/verifier-budget-ihm.mjs`) · Exigences : AUD-PER-46 (I-2, D2)
+
+```mermaid
+flowchart TB
+    debut(["node scripts/verifier-budget-ihm.mjs dossier"]) --> entree{"Dossier donné, et sous<br/>le dossier courant ?"}
+    entree -->|non| invalide(["Code 2, ligne ERREUR"])
+    entree -->|oui| cites["fichiersInitiaux :<br/>fichiers cités par index.html"]
+    cites --> lus{"index.html et chaque<br/>fichier cité lisibles ?"}
+    lus -->|non| invalide
+    lus -->|oui| mesure["mesurerPaquetInitial :<br/>octets bruts et gzip niveau 9"]
+    mesure --> budget{"Brut et compressé dans<br/>BUDGET_PAQUET_INITIAL ?"}
+    budget -->|non| depasse(["Code 1, ligne ERREUR :<br/>mesures et budget"])
+    budget -->|oui| tient(["Code 0, mesures affichées"])
+```
+
+Le paquet initial compte les scripts et feuilles de style cités par `dist/index.html` (préchargements `modulepreload` compris) et les importations statiques de ces scripts ; un fichier de vue différée n'y entre pas. Une entrée illisible sort en code 2, jamais en succès ni en dépassement. Le budget est la constante `BUDGET_PAQUET_INITIAL`, que seul le porteur du projet relève (D2).
 
 ## États et transitions
 
@@ -161,7 +218,7 @@ Voir proposal.md, « Écarts constatés » (mesure absente du constat, poids des
 
 - `/docs/architecture/arc42/08-concepts-transverses.md` : §8.10 (vues rares chargées à la demande, budget du paquet initial et règle de relèvement), §8.11 (tableau de l'intégration continue, ligne IHM : contrôle du budget).
 - `README.md`, « Vérifications locales » : commande du contrôle après la construction de l'IHM.
-- Aucun diagramme d'arc42 ne montre le chargement de l'IHM ; DC-1 reste dans ce document (inventaire `/docs/architecture/diagrams/README.md` inchangé).
+- Diagrammes : DC-1 rejoint arc42 §8.10 et DC-2 arc42 §8.11, chacun sous un identifiant D-nn inscrit à l'inventaire `/docs/architecture/diagrams/README.md` (tâches 1.5 et 2.6) ; D-30 reste inchangé.
 
 ## Questions ouvertes
 
