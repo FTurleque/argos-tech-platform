@@ -8,6 +8,7 @@
 | Changements archivés du 2026-12-12 | [`refondre-navigation-et-pages`](/openspec/changes/archive/2026-12-12-refondre-navigation-et-pages/proposal.md) (SUJ-02, SUJ-05 et SUJ-07 modifiées : page « Gérer ma veille » ; SUJ-13) |
 | Changement archivé du 2026-12-11 | [`suivre-des-sujets`](/openspec/changes/archive/2026-12-11-suivre-des-sujets/proposal.md) (SUJ-01 à SUJ-12, ABO-10, PRF-15) |
 | Lots suivants | étude du 2026-11-29 (propositions « Pour vous », profil `culture`) : aucun changement ouvert |
+| Changement en cours | [`aligner-motifs-et-refus-du-catalogue-de-sujets`](/openspec/changes/aligner-motifs-et-refus-du-catalogue-de-sujets/proposal.md) (SUJ-01 à SUJ-06, SUJ-10 et SUJ-14 modifiées, SUJ-15) |
 | Statut de la capacité | livrée : serveur, page « Gérer ma veille » (`#/abonner/veille`), dix fiches de la catégorie Développement et affichage dans l'IHM des sujets suivis, des échéances de produits et des sujets retirés existent ; l'E2E prouve suivre et ne plus suivre depuis « Gérer ma veille », sans image externe (SUJ-03-S1, SUJ-04-S1, SUJ-07-S1, tâche 7.4) ; la qualification des sources (tâche 2.2) est prouvée par la recette du 2026-12-11 sur l'installation du porteur : les dix produits des sujets sont `A_JOUR` après leur première synchronisation |
 | Composants (arc42 §5) | `catalog`, `workspace` (abonnements), `release-radar`, `impact-engine`, `API & Security`, IHM `argos-ui` (couches contenu et mise en page), client desktop (même page) ; détail en [§5.4.4](../architecture/arc42/05-vue-blocs.md#544-sujets-suivables-arch-0060--accepté) |
 

@@ -8,21 +8,28 @@ schema: detailed-uml
 # crée une clé et un astérisque en tête crée un alias ; OpenSpec ignore alors les règles de
 # l'artefact, ou le fichier entier, avec un simple avertissement.
 context: |
-  ARGOS — plateforme de veille technologique et projet. Elle collecte des avis de sécurité, des flux et des textes officiels, les rapproche de l'inventaire des projets d'un espace, puis alerte et restitue par une IHM, un client desktop, une API REST et un serveur MCP en lecture seule. POC fonctionnel, ouvert à tous les publics (GEN-0062).
+  ARGOS — plateforme de veille technologique et projet. Elle collecte des avis de sécurité, des flux et des textes
+  officiels, les rapproche de l'inventaire des projets d'un espace, puis alerte et restitue par une IHM, un client
+  desktop, une API REST et un serveur MCP en lecture seule. POC fonctionnel, ouvert à tous les publics (GEN-0062).
 
   Porteur unique : à chaque arbitrage, la question est « une seule personne peut-elle construire ET exploiter ça ? ».
 
-  Socle (GEN-0019) : argos-server (monolithe modulaire Quarkus, Java 17, PostgreSQL sous RLS), argos-ui (Vue.js 3, TypeScript), argos-desktop (Electron, ARCH-0061), déployés par compose.yaml avec Keycloak (SEC-0057) et Ollama facultatif (BE-0029). Les versions se lisent dans les pom.xml, les package.json et compose.yaml, jamais ici.
+  Socle (GEN-0019) : argos-server (monolithe modulaire Quarkus, Java 17, PostgreSQL sous RLS), argos-ui (Vue.js 3,
+  TypeScript), argos-desktop (Electron, ARCH-0061), déployés par compose.yaml avec Keycloak (SEC-0057) et Ollama
+  facultatif (BE-0029). Les versions se lisent dans les pom.xml, les package.json et compose.yaml, jamais ici.
 
   SOURCES OPPOSABLES, à lire et à citer sans les recopier (une copie divergerait) :
   - règles : CLAUDE.md et .claude/rules/ ; elles nomment le test qui impose chaque consigne ;
   - décisions : docs/architecture/adr/ (index README.md) ; un ADR « Proposé » reste une proposition ;
   - architecture : docs/architecture/arc42/ et l'inventaire des diagrammes, docs/architecture/diagrams/README.md ;
-  - comportement exigé : openspec/specs/ ; fiches durables, préfixes d'identifiants et vues métier : docs/specifications/ (registre README.md) ;
+  - comportement exigé : openspec/specs/ ; fiches durables, préfixes d'identifiants et vues métier :
+    docs/specifications/ (registre README.md) ;
   - constats : le dernier audit sous docs/project/audits/.
-  Une proposition qui enfreint un ADR accepté est fausse, sauf si elle propose explicitement l'ADR qui le remplace. Le code fait foi sur ce qui existe, l'exigence sur ce qui est attendu.
+  Une proposition qui enfreint un ADR accepté est fausse, sauf si elle propose explicitement l'ADR qui le remplace. Le
+  code fait foi sur ce qui existe, l'exigence sur ce qui est attendu.
 
-  CARTE DES PARTIES. Tout changement nomme les parties qu'il touche avec ces noms ; les diagrammes les reprennent. Les modules du serveur sont les paquets io.argos.<module>.
+  CARTE DES PARTIES. Tout changement nomme les parties qu'il touche avec ces noms ; les diagrammes les reprennent. Les
+  modules du serveur sont les paquets io.argos.<module>.
   | Partie | Code | Capacités | Vues durables |
   |---|---|---|---|
   | Collecte et signaux | ingestion, signal, vulnintel | collecte-avis-securite | arc42 §6.1, D-27 |
@@ -40,13 +47,17 @@ context: |
   | Client desktop | argos-desktop | notifications-poste | D-31 |
   | Données | argos-server/src/main/resources/db/migration | transverse | D-13 |
   | Exploitation et livraison | compose.yaml, deploiement, scripts, .github | exploitation-plateforme | D-11, D-12, D-32 |
-  Vues d'ensemble : arc42 §3 (contexte), §5 (blocs), §6 (exécution), §7 (déploiement). Chaque capacité a sa fiche durable, docs/specifications/<capacité>.md.
+  Vues d'ensemble : arc42 §3 (contexte), §5 (blocs), §6 (exécution), §7 (déploiement). Chaque capacité a sa fiche
+  durable, docs/specifications/<capacité>.md.
 
   INVARIANTS NON NÉGOCIABLES. Un changement qui en touche un le dit dès la proposition.
   - Les dépendances entre modules sont une liste fermée (ALLOWED de ModuleBoundariesTest, ARCH-0053) ; commun ne dépend d'aucun module.
-  - Chaque table a un module propriétaire, seul à l'écrire (ProprieteTablesTest, arc42 §5.3.1) ; une lecture étrangère passe par un service ou une vue publiée.
-  - Toute donnée d'espace est lue et écrite sous RLS, contexte posé par ContexteBase (SEC-0055). Refus : 401 non authentifié, 404 non-membre ou ressource d'un autre espace, 403 rôle insuffisant.
-  - L'API est paginée et versionnée, le MCP est en lecture seule (ARCH-0059) ; le contrat argos-ui/src/api/openapi.json reste égal à celui du serveur.
+  - Chaque table a un module propriétaire, seul à l'écrire (ProprieteTablesTest, arc42 §5.3.1) ; une lecture étrangère
+    passe par un service ou une vue publiée.
+  - Toute donnée d'espace est lue et écrite sous RLS, contexte posé par ContexteBase (SEC-0055). Refus : 401 non
+    authentifié, 404 non-membre ou ressource d'un autre espace, 403 rôle insuffisant.
+  - L'API est paginée et versionnée, le MCP est en lecture seule (ARCH-0059) ; le contrat argos-ui/src/api/openapi.json
+    reste égal à celui du serveur.
   - Seul aigateway appelle un modèle (BE-0029) ; un contenu produit par l'IA est marqué comme tel.
   - Un contenu collecté est non fiable : validé, borné, restitué comme une citation, jamais interprété.
   - Une migration fusionnée est immuable ; son numéro V<n> est réservé avant le développement (DATA-0054).
@@ -56,7 +67,8 @@ context: |
 
   EFFETS EN CHAÎNE, souvent oubliés dans une proposition :
   - route, champ ou code de réponse : OpenAPI régénéré, matrice des rôles, client IHM, desktop publié, docs/user/ (skill point-api) ;
-  - table ou colonne : migration, propriétaire de la table, politique RLS et sa politique technique, règle de conservation, arc42 §8.7, diagramme du sous-domaine dans D-13 (skill migration-flyway) ;
+  - table ou colonne : migration, propriétaire de la table, politique RLS et sa politique technique, règle de
+    conservation, arc42 §8.7, diagramme du sous-domaine dans D-13 (skill migration-flyway) ;
   - appel sortant : propriété argos.*.url, inventaire des interfaces sortantes, arc42 §3.5, D-12 (skill source-externe) ;
   - tâche planifiée : arc42 §8.5 ; événement entre modules : D-26 ;
   - écran ou élément d'écran : les quatre mises en page, la maquette Figma, le guide du portail généré ;
@@ -65,26 +77,37 @@ context: |
   - ADR créé ou changé de statut : son index et arc42 §9 ; diagramme créé ou découpé : son inventaire.
 
   FAITS CONSTATÉS (relevé du 24 décembre 2026). Ils sont datés ; les relire avant de s'appuyer dessus.
-  - Demander des diagrammes sans dire lesquels ne suffit pas : 22 conceptions archivées sur 98 n'en portent aucun, et les vues de classes (11), d'états (11) et entité-relation (7) sont rares. D'où les vues exigées par les règles « design ».
-  - 13 fiches de capacité sur 23 n'avaient qu'un organigramme : la vue durable se reporte par une tâche, sinon elle reste dans le changement archivé.
+  - Demander des diagrammes sans dire lesquels ne suffit pas : 22 conceptions archivées sur 98 n'en portent aucun, et
+    les vues de classes (11), d'états (11) et entité-relation (7) sont rares. D'où les vues exigées par les règles «
+    design ».
+  - 13 fiches de capacité sur 23 n'avaient qu'un organigramme : la vue durable se reporte par une tâche, sinon elle
+    reste dans le changement archivé.
   - 32 diagrammes sur 90 étaient illisibles à la largeur d'une page ; les règles de lisibilité sont dans l'inventaire des diagrammes.
-  - Un diagramme affirmait « une dépendance ne remonte jamais » alors qu'une lecture SQL remonte : confronter une vue de dépendances au code, aux tests d'architecture et au SQL, pas au souvenir.
+  - Un diagramme affirmait « une dépendance ne remonte jamais » alors qu'une lecture SQL remonte : confronter une vue de
+    dépendances au code, aux tests d'architecture et au SQL, pas au souvenir.
   - Un `archgate check` qui répond « total 0 » ne prouve rien : aucune règle ne visait les fichiers.
-  - Une clé définie deux fois dans .env.example a survécu parce qu'aucun contrôle ne la détecte (AUD-DOC-60) : une règle sans contrôle se dit telle.
+  - Une clé définie deux fois dans .env.example a survécu parce qu'aucun contrôle ne la détecte (AUD-DOC-60) : une règle
+    sans contrôle se dit telle.
   - Sous charge, un `mvn clean verify` local dépasse des délais sans défaut du code ; la CI tranche.
 
-  LIMITES ASSUMÉES, à ne pas présenter comme des défauts ni promettre de lever en passant : un seul hébergement cible, le NAS Synology (GEN-0026) ; IA facultative et locale (BE-0029) ; MCP sans écriture (ARCH-0059) ; desktop sans mise à jour automatique (ARCH-0061) ; pas de revue humaine distincte du porteur.
+  LIMITES ASSUMÉES, à ne pas présenter comme des défauts ni promettre de lever en passant : un seul hébergement cible,
+  le NAS Synology (GEN-0026) ; IA facultative et locale (BE-0029) ; MCP sans écriture (ARCH-0059) ; desktop sans mise à
+  jour automatique (ARCH-0061) ; pas de revue humaine distincte du porteur.
 
-  Langue : artefacts en français. Restent en anglais les marqueurs OpenSpec (## Why, ## What Changes, ## Capabilities, ## Purpose, ## ADDED/MODIFIED/REMOVED/RENAMED Requirements, ### Requirement:, #### Scenario:, GIVEN/WHEN/THEN/AND, MUST/SHALL, **Reason**, **Migration**, FROM/TO), les identifiants de code, les commandes et les chemins.
+  Langue : artefacts en français. Restent en anglais les marqueurs OpenSpec (## Why, ## What Changes, ## Capabilities,
+  ## Purpose, ## ADDED/MODIFIED/REMOVED/RENAMED Requirements, ### Requirement:, #### Scenario:, GIVEN/WHEN/THEN/AND,
+  MUST/SHALL, **Reason**, **Migration**, FROM/TO), les identifiants de code, les commandes et les chemins.
 
-  Étiqueter chaque information : [EXIGENCE], [EXISTANT] (avec sa preuve versionnée), [DÉCISION], [PROPOSITION], [QUESTION]. Un écart entre code, tests, specs et documentation se consigne, il ne se masque pas.
+  Étiqueter chaque information : [EXIGENCE], [EXISTANT] (avec sa preuve versionnée), [DÉCISION], [PROPOSITION],
+  [QUESTION]. Un écart entre code, tests, specs et documentation se consigne, il ne se masque pas.
 
   OÙ VIVENT LES DIAGRAMMES (Mermaid seulement) :
   - spec, delta ou principale : aucun ; elle ne contient que des exigences ;
   - proposition : aucun ; elle nomme les parties de la carte ;
   - design.md : les vues du changement, DC-n, existant et cible ;
   - fiche durable de la capacité : les vues en vigueur du comportement, DF-<PRÉFIXE>-n ;
-  - arc42 et docs/architecture/diagrams/ : les vues d'ensemble, D-nn, quand une frontière, un flux transverse, le modèle physique ou le déploiement change.
+  - arc42 et docs/architecture/diagrams/ : les vues d'ensemble, D-nn, quand une frontière, un flux transverse, le modèle
+    physique ou le déploiement change.
   Liens écrits depuis openspec/ : chemins depuis la racine du dépôt (/docs/...).
 
 rules:
