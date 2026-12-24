@@ -48,6 +48,9 @@ class SujetsResourceTest {
     @Inject
     SujetsConnusDuCatalogue sujetsConnus;
 
+    @Inject
+    SuiviDesSujets suiviDesSujets;
+
     private UUID espace;
 
     @BeforeEach
@@ -292,6 +295,25 @@ class SujetsResourceTest {
             assertEquals("kotlin", ((List<?>) abonnements("jules").get(0).get("sujetsRetires")).get(0));
         }
         assertEquals(List.of(), abonnements("jules").get(0).get("sujetsRetires"), "sujet de nouveau publié");
+    }
+
+    /**
+     * SUJ-04-S5, SUJ-08 : ne plus suivre un sujet retiré du catalogue supprime l'abonnement personnel ; le même identifiant,
+     * une fois l'abonnement supprimé, est inconnu.
+     */
+    @Test
+    void suj04S5FinDuSuiviDUnSujetRetireDuCatalogue() {
+        suivre("jules", "kotlin");
+        String suivisDeKotlin = "SELECT count(*) FROM subscription WHERE filters::text LIKE '%kotlin%'";
+        assertEquals(1, baseDeTest.count(suivisDeKotlin));
+
+        try (Substitution retrait = Substitution.remplacer(suiviDesSujets, "catalogue", CataloguesDeTest.avec(
+                CataloguesDeTest.fiche("python", CataloguesDeTest.criteres(List.of("python"), null, null, null), null)))) {
+            Api.enTantQue("jules").when().delete("/api/v1/sujets/kotlin/suivi").then().statusCode(204);
+            assertEquals(0, baseDeTest.count(suivisDeKotlin));
+
+            Api.enTantQue("jules").when().delete("/api/v1/sujets/kotlin/suivi").then().statusCode(404);
+        }
     }
 
     /** Le suivi d'un compte est le sien : ne plus suivre ne retire pas l'abonnement d'un autre compte (ABO-08). */

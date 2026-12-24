@@ -9380,7 +9380,7 @@
         } ],
         "responses" : {
           "204" : {
-            "description" : "Suivi supprimé, ou aucun suivi"
+            "description" : "Suivi supprimé, y compris celui d'un sujet retiré du catalogue, ou aucun suivi"
           },
           "401" : {
             "description" : "Non authentifié"
@@ -9389,7 +9389,7 @@
             "description" : "Not Allowed"
           },
           "404" : {
-            "description" : "Sujet inconnu du catalogue"
+            "description" : "Sujet inconnu du catalogue et non suivi par l'appelant"
           },
           "429" : {
             "content" : {
