@@ -6,6 +6,7 @@
 | Spec de référence | [`/openspec/specs/alertes-digests/spec.md`](/openspec/specs/alertes-digests/spec.md) |
 | Changements archivés | [`2026-11-16-diffuser-alertes-et-digests`](/openspec/changes/archive/2026-11-16-diffuser-alertes-et-digests/proposal.md) ; [`durcir-autorisations-et-debits`](/openspec/changes/archive/2026-11-25-durcir-autorisations-et-debits/proposal.md) (ALR-08) ; [`2026-11-26-alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/proposal.md) (ALR-09) ; [`2026-11-20-automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/specs/alertes-digests/spec.md) (ALR-07) ; [`2026-11-27-accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/proposal.md) (ALR-10) |
 | Changement archivé du 2026-12-22 | [`limiter-alertes-aux-profils-actifs`](/openspec/changes/archive/2026-12-22-limiter-alertes-aux-profils-actifs/proposal.md) (ALR-11, ALR-12) |
+| Changement en cours | [`borner-envoi-et-liens-des-alertes`](/openspec/changes/borner-envoi-et-liens-des-alertes/proposal.md) (ALR-05, ALR-06, ALR-07 et ALR-09 modifiées, ALR-13 à ALR-15) |
 | Statut de la capacité | livrée ; implémentation et tests dans `argos-server` |
 | Composants (arc42 §5) | `alerting`, `workspace`, `impact-engine` |
 

@@ -9,6 +9,7 @@
 | Changement archivé du 2026-12-13 | [`fiabiliser-resumes-ia`](/openspec/changes/archive/2026-12-13-fiabiliser-resumes-ia/proposal.md) (IAG-07, IAG-08) |
 | Changement archivé du 2026-12-13 | [`motiver-les-rejets-ia`](/openspec/changes/archive/2026-12-13-motiver-les-rejets-ia/proposal.md) (IAG-09) |
 | Changement en cours | [`fournisseur-heimdall`](/openspec/changes/fournisseur-heimdall/proposal.md) (IAG-10 à IAG-12) ; [`heimdall-reseau-interne`](/openspec/changes/heimdall-reseau-interne/proposal.md) (IAG-13 à IAG-15) |
+| Changement en cours | [`inscrire-quotas-et-refus-de-la-passerelle-ia`](/openspec/changes/inscrire-quotas-et-refus-de-la-passerelle-ia/proposal.md) (IAG-01 à IAG-08 modifiées, IAG-16 à IAG-19) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `ai-gateway` (`io.argos.aigateway`), `audit` (`JournalAppelsIa`), modules appelants `alerting`, `signal.web`, `impact`, `regintel`, `api` (« Ma veille » et « Actualités », par `signal.web`) |
 

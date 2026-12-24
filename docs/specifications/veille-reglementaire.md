@@ -7,6 +7,7 @@
 | Changements archivés | [`2026-11-17-suivre-veille-reglementaire`](/openspec/changes/archive/2026-11-17-suivre-veille-reglementaire/proposal.md) |
 | Changements archivés, suite | [`durcir-autorisations-et-debits`](/openspec/changes/archive/2026-11-25-durcir-autorisations-et-debits/proposal.md) (REG-09) ; [`fiabiliser-ma-veille`](/openspec/changes/archive/2026-12-06-fiabiliser-ma-veille/proposal.md) (REG-11) |
 | Changement archivé du 2026-12-13 | [`completer-le-parametrage`](/openspec/changes/archive/2026-12-13-completer-le-parametrage/proposal.md) (REG-12 à REG-14) |
+| Changement en cours | [`borner-listes-et-refus-de-la-veille-reglementaire`](/openspec/changes/borner-listes-et-refus-de-la-veille-reglementaire/proposal.md) (REG-01, REG-05 à REG-07 et REG-11 modifiées, REG-15 à REG-20) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `reg-intel`, `source-ingestion`, `catalog`, `ai-gateway`, `scm-connector`, `alerting` (arc42 §5.4.3) |
 | Décision | [BE-0030](../architecture/adr/BE-0030-veille-reglementaire-expert-metier.md) (Accepté), qui remplace ADR-0018 |
