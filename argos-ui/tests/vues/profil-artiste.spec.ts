@@ -1,4 +1,4 @@
-// Page « Profil » et sections du profil artiste (PRF-19, ART-07) : enregistrement des suivis, message « suivis
+// Page « Profils » et sections du profil artiste (PRF-19, ART-07) : enregistrement des suivis, message « suivis
 // requis », opportunité de l'adresse mise en avant avec son résumé, sources vérifiées pour l'administrateur
 // plateforme.
 import { afterEach, describe, expect, test } from 'vitest'
@@ -80,7 +80,7 @@ function preferences(profilsActifs: string[]) {
   }
 }
 
-/** Choix des profils de la page « Profil », avec les profils actifs donnés. */
+/** Choix des profils de la page « Profils », avec les profils actifs donnés. */
 function choixDesProfils(profilsActifs: string[]): TableApi {
   return {
     'GET /api/v1/catalogue/profils': { corps: CATALOGUE },
@@ -279,7 +279,7 @@ describe('ProfilView : sections du profil artiste sous condition', () => {
     const appels = simulerApi({ ...lectures(SANS_SUIVI, SUIVIS_REQUIS), ...choixDesProfils(['developpeur']) })
     const { wrapper } = await monter('/profil')
 
-    expect(texte(wrapper, 'h1')).toBe('Profil')
+    expect(texte(wrapper, 'h1')).toBe('Profils')
     expect(wrapper.findAll('button.profil')).toHaveLength(2)
     expect(wrapper.find('#titre-profil-artiste').exists()).toBe(false)
     expect(appelsArtiste(appels)).toHaveLength(0)
@@ -307,12 +307,12 @@ describe('ProfilView : sections du profil artiste sous condition', () => {
 })
 
 describe('ProfilView : adresses de la page', () => {
-  test.each(['/veille/profils', '/profils/artiste'])('PRF-19-S3 : %s mène à la page « Profil »', async (adresse) => {
+  test.each(['/veille/profils', '/profils/artiste'])('PRF-19-S3 : %s mène à la page « Profils »', async (adresse) => {
     simulerApi(lectures(SANS_SUIVI, SUIVIS_REQUIS))
     const { wrapper, router } = await monter(adresse)
 
     expect(router.currentRoute.value.fullPath).toBe('/profil')
-    expect(texte(wrapper, 'h1')).toBe('Profil')
+    expect(texte(wrapper, 'h1')).toBe('Profils')
   })
 
   test('PRF-19-S4 : lien d’un rappel, profil inactif : réponse du serveur et choix des profils', async () => {

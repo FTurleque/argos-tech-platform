@@ -9,6 +9,7 @@ ART-07-S3 attend un résumé « marqué comme produit par l'IA lorsqu'il l'est �
 ## What Changes — Changements
 
 - Exigences modifiées : ART-07.
+- ART-07 nomme la page « Profils », libellé de PRF-19 (changement `nommer-profils-la-page-des-profils`).
 - Aucun code de production ne change.
 
 ## Capabilities — Capacités

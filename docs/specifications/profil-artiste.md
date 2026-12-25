@@ -31,7 +31,7 @@ Inclus :
 - les suivis de l'utilisateur, la stratégie discipline + territoire + date limite, les rappels J-30, J-7 et J-1 paramétrables ;
 - le registre des sources du pack et la collecte des seules sources vérifiées ;
 - le gabarit de résumé sans avis d'éligibilité ;
-- les sections du profil artiste de la page « Profil » d'`argos-ui`, web et desktop : choix des disciplines et des territoires suivis, opportunités rapprochées, résumé d'une opportunité à une adresse stable, sources vérifiées, rubriques de la veille (ART-07).
+- les sections du profil artiste de la page « Profils » d'`argos-ui`, web et desktop : choix des disciplines et des territoires suivis, opportunités rapprochées, résumé d'une opportunité à une adresse stable, sources vérifiées, rubriques de la veille (ART-07).
 
 Exclus :
 
@@ -58,7 +58,7 @@ Exclus :
 | Opportunité collectée | rubrique, titre, organisme, critères, lien officiel, disciplines, territoires, date limite | texte brut (balises retirées, longueurs bornées) ; lien http(s) seulement ; valeurs ramenées aux listes du pack, à défaut celles déclarées pour la source ; date absente ou illisible : « date à confirmer » | [EXISTANT] — ART-03 |
 | Opportunité restituée | champs ci-dessus, explication de la décision, résumé | ordre : date limite la plus proche, « date à confirmer » en dernier | [EXISTANT] — ART-03, ART-06 |
 
-API REST `/api/v1/profils/artiste/` : `listes` (GET), `suivis` (GET, PUT), `opportunites` (GET), `opportunites/{id}/resume` (GET) ; pour l'administrateur plateforme : `sources` (GET, POST), `sources/{id}/conditions-usage` (PUT), `collectes` (POST, limité à 10 par minute et par compte). Rubriques de la veille : `GET /api/v1/preferences/rubriques` (union des rubriques des profils actifs). IHM : sections « Profil artiste » de la page « Profil » (`argos-ui/src/views/profil/BlocArtiste.vue`), aux adresses `/#/profil` et `/#/profils/artiste/opportunites/{id}` (`/#/profils/artiste` y mène), affichées quand le profil artiste est actif ou qu'une adresse d'opportunité est ouverte ; l'opportunité de l'adresse est mise en avant avec son résumé (cible des liens des rappels, ALR-09) ; module `argos-ui/src/api/artiste.ts`.
+API REST `/api/v1/profils/artiste/` : `listes` (GET), `suivis` (GET, PUT), `opportunites` (GET), `opportunites/{id}/resume` (GET) ; pour l'administrateur plateforme : `sources` (GET, POST), `sources/{id}/conditions-usage` (PUT), `collectes` (POST, limité à 10 par minute et par compte). Rubriques de la veille : `GET /api/v1/preferences/rubriques` (union des rubriques des profils actifs). IHM : sections « Profil artiste » de la page « Profils » (`argos-ui/src/views/profil/BlocArtiste.vue`), aux adresses `/#/profil` et `/#/profils/artiste/opportunites/{id}` (`/#/profils/artiste` y mène), affichées quand le profil artiste est actif ou qu'une adresse d'opportunité est ouverte ; l'opportunité de l'adresse est mise en avant avec son résumé (cible des liens des rappels, ALR-09) ; module `argos-ui/src/api/artiste.ts`.
 
 ### Appel par l'exploitant
 
@@ -82,7 +82,7 @@ API REST `/api/v1/profils/artiste/` : `listes` (GET), `suivis` (GET, PUT), `oppo
 | Rappel aux jours de rappel du compte (J-30, J-7, J-1 par défaut), avec la date limite, le lien officiel et la mention « aucun avis d'éligibilité » ; aucun rappel pour une date à confirmer | ART-04 | ALR-04 ; Q-4 | [EXISTANT] |
 | Aucune requête vers une source dont les conditions d'usage ne sont pas enregistrées ; état « conditions d'usage à vérifier » | ART-05 | ADR-0024 point 8 ; GEN-0062 | [EXISTANT] |
 | Résumé composé sans IA : critères tels qu'énoncés, date limite, lien vers le texte officiel, mention fixe ; aucun champ ni aucune formule sur l'éligibilité | ART-06 | ADR-0024 point 7 | [EXISTANT] |
-| Page « Profil » de l'IHM, web et desktop : choix des disciplines et territoires suivis, opportunités rapprochées, résumé d'une opportunité (marqué « produit par l'IA » lorsqu'il l'est), sources vérifiées et rubriques de la veille, à une adresse stable par opportunité ; sans suivi, message « suivis requis » sans liste | ART-07 | AUD-ARC-15 ; ART-02, ART-03, ART-05 ; AUD-ARC-22 | [EXIGENCE] — ART-07 ; [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/proposal.md) ; vérifiée par `argos-ui/tests/vues/profil-artiste.spec.ts` ; place dans la page « Profil » : [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) |
+| Page « Profils » de l'IHM, web et desktop : choix des disciplines et territoires suivis, opportunités rapprochées, résumé d'une opportunité (marqué « produit par l'IA » lorsqu'il l'est), sources vérifiées et rubriques de la veille, à une adresse stable par opportunité ; sans suivi, message « suivis requis » sans liste | ART-07 | AUD-ARC-15 ; ART-02, ART-03, ART-05 ; AUD-ARC-22 | [EXIGENCE] — ART-07 ; [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/proposal.md) ; vérifiée par `argos-ui/tests/vues/profil-artiste.spec.ts` ; place dans la page « Profils » : [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) |
 | Une opportunité sans date limite (élément de flux) n'est restituée que tant que sa première collecte date de moins de `argos.profil-artiste.opportunites.age-max` (90 jours par défaut) ; la liste des opportunités est paginée (PERF-03) | ART-08 | AUD-PER-18 | [EXIGENCE — ART-08 ; `2026-11-27-retenir-importer-et-paginer`] |
 
 ## Droits d'accès et restrictions
@@ -136,7 +136,7 @@ Trois critères structurés suffisent à décider, sans IA ; le résumé ne juge
 
 ### DF-ART-2 — Lecture des opportunités par l'artiste
 
-- **Question** : par quelles étapes la page « Profil » obtient-elle les opportunités d'un compte, et quand la liste reste-t-elle vide ?
+- **Question** : par quelles étapes la page « Profils » obtient-elle les opportunités d'un compte, et quand la liste reste-t-elle vide ?
 - **Type** : UML séquence
 - **Portée** : [EXISTANT] — `argos-ui/src/views/profil/BlocArtiste.vue`, `argos-ui/src/api/artiste.ts`, `ProfilArtisteResource` (`opportunites`, `compteActif`), `SuivisProfil` (`lire`), `RapprochementOpportunites` (`restituer`), `Opportunites` (`candidates`), `StrategieDisciplineTerritoire` (`evaluer`) ; `chain/ProfilArtisteTest#art03RapprochementParDisciplineTerritoireEtDateLimite`, `lesSuivisExigentLeProfilActif`, `art08OpportuniteSansDateLimiteRestitueePendantLAgeMaximal`, `argos-ui/tests/vues/profil-artiste.spec.ts`
 - **Exigences** : ART-02, ART-03, ART-06, ART-07, ART-08
@@ -152,7 +152,7 @@ sequenceDiagram
     participant Opp as Opportunites
     participant Base as PostgreSQL
 
-    Artiste->>Ihm: ouvre la page « Profil »
+    Artiste->>Ihm: ouvre la page « Profils »
     Ihm->>Api: GET /api/v1/profils/artiste/opportunites
     Api->>Api: profil publié et actif pour le compte
     alt profil artiste inactif
@@ -299,14 +299,14 @@ Scénarios ART-01-S1 à ART-06-S1 du changement ; ART-07-S1 à ART-07-S3 du chan
 
 - [DÉCISION — porteur du projet, 2026-11-29, Q-1 de [`consigner-api-administration-artiste`](/openspec/changes/archive/2026-12-02-consigner-api-administration-artiste/design.md)] La déclaration d'une source, l'enregistrement de ses conditions d'usage et la collecte à la demande n'ont aucun écran : ces trois opérations sont réservées à l'exploitant par l'API (« Appel par l'exploitant »). C'est un écart voulu. Elles figurent dans la liste « API seule » de [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs), qui échoue si l'IHM les appelle.
 - Aucun jeu de données data.culture.gouv.fr n'est encore déclaré en exploitation : la correspondance des champs est à confirmer pour chaque jeu retenu par l'administrateur plateforme.
-- La tâche 5.2 du changement archivé est vérifiée par un parcours de bout en bout au niveau de l'API (`chain/ParcoursArtisteTest`) ; les sections artiste de la page « Profil » le sont par des tests de composants (Vitest), sans parcours E2E.
+- La tâche 5.2 du changement archivé est vérifiée par un parcours de bout en bout au niveau de l'API (`chain/ParcoursArtisteTest`) ; les sections artiste de la page « Profils » le sont par des tests de composants (Vitest), sans parcours E2E.
 - ART-07 (sources vérifiées) : la section « Sources vérifiées » n'apparaît qu'à l'administrateur plateforme dont le profil artiste est actif, ou qui ouvre une opportunité (PRF-19), car `GET /api/v1/profils/artiste/sources` lui est réservé (`403` sinon) ; les autres utilisateurs ne voient pas les sources vérifiées.
 - ART-07-S3 (mention de l'IA) : le résumé d'une opportunité est un gabarit composé sans IA (ART-06) ; la vue sait afficher la mention « produit par l'IA », mais le serveur n'en produit jamais, si bien qu'elle n'apparaît pas.
 - Un flux RSS/Atom ne porte pas de date limite structurée : ses éléments sont restitués « date à confirmer », sans rappel.
 - Un rappel n'est calculé que pour le jour exact (aujourd'hui + N), comme les rappels du radar : un jour sans exécution n'est pas rattrapé.
 - Un `PUT /suivis` sans `rappelsJours` conserve les jours déjà enregistrés ; aucun appel ne rétablit les jours par défaut, qu'il faut renvoyer explicitement (`[30, 7, 1]`).
 - La restriction d'hôte des sources `DATA_CULTURE` porte sur l'adresse initiale : une redirection vers un autre hôte public reste acceptée, sous le garde SSRF de la veille web.
-- ART-01-S1 est prouvé par `GET /api/v1/preferences/rubriques`, lu par la page « Profil » (section « Rubriques de ma veille », présente quand le profil artiste est actif ou qu'une opportunité est ouverte, et relue à chaque changement de profils) mais pas par `/api/v1/me/watch` ; les opportunités paraissent sous `/api/v1/profils/artiste/opportunites`, pas dans la veille principale.
+- ART-01-S1 est prouvé par `GET /api/v1/preferences/rubriques`, lu par la page « Profils » (section « Rubriques de ma veille », présente quand le profil artiste est actif ou qu'une opportunité est ouverte, et relue à chaque changement de profils) mais pas par `/api/v1/me/watch` ; les opportunités paraissent sous `/api/v1/profils/artiste/opportunites`, pas dans la veille principale.
 
 ## Questions ouvertes
 

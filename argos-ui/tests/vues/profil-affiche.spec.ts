@@ -48,7 +48,7 @@ describe('liste des profils de la barre', () => {
 })
 
 describe('liste des profils de la barre : profil désactivé et clavier', () => {
-  test('PRF-22-S3 : désactiver le profil affiché dans « Profil » montre aussitôt celui que rend le serveur', async () => {
+  test('PRF-22-S3 : désactiver le profil affiché dans « Profils » montre aussitôt celui que rend le serveur', async () => {
     compteAuxProfils(['culture', 'developpeur', 'emploi'], 'culture')
     const { wrapper } = await ouvrirApplication('/profil')
     expect(choisie(wrapper)).toBe('culture')

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Choix des profils de veille actifs (PRF-01), première section de la page « Profil » : profils publiés au
+// Choix des profils de veille actifs (PRF-01), première section de la page « Profils » : profils publiés au
 // catalogue, préférences enregistrées sur le serveur. Chaque clic envoie l'ensemble complet des profils demandés ; le serveur décide seul de
 // sa validité (profils publiés, au moins un profil actif) et l'IHM affiche son refus tel quel (arc42 §5.1).
 // La mise en page se choisit dans la vue « Mise en page » (AffichageView). Les profils actifs lus sont signalés à
@@ -70,7 +70,7 @@ onMounted(charger)
 
 <template>
   <section class="card" aria-labelledby="titre-profils">
-    <h1 id="titre-profils">Profil</h1>
+    <h1 id="titre-profils">Profils</h1>
     <h2>Vos profils de veille</h2>
     <p class="muted">
       Ils décident de ce qu’Argos surveille pour vous. Vous pouvez en cumuler plusieurs ; ils ne changent pas vos
