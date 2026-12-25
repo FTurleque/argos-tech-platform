@@ -6,6 +6,7 @@
 | Spec de référence | [`/openspec/specs/profil-artiste/spec.md`](/openspec/specs/profil-artiste/spec.md) |
 | Changements archivés | [`2026-11-17-ajouter-profil-artiste`](/openspec/changes/archive/2026-11-17-ajouter-profil-artiste/proposal.md) ; [`2026-11-26-alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/proposal.md) (ART-07) ; [`2026-11-27-retenir-importer-et-paginer`](/openspec/changes/archive/2026-11-27-retenir-importer-et-paginer/proposal.md) (ART-08) |
 | Changement archivé du 2026-12-07 | [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) (ART-07 modifiée) |
+| Changement en cours, revue des specs | [`corriger-resume-d-opportunite-du-profil-artiste`](/openspec/changes/corriger-resume-d-opportunite-du-profil-artiste/proposal.md) (ART-07 modifiée) |
 | Statut de la capacité | livrée ; vue du profil artiste dans `argos-ui` (ART-07, [EXIGENCE]) |
 | Composants (arc42 §5) | `catalog` (pack), `workspace` (suivis sous RLS), `signal` (registre des sources et opportunités), `impact-engine` (stratégie), `source-ingestion`, `alerting`, `API & Security`, IHM `argos-ui` |
 

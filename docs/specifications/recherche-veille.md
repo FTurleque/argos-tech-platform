@@ -8,6 +8,7 @@
 | Changements archivés | [`2026-11-18-rechercher-et-filtrer`](/openspec/changes/archive/2026-11-18-rechercher-et-filtrer/proposal.md) |
 | Changements archivés, suite | [`durcir-autorisations-et-debits`](/openspec/changes/archive/2026-11-25-durcir-autorisations-et-debits/proposal.md) (RCH-06) |
 | Changement du sprint 10 | [`2026-11-27-accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/proposal.md) (RCH-07) — archivé |
+| Changement en cours, revue des specs | [`ecrire-ordre-des-resultats-de-recherche`](/openspec/changes/ecrire-ordre-des-resultats-de-recherche/proposal.md) (RCH-01 modifiée) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `signal`, `impact-engine`, `API & Security`, `workspace`, `mcp-server`, IHM — couche contenu |
 

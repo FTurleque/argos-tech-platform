@@ -15,6 +15,7 @@
 | Changement archivé du 2026-12-10 | [`suivre-des-entites-cinema`](/openspec/changes/archive/2026-12-10-suivre-des-entites-cinema/proposal.md) (PRF-16 ; voir la fiche [`entites-suivies`](entites-suivies.md)) |
 | Changements archivés du 2026-12-11 | [`enrichir-ma-veille`](/openspec/changes/archive/2026-12-11-enrichir-ma-veille/proposal.md) (PRF-11 à PRF-14) ; [`suivre-des-sujets`](/openspec/changes/archive/2026-12-11-suivre-des-sujets/proposal.md) (PRF-15 ; voir la fiche [`catalogue-sujets`](catalogue-sujets.md)) |
 | Changement archivé du 2026-12-12 | [`afficher-un-profil-a-la-fois`](/openspec/changes/archive/2026-12-12-afficher-un-profil-a-la-fois/proposal.md) (PRF-02 modifiée, PRF-22) |
+| Changement en cours, revue des specs | [`limiter-motifs-des-actualites-a-l-existant`](/openspec/changes/limiter-motifs-des-actualites-a-l-existant/proposal.md) (PRF-23 modifiée) |
 | Statut de la capacité | livrée ; la veille réglementaire ([`veille-reglementaire`](veille-reglementaire.md), livrée) sert le profil `expert-metier` : rappels d'échéance aux membres de l'espace dont le profil est actif (`argos-server/src/main/java/io/argos/alerting/RappelsReglementaires.java`, PRF-06), fiches validées restituées par le serveur MCP |
 | Composants (arc42 §5) | `catalog`, `workspace`, `impact-engine`, `signal`, `API & Security`, `mcp-server` |
 
