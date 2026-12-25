@@ -101,7 +101,7 @@ test('captures du compte jules : Ma veille, Mes abonnements, Profils, Mise en pa
   await capturer(page, enCours, 'ma-veille.webp')
   for (const [adresse, titre, fichier] of [
     ['/abonnements', 'Mes abonnements', 'abonnements.webp'],
-    ['/profil', 'Profil', 'profils.webp'],
+    ['/profil', 'Profils', 'profils.webp'],
     ['/affichage', 'Mise en page', 'mise-en-page.webp'],
     ['/espaces', 'Espaces', 'espaces.webp'],
     ['/poste', 'Réglages du poste', 'poste.webp'],

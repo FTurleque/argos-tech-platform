@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Sections du profil de veille « artiste » dans la page « Profil » (ART-07, PRF-19 ; ART-02, ART-03, ART-05,
+// Sections du profil de veille « artiste » dans la page « Profils » (ART-07, PRF-19 ; ART-02, ART-03, ART-05,
 // ART-06) : choix des disciplines et territoires suivis, opportunités rapprochées, résumé d'une opportunité,
 // sources vérifiées et rubriques de la veille. La page ne monte ce bloc que si le profil est actif ou si une
 // opportunité est demandée : le démonter annule ses lectures. Les rubriques suivent les profils actifs de la page.

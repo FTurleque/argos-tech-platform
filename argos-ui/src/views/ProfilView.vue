@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Page « Profil » (PRF-19) : choix des profils actifs, puis les sections du profil artiste quand ce profil est actif
+// Page « Profils » (PRF-19) : choix des profils actifs, puis les sections du profil artiste quand ce profil est actif
 // ou quand l'adresse désigne une opportunité (lien d'un rappel). Hors de ces deux cas, aucune donnée du profil
 // artiste n'est demandée à l'API. Le serveur décide seul des droits et des refus.
 import { computed, ref } from 'vue'
