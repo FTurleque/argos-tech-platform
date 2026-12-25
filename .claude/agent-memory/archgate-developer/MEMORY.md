@@ -30,3 +30,4 @@
 - [Réécrire un ADR](feedback_reecrire_un_adr.md) — comparer à origin/main par un relecteur neuf ; numéros de points cités dans les specs à corriger
 - [SonarCloud en file](project_sonarcloud_en_file.md) — PR verte mais BLOCKED : analyse absente du dernier commit ; fermer et rouvrir la PR, réactiver l’auto-merge
 - [Portée d’Archgate](project_archgate_portee.md) — `total: 0` ne prouve rien, extraits d’ADR vides ; PMD seul : `pmd:check@seuils-methodes`
+- [Veille des fusions](feedback_veille_fusions.md) — plusieurs PR en fusion auto : boucle de fond qui met à jour celles en retard sur main

@@ -10,6 +10,7 @@
 | Changement archivé du 2026-12-11 | [`suivre-des-sujets`](/openspec/changes/archive/2026-12-11-suivre-des-sujets/proposal.md) (ABO-10) |
 | Changement archivé du 2026-12-12 | [`afficher-un-profil-a-la-fois`](/openspec/changes/archive/2026-12-12-afficher-un-profil-a-la-fois/proposal.md) (ABO-14) |
 | Changements en cours | [`barometres-emploi`](/openspec/changes/barometres-emploi/proposal.md) (ABO-12, [PROPOSITION]) |
+| Changement en cours, revue des specs | [`aligner-libelle-et-refus-des-abonnements`](/openspec/changes/aligner-libelle-et-refus-des-abonnements/proposal.md) (ABO-06 et ABO-13 modifiées) |
 | Statut de la capacité | **livrée**, implémentée dans `argos-server` : paquet `io.argos.workspace.subscription`, autorisations dans `io.argos.api` |
 | Composants (arc42 §5) | `workspace`, `API & Security`, `alerting` (canal et fréquence) |
 | Autres changements archivés | [`2026-12-01-appliquer-arbitrages-sprints-2-3`](/openspec/changes/archive/2026-12-01-appliquer-arbitrages-sprints-2-3/proposal.md) (ABO-09, archivé) |
