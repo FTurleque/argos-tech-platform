@@ -286,7 +286,7 @@ Pile retenue : journaux JSON de Quarkus (`quarkus-logging-json`), Micrometer ave
 | `argos_alertes_envois_total` | `issue` (`envoyee`, `a_retenter`, `en_echec`, `ignoree`) | diffusion des alertes |
 | `argos_ia_appels_total` | `tache` (tâche IA), `issue` | passerelle IA |
 | `argos_ia_duree_seconds` | `tache` | idem |
-| `argos_ia_sorties_rejetees_total` | `tache`, `motif` (`JSON_ILLISIBLE`, `SCHEMA`, `HORS_BORNE`, `LANGUE`, `COPIE_ENTREE`, `LIEN_INCONNU`) | passerelle IA, sortie rejetée par la validation (IAG-09) |
+| `argos_ia_sorties_rejetees_total` | `tache`, `motif` (`COUPEE_A_LA_BORNE`, `JSON_ILLISIBLE`, `SCHEMA`, `HORS_BORNE`, `LANGUE`, `COPIE_ENTREE`, `LIEN_INCONNU`) | passerelle IA, sortie rejetée par la validation (IAG-09) |
 | `argos_traitements_fond_echecs_total` | `traitement` (`synchronisation`) | tâches de fond (ARCH-0053) |
 | `argos_evenements_asynchrones_echecs_total` | `evenement` (nom du type d'événement) | observateurs asynchrones (ARCH-0053) |
 | `argos_purges_lignes_total` | `regle` (nom de la règle de conservation) | `conservation.PurgesConservation`, lignes supprimées par règle (DATA-0056) |
