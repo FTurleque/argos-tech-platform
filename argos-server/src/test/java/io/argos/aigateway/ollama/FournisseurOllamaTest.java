@@ -114,11 +114,11 @@ class FournisseurOllamaTest {
     }
 
     /**
-     * IAG-07-S2 : une génération arrêtée à la borne ({@code done_reason} « length ») est rendue telle quelle ; son texte
-     * coupé n'est plus du JSON conforme et la passerelle le rejette ({@code PasserelleIaUnitaireTest}).
+     * IAG-07-S2 : une génération arrêtée à la borne ({@code done_reason} « length ») est rendue telle quelle et signalée
+     * coupée ; la passerelle la rejette ({@code PasserelleIaUnitaireTest}).
      */
     @Test
-    void iag07S2SortieCoupeeALaBorneRendueTelleQuelle() throws Exception {
+    void iag07S2SortieCoupeeALaBorneRendueTelleQuelleEtSignalee() throws Exception {
         serveur.programmer(CHAT, Stub.succes(json.writeValueAsString(Map.of("model", "qwen2.5:1.5b",
                 "message", Map.of("role", "assistant", "content", "{\"resume\": \"Le paquet glob"), "done", true,
                 "done_reason", "length", "eval_count", JETONS_SORTIE_MAX))));
@@ -127,6 +127,30 @@ class FournisseurOllamaTest {
 
         assertEquals("{\"resume\": \"Le paquet glob", reponse.texte());
         assertEquals(JETONS_SORTIE_MAX, reponse.jetonsSortie());
+        assertTrue(reponse.coupeeALaBorne());
+    }
+
+    /**
+     * IAG-07-S2 : l'arrêt à la borne est signalé même quand le JSON produit est complet ; une génération terminée par
+     * le modèle ({@code done_reason} « stop ») ne l'est pas.
+     */
+    @Test
+    void iag07S2ArretALaBorneSignaleMemeAvecUnJsonComplet() throws Exception {
+        String complet = "{\"resume\": \"Le paquet glob permet une injection.\"}";
+        serveur.programmer(CHAT, Stub.succes(json.writeValueAsString(Map.of("model", "qwen2.5:1.5b",
+                "message", Map.of("role", "assistant", "content", complet), "done", true,
+                "done_reason", "length", "eval_count", JETONS_SORTIE_MAX))));
+
+        FournisseurModele.Reponse coupee = fournisseur.executer(requete());
+
+        assertEquals(complet, coupee.texte());
+        assertTrue(coupee.coupeeALaBorne());
+
+        serveur.programmer(CHAT, Stub.succes(json.writeValueAsString(Map.of("model", "qwen2.5:1.5b",
+                "message", Map.of("role", "assistant", "content", complet), "done", true,
+                "done_reason", "stop", "eval_count", 12))));
+
+        assertFalse(fournisseur.executer(requete()).coupeeALaBorne());
     }
 
     /** Route absente (404), réponse en erreur, réponse sans message ou trop lente : panne signalée par IOException. */

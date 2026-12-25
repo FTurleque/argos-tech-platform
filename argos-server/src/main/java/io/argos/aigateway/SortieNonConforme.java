@@ -8,7 +8,9 @@ final class SortieNonConforme extends Exception {
 
     /** Contrôle qui a rejeté la sortie, repris tel quel par le compteur et le journal de la passerelle. */
     enum Motif {
-        /** Pas de JSON lisible : sortie vide, texte libre ou JSON coupé à la borne de jetons. */
+        /** Génération que le fournisseur signale arrêtée à la borne de jetons, JSON complet ou non (IAG-07). */
+        COUPEE_A_LA_BORNE,
+        /** Pas de JSON lisible : sortie vide, texte libre ou JSON incomplet. */
         JSON_ILLISIBLE,
         /** JSON hors du schéma : pas un objet, champ obligatoire absent ou vide, type ou date non conforme. */
         SCHEMA,
