@@ -9,6 +9,11 @@ import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -104,7 +109,7 @@ class InvitationsTest {
         String erin = Api.idCompte("erin");
         long refusAvant = refus(erin);
         enTantQue("erin").when().post("/api/v1/invitations/" + pourUnTiers + "/acceptation").then().statusCode(404);
-        enTantQue("erin").when().post("/api/v1/invitations/" + java.util.UUID.randomUUID() + "/acceptation").then().statusCode(404);
+        enTantQue("erin").when().post("/api/v1/invitations/" + UUID.randomUUID() + "/acceptation").then().statusCode(404);
         assertEquals(refusAvant, refus(erin), "une invitation introuvable n'est pas un refus d'accès à un espace");
     }
 
@@ -313,19 +318,19 @@ class InvitationsTest {
 
     /** PERF-07 : la lecture d'une page filtre sur espace_id par l'index invitation_espace_idx quand le planificateur le peut. */
     @Test
-    void perf07PlanDeLaPageEmployantLIndexDeLEspace() throws java.sql.SQLException {
+    void perf07PlanDeLaPageEmployantLIndexDeLEspace() throws SQLException {
         String atelier = Api.creerEspace("alice", "Atelier plan");
         soixanteInvitations(atelier, "alice");
 
-        try (java.sql.Connection connexion = baseDeTest.connexionProprietaire()) {
-            try (java.sql.Statement instruction = connexion.createStatement()) {
+        try (Connection connexion = baseDeTest.connexionProprietaire()) {
+            try (Statement instruction = connexion.createStatement()) {
                 instruction.execute("SET enable_seqscan = off");
             }
             StringBuilder plan = new StringBuilder();
-            try (java.sql.PreparedStatement requete = connexion.prepareStatement("EXPLAIN SELECT i.id FROM invitation i"
+            try (PreparedStatement requete = connexion.prepareStatement("EXPLAIN SELECT i.id FROM invitation i"
                     + " WHERE i.espace_id = ?::uuid ORDER BY i.cree_le, i.id LIMIT 50 OFFSET 0")) {
                 requete.setString(1, atelier);
-                try (java.sql.ResultSet lignes = requete.executeQuery()) {
+                try (ResultSet lignes = requete.executeQuery()) {
                     while (lignes.next()) {
                         plan.append(lignes.getString(1)).append(' ');
                     }

@@ -118,7 +118,7 @@ class AlertesImpactsTraitesTest {
     }
 
     private void importer(UUID projet, Instant genere, String... purls) {
-        List<String[]> composants = new java.util.ArrayList<>();
+        List<String[]> composants = new ArrayList<>();
         for (int indice = 0; indice < purls.length; indice++) {
             composants.add(new String[] {"c" + indice, purls[indice]});
         }
