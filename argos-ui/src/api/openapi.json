@@ -8572,7 +8572,15 @@
                 }
               }
             },
-            "description" : "Fiches visibles, de la publication la plus récente à la plus ancienne"
+            "description" : "Fiches visibles, de la publication la plus récente à la plus ancienne",
+            "headers" : {
+              "Argos-Fiches-Restantes" : {
+                "description" : "Présent, de valeur true, quand d'autres fiches visibles répondent aux critères ; absent sinon",
+                "schema" : {
+                  "type" : "boolean"
+                }
+              }
+            }
           },
           "400" : {
             "content" : {

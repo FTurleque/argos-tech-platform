@@ -324,6 +324,47 @@ describe('fiches : liste et filtres', () => {
   })
 })
 
+describe('fiches : annonce des fiches restantes', () => {
+  const validees = (nombre: number) =>
+    Array.from({ length: nombre }, (_, rang) => ({
+      ...FICHE_VALIDEE,
+      id: `37373737-3737-4373-8373-${String(rang).padStart(12, '0')}`,
+    }))
+  const SIGNALEMENT = { 'Argos-Fiches-Restantes': 'true' }
+  const LIGNES = '[data-liste="fiches"] [data-fiche]'
+
+  test('REG-22-S1 : le signalement reçu affiche l’annonce', async () => {
+    const { wrapper } = await ouvrir({ ...lectures(), [`GET ${BASE}/fiches`]: { corps: validees(200), entetes: SIGNALEMENT } })
+
+    expect(wrapper.findAll(LIGNES)).toHaveLength(200)
+    const annonce = texte(wrapper, '[data-limite]')
+    expect(annonce).toContain('200 fiches les plus récentes')
+    expect(annonce).toContain('un filtre montre')
+  })
+
+  test('REG-22-S2 : 200 fiches sans signalement, pas d’annonce', async () => {
+    const { wrapper } = await ouvrir({ ...lectures(), [`GET ${BASE}/fiches`]: { corps: validees(200) } })
+
+    expect(wrapper.findAll(LIGNES)).toHaveLength(200)
+    expect(wrapper.find('[data-limite]').exists()).toBe(false)
+  })
+
+  test('REG-22-S3 : un filtre qui ramène toutes les fiches retire l’annonce', async () => {
+    const { wrapper } = await ouvrir({
+      ...lectures(),
+      [`GET ${BASE}/fiches`]: { corps: validees(200), entetes: SIGNALEMENT },
+      [`GET ${BASE}/fiches?espace=${ESPACE_ID}&limite=200&domaine=paie`]: { corps: validees(10) },
+    })
+    expect(wrapper.find('[data-limite]').exists()).toBe(true)
+
+    await wrapper.get('#filtre-domaine').setValue('paie')
+    await attendre()
+
+    expect(wrapper.findAll(LIGNES)).toHaveLength(10)
+    expect(wrapper.find('[data-limite]').exists()).toBe(false)
+  })
+})
+
 describe('fiches : lecture', () => {
   test('une réponse dépassée par un filtre plus récent est ignorée', async () => {
     const { wrapper } = await ouvrir({
