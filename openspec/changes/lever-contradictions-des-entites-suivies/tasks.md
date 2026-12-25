@@ -49,7 +49,7 @@ Fichiers de test : `argos-server/src/test/java/io/argos/api/EntitesResourceTest.
 
 ## 5. Correctif de code livré à part (Q-3)
 
-- [ ] 5.1 Dans une pull request à part (skills `corriger-bug` et `point-api`) : écrire d'abord le test de contrat qui échoue (la description du paramètre `type` de `GET /api/v1/entites` cite les dix types de `TypeEntite`, ou le paramètre est typé par cette énumération), puis corriger `argos-server/src/main/java/io/argos/api/EntitesResource.java:83` et régénérer `argos-ui/src/api/openapi.json` — couvre ENT-24 [DÉCISION — porteur du projet, 2026-12-24] — vérification : le test échoue avant, passe après
+- [x] 5.1 Dans une pull request à part (skills `corriger-bug` et `point-api`) : écrire d'abord le test de contrat qui échoue (la description du paramètre `type` de `GET /api/v1/entites` cite les dix types de `TypeEntite`, ou le paramètre est typé par cette énumération), puis corriger `argos-server/src/main/java/io/argos/api/EntitesResource.java:83` et régénérer `argos-ui/src/api/openapi.json` — couvre ENT-24 [DÉCISION — porteur du projet, 2026-12-24] — vérification : le test échoue avant, passe après
 
 ## Matrice de traçabilité
 

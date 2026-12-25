@@ -4723,7 +4723,7 @@
             "type" : "integer"
           }
         }, {
-          "description" : "Type d'entité : PERSONNE, FILM, COLLECTION, SERIE, SOCIETE, PLATEFORME, UNIVERS ou MEDIA",
+          "description" : "Type d'entité : PERSONNE, FILM, COLLECTION, SERIE, SOCIETE, PLATEFORME, UNIVERS, MEDIA, ARTISTE ou LABEL",
           "in" : "query",
           "name" : "type",
           "schema" : {
