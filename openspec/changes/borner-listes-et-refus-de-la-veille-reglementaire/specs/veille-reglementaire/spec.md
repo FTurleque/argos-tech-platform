@@ -181,7 +181,7 @@ Source : décision du porteur du projet, 2026-12-24 ; fiche `veille-reglementair
 
 ### Requirement: REG-21 Liste des fiches bornée, fiches restantes signalées
 Le système DOIT (MUST) rendre par `GET /api/v1/reglementaire/fiches` un tableau d'au plus `limite` fiches visibles (de 1 à 200, 50 par défaut), des publications les plus récentes aux plus anciennes, et signaler par l'en-tête de réponse `Argos-Fiches-Restantes: true` que d'autres fiches visibles répondent aux critères ; sinon l'en-tête est absent.
-Source : décision du porteur du projet, 2026-12-24 ; ARCH-0059 (Accepté), point 5 ; REG-13. Statut : [DÉCISION].
+Source : porteur du projet, 2026-12-24 et 2026-12-25 ; ARCH-0059 (Accepté), point 5 ; REG-13. Statut : [DÉCISION].
 
 #### Scenario: REG-21-S1 Deux cents fiches exactement
 - **GIVEN** un membre d'un espace qui compte 200 fiches validées

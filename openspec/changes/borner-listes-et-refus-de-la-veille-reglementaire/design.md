@@ -229,7 +229,7 @@ Pour les tests, le socle fournit déjà ce qu'il faut : `argos-server/src/test/j
 
 ### D1 — Les fiches restantes sont signalées par un en-tête de réponse
 
-- **Statut** : [DÉCISION] pour le principe (porteur du projet, 2026-12-24 : limite de 200 gardée, signalement par un ajout compatible avec les clients installés) ; [PROPOSITION] pour le mécanisme et le nom de l'en-tête (Q-6 de la proposition).
+- **Statut** : [DÉCISION] pour le principe (porteur du projet, 2026-12-24 : limite de 200 gardée, signalement par un ajout compatible avec les clients installés) ; [DÉCISION] pour le nom de l'en-tête (porteur du projet, 2026-12-25, Q-6 de la proposition) ; [PROPOSITION] pour le reste du mécanisme.
 - **Choix** : la réponse 200 de `GET /api/v1/reglementaire/fiches` porte l'en-tête `Argos-Fiches-Restantes: true` quand d'autres fiches visibles répondent aux critères ; l'en-tête est absent sinon. Le corps reste un tableau.
 - **Justification** (REG-21) : un client installé lit le corps comme un tableau ; un en-tête qu'il ne connaît pas est ignoré. ARCH-0059 (Accepté) est respecté : son point 5 garde `limite` pour les fiches réglementaires, son point 2 ne fixe les champs que des réponses paginées, et aucun point n'interdit un en-tête.
 - **Alternatives écartées** : envelopper le tableau dans un objet (`fiches`, `reste`) — le corps change de forme, ce qui casse l'IHM des postes desktop déjà installés et revient sur le point 5 d'ARCH-0059 ; l'en-tête standard `Link` avec `rel="next"` — il désigne l'adresse d'une suite, or la route n'a ni page ni curseur, seulement `limite` ; laisser l'IHM demander une fiche de plus que ce qu'elle affiche — la borne de 200 devrait monter à 201, contre la décision.
@@ -276,7 +276,6 @@ Pour les tests, le socle fournit déjà ce qu'il faut : `argos-server/src/test/j
 
 - L'en-tête n'est pas lisible par le desktop si la propriété CORS manque → tâche 3.3 et test de la réponse à une demande d'origine `app://argos`.
 - Une annonce qui ne s'affiche plus sur un desktop mis à jour avant son serveur → ordre de mise à jour rappelé dans « Compatibilité ».
-- Le nom de l'en-tête change après la réponse à Q-6 → il n'apparaît que dans le delta, le contrat, la ressource, le client de l'IHM et leurs tests.
 - Un test de borne coûteux (100 domaines, 200 règles, 50 experts membres, 201 fiches) → poser l'état par la base de test quand la route n'est pas l'objet du scénario, et n'appeler l'API que pour la demande à la borne.
 - Un test de fenêtre qui dépend de la date réelle (REG-20-S3, S4, REG-23, REG-24) → passer le jour courant à `collecter` et à la tâche des rappels, comme `CollecteReglementaireTest#jourEnEchecHorsDeLaFenetreDeRepriseAbandonne`.
 - Chevauchement avec `borner-envoi-et-liens-des-alertes` → ce delta ne recopie pas REG-14.
@@ -333,4 +332,4 @@ Niveau « intégration » : application démarrée et base réelle, comme `argos
 
 ## Questions ouvertes
 
-Aucune question propre à la conception ; Q-1 à Q-5 de la proposition sont répondues, Q-6 (nom de l'en-tête) reste ouverte.
+Aucune question propre à la conception ; Q-1 à Q-5 de la proposition sont répondues, Q-6 (nom de l'en-tête) l'est le 2026-12-25.

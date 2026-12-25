@@ -30,7 +30,7 @@ Partie touchée par toutes les tâches : « Alertes et diffusion » (`alerting`)
 - [ ] 5.2 Reporter DC-2 dans DF-ALR-2 (diagramme, tableau des transitions, retrait de la phrase « écrit `ENVOYEE` sans lire l'état de départ ») et DC-1 dans un nouveau DF-ALR-5 de la fiche ; ajouter DF-ALR-5 à l'inventaire des diagrammes de `/docs/specifications/README.md` — vérification : `node scripts/verifier-docs.mjs` sans erreur, rendu regardé.
 - [x] 5.3 Mettre à jour le registre `/docs/specifications/README.md` : ligne de la capacité `alertes-digests` et inventaire OpenSpec (changement actif) — vérification : `node scripts/verifier-docs.mjs` sans erreur (RI-5, RI-6, RI-10).
 - [ ] 5.4 Chercher « tentatives », « remise » et « lien » dans `docs/architecture/arc42/`, `docs/user/` et le glossaire, et corriger ce qui contredit ALR-13 à ALR-15 ; aucun écart relevé à la rédaction (arc42 §6.1.1 dit « nouvelles tentatives bornées, puis EN_ECHEC ») — vérification : `node scripts/verifier-docs.mjs` sans erreur.
-- [ ] 5.5 Reporter dans la fiche les réponses du porteur aux questions Q-1 à Q-3 de la proposition (2026-12-24 : délais validés, plafond de 30 minutes simple réglage, limite de 5 pour tout e-mail) et lui poser Q-4 — couvre ALR-13, ALR-14 — vérification : réponses datées dans la fiche.
+- [ ] 5.5 Reporter dans la fiche les réponses du porteur aux questions Q-1 à Q-4 de la proposition (2026-12-24 : délais validés, plafond de 30 minutes simple réglage, limite de 5 pour tout e-mail ; 2026-12-25 : sources d'ALR-02 et d'ALR-03) — couvre ALR-13, ALR-14 — vérification : réponses datées dans la fiche.
 
 ## 6. Vérifications d'intégration
 

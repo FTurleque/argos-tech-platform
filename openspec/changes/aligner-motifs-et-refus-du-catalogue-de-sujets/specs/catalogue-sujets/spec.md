@@ -70,8 +70,8 @@ Source : porteur, 2026-11-29 et 2026-12-11 ; ARCH-0059 (Accepté) ; AFF-02. Stat
 - **AND** aucun sujet n'est restitué
 
 ### Requirement: SUJ-03 Suivre un sujet
-Le système DOIT (MUST) créer, quand un utilisateur suit un sujet, un abonnement personnel actif dont l'unique critère est le sujet (filtre `SUJET`), avec le canal et la fréquence par défaut, et activer pour lui le profil de veille du sujet s'il ne l'a pas activé. Suivre un sujet déjà suivi NE DOIT PAS (MUST NOT) créer de second abonnement ; un suivi suspendu est réactivé.
-Source : demande du porteur du projet, 2026-11-29 ; ABO-04 ; PRF-01. Statut : [EXIGENCE].
+Le système DOIT (MUST) créer, quand un utilisateur suit un sujet, un abonnement personnel actif dont l'unique critère est le sujet (filtre `SUJET`), avec le canal `in_app` et la fréquence `daily`, et activer pour lui le profil de veille du sujet s'il ne l'a pas activé. Suivre un sujet déjà suivi NE DOIT PAS (MUST NOT) créer de second abonnement ; un suivi suspendu est réactivé.
+Source : porteur du projet, 2026-11-29 et 2026-12-25 ; ABO-04 ; PRF-01. Statut : [EXIGENCE].
 
 #### Scenario: SUJ-03-S1 Premier suivi
 - **GIVEN** `bea`, profil `developpeur` inactif, qui ne suit pas `python`

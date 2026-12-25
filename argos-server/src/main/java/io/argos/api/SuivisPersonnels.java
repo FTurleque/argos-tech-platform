@@ -24,10 +24,10 @@ class SuivisPersonnels {
     /** Portée d'un abonnement personnel. */
     static final String PORTEE_PERSONNELLE = "PERSONAL";
 
-    /** Canal des suivis créés ; aucune source ne le fixe ([QUESTION] Q-8 de {@code suivre-des-sujets}). */
+    /** Canal des suivis créés (SUJ-03). */
     static final String CANAL_PAR_DEFAUT = "in_app";
 
-    /** Fréquence des suivis créés ; aucune source ne la fixe ([QUESTION] Q-8 de {@code suivre-des-sujets}). */
+    /** Fréquence des suivis créés (SUJ-03). */
     static final String FREQUENCE_PAR_DEFAUT = "daily";
 
     /** Création, par le service des abonnements, du suivi d'un type d'objet. */
