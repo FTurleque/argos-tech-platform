@@ -165,9 +165,15 @@ public class PasserelleIa {
         return conclure(demande, prompt, trace, reponseModele.get(), filtrage);
     }
 
-    /** Valide la sortie du modèle contre le schéma de la tâche, la trace, puis rend la réponse ou le rejet. */
+    /**
+     * Rejette une sortie arrêtée à la borne de jetons (IAG-07), valide les autres contre le schéma de la tâche, trace,
+     * puis rend la réponse ou le rejet.
+     */
     private ReponseIa conclure(DemandeIa demande, PromptIa prompt, Trace trace, FournisseurModele.Reponse brute,
             EntreesFiltrees filtrage) {
+        if (brute.coupeeALaBorne()) {
+            return trace.rejet(SortieNonConforme.Motif.COUPEE_A_LA_BORNE, brute, filtrage.masquees());
+        }
         Map<String, String> champs;
         try {
             champs = ValidationSortie.valider(json, prompt, brute.texte(),
@@ -346,11 +352,11 @@ public class PasserelleIa {
             return ReponseIa.refus(issue, modele, prompt.version());
         }
 
-        /** Sortie rejetée par la validation : comptée et journalisée par son motif, sans le texte du modèle (IAG-09). */
+        /** Sortie rejetée : comptée et journalisée par son motif, sans le texte du modèle (IAG-09). */
         ReponseIa rejet(SortieNonConforme.Motif motif, FournisseurModele.Reponse brute, int masquees) {
             Counter.builder("argos.ia.sorties.rejetees").description("Sorties de modèle rejetées, par tâche et par motif")
                     .tag("tache", prompt.tache()).tag("motif", motif.name()).register(metriques).increment();
-            LOG.infof("sortie non conforme au schéma de la tâche %s v%d : rejetée, motif %s (%d jetons de sortie sur %d)",
+            LOG.infof("sortie du modèle pour la tâche %s v%d : rejetée, motif %s (%d jetons de sortie sur %d)",
                     prompt.tache(), prompt.version(), motif, brute.jetonsSortie(), bornes.jetonsSortieMax(prompt.tache()));
             enregistrer(Issue.SORTIE_INVALIDE, brute, masquees);
             return ReponseIa.refus(Issue.SORTIE_INVALIDE, brute.modele(), prompt.version());

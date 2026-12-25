@@ -15,15 +15,24 @@ public interface FournisseurModele {
 
     /**
      * Requête : tâche, modèle, consignes système, message utilisateur (données balisées), schéma JSON de sortie et nombre
-     * maximal de jetons que le modèle peut produire (IAG-07) ; une sortie coupée à cette borne n'est plus conforme au
-     * schéma et la passerelle la rejette. La tâche permet au fournisseur de reconnaître les demandes qu'il sert.
+     * maximal de jetons que le modèle peut produire (IAG-07) ; la passerelle rejette une sortie coupée à cette borne.
+     * La tâche permet au fournisseur de reconnaître les demandes qu'il sert.
      */
     record Requete(String tache, String modele, String consignes, String message, Map<String, Object> schema,
             int jetonsSortieMax) {
     }
 
-    /** Réponse brute : texte produit, modèle effectif, jetons d'entrée et de sortie, coût en euros. */
-    record Reponse(String texte, String modele, int jetonsEntree, int jetonsSortie, BigDecimal coutEur) {
+    /**
+     * Réponse brute : texte produit, modèle effectif, jetons d'entrée et de sortie, coût en euros, et arrêt de la
+     * génération à la borne de jetons quand le fournisseur le signale (IAG-07).
+     */
+    record Reponse(String texte, String modele, int jetonsEntree, int jetonsSortie, BigDecimal coutEur,
+            boolean coupeeALaBorne) {
+
+        /** Réponse d'une génération que le fournisseur ne signale pas arrêtée à la borne. */
+        public Reponse(String texte, String modele, int jetonsEntree, int jetonsSortie, BigDecimal coutEur) {
+            this(texte, modele, jetonsEntree, jetonsSortie, coutEur, false);
+        }
     }
 
     /**
