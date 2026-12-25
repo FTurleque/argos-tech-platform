@@ -9,6 +9,10 @@ import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +31,9 @@ import io.restassured.response.ValidatableResponse;
 import org.junit.jupiter.api.Test;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.EnParallele;
+import io.argos.testsupport.HorlogeReglable;
+import io.argos.testsupport.Substitution;
+import io.argos.workspace.EspacesService;
 
 /** ACC-05 : invitations et révocation. */
 @QuarkusTest
@@ -34,6 +41,9 @@ class InvitationsTest {
 
     @Inject
     TestDb baseDeTest;
+
+    @Inject
+    EspacesService espaces;
 
     /** ACC-05-S1 : invité comme lecteur, l'utilisateur accepte et voit l'espace en lecture seule. */
     @Test
@@ -98,8 +108,49 @@ class InvitationsTest {
         assertEquals(refusAvant, refus(erin), "une invitation introuvable n'est pas un refus d'accès à un espace");
     }
 
+    /** ACC-05-S6 : un non-membre reçoit 404 même quand sa saisie est invalide ; l'administrateur reçoit 400. */
+    @Test
+    void acc05S6SaisieInvalideDUnNonMembre() {
+        String atelier = Api.creerEspace("alice", "Atelier des saisies");
+        Api.assurerCompte("erin");
+        String erin = Api.idCompte("erin");
+        long refusAvant = refus(erin);
+        String invitations = "/api/v1/espaces/" + atelier + "/invitations";
+
+        enTantQue("erin").contentType(ContentType.JSON).body(Map.of("email", "pas-une-adresse", "role", "LECTEUR"))
+                .when().post(invitations).then().statusCode(404).body("code", equalTo("INTROUVABLE"));
+        enTantQue("erin").contentType(ContentType.JSON).body(Map.of("email", "valide@argos.test"))
+                .when().post(invitations).then().statusCode(404).body("code", equalTo("INTROUVABLE"));
+
+        assertEquals(refusAvant + 2, refus(erin), "chaque demande d'un non-membre est un refus journalisé");
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM invitation WHERE espace_id = ?", UUID.fromString(atelier)));
+        enTantQue("alice").contentType(ContentType.JSON).body(Map.of("email", "pas-une-adresse", "role", "LECTEUR"))
+                .when().post(invitations).then().statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
+    }
+
+    /** ACC-29 : l'échéance d'une invitation part de l'horloge du serveur, celle qui juge ensuite son expiration. */
+    @Test
+    void lEcheanceSuitLHorlogeInjectee() {
+        Api.assurerCompte("erin");
+        Instant depart = Instant.now().truncatedTo(ChronoUnit.SECONDS).plus(Duration.ofDays(400));
+        HorlogeReglable horloge = new HorlogeReglable(depart, ZoneOffset.UTC);
+        Instant echeance = depart.plus(Duration.ofDays(14));
+        try (Substitution substitution = Substitution.remplacer(espaces, "horloge", horloge)) {
+            String atelier = Api.creerEspace("alice", "Atelier de l'horloge");
+            String invitation = Api.inviter("alice", atelier, "erin@argos.test", "LECTEUR");
+
+            assertEquals(String.valueOf(echeance.getEpochSecond()), baseDeTest.string(
+                    "SELECT extract(epoch FROM expire_le)::bigint::text FROM invitation WHERE id = ?", UUID.fromString(invitation)));
+            horloge.regler(echeance);
+            enTantQue("erin").when().post("/api/v1/invitations/" + invitation + "/acceptation")
+                    .then().statusCode(409).body("code", equalTo("INVITATION_EXPIREE"));
+            horloge.regler(echeance.minusSeconds(1));
+            Api.accepter("erin", invitation);
+        }
+    }
+
     private long refus(String compte) {
-        return baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = '" + compte + "'");
+        return baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = ?", UUID.fromString(compte));
     }
 
     /** Une invitation révoquée ne peut plus être acceptée. */

@@ -11,8 +11,9 @@ import org.junit.jupiter.api.Test;
 import io.argos.commun.DonneeInvalide;
 
 /**
- * Saisies refusées par le service des espaces avant tout accès à la base (ACC-03, ACC-05) : nom d'espace vide, blanc
- * ou trop long, adresse d'invitation invalide, rôle absent. Le service est construit sans base : une saisie qui
+ * Saisies refusées par le service des espaces (ACC-03, ACC-05) : nom d'espace vide, blanc ou trop long, adresse
+ * d'invitation invalide, rôle absent. L'appartenance se juge avant la saisie d'une invitation ou d'un changement de
+ * rôle : le service la tient ici pour acquise, au rôle d'administrateur. Il est construit sans base : une saisie qui
  * l'atteindrait échouerait autrement que par {@link DonneeInvalide}.
  */
 class EspacesServiceUnitaireTest {
@@ -21,7 +22,12 @@ class EspacesServiceUnitaireTest {
 
     private static final int LONGUEUR_MAX_ADRESSE = 254;
 
-    private final EspacesService espaces = new EspacesService();
+    private final EspacesService espaces = new EspacesService() {
+        @Override
+        public Role exiger(Compte compte, UUID espaceId, Role minimum) {
+            return Role.ADMINISTRATEUR;
+        }
+    };
     private final Compte alice = new Compte(UUID.randomUUID(), "alice", "alice", "alice@argos.test", false, null);
     private final UUID espace = UUID.randomUUID();
 
