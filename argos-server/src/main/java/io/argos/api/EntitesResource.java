@@ -80,7 +80,7 @@ public class EntitesResource extends RessourceLimiteeParCompte {
         @QueryParam("q")
         String texte;
 
-        @Parameter(description = "Type d'entité : PERSONNE, FILM, COLLECTION, SERIE, SOCIETE, PLATEFORME, UNIVERS ou MEDIA")
+        @Parameter(description = "Type d'entité : PERSONNE, FILM, COLLECTION, SERIE, SOCIETE, PLATEFORME, UNIVERS, MEDIA, ARTISTE ou LABEL")
         @QueryParam("type")
         String type;
 
