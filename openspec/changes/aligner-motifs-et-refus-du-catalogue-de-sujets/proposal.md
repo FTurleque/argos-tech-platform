@@ -45,7 +45,7 @@ Non applicable — aucune capacité nouvelle.
 ### Exclu
 
 - **Tout code de production autre que le correctif de SUJ-04-S5** : le reste du changement décrit l'existant.
-- **Canal et fréquence par défaut d'un suivi (SUJ-03, constat c)** : aucune source ne fixe ces valeurs ; Q-1 ci-dessous, pas une valeur écrite.
+- **Canal et fréquence par défaut d'un suivi (SUJ-03, constat c)** : SUJ-03 porte le canal `in_app` et la fréquence `daily`, valeurs du code (Q-1 ci-dessous).
 - **Scission de SUJ-12 (constat c, non atomique)** : huit scénarios à répartir entre collecte, restitution, isolement et validation du catalogue des sources ; la scission n'est pas simple et demande son propre changement.
 - **SUJ-13, « une fois livrés » (constat c)** : retirer ce récit suppose de constater ce que « Gérer l'actualité » présente pour la musique et les baromètres de l'emploi, alors que le changement `barometres-emploi` est encore actif ; à traiter à son archivage.
 - **Bornes de la fenêtre de 30 jours de SUJ-06** : la date retenue pour compter un élément est une question ouverte de la fiche (Q-17) ; aucun scénario aux bornes tant qu'elle l'est.
@@ -59,7 +59,7 @@ Non applicable — aucune capacité nouvelle.
 | Utilisateur connecté | reçoit les refus décrits (401, 404, 409, 400, 429) et les indicateurs des vignettes | [EXISTANT] — `argos-server/src/main/java/io/argos/api/SujetsResource.java` |
 | Administrateur d'espace | son abonnement d'équipe rend un sujet « inclus » pour les membres, et pour eux seuls | [EXISTANT] — `SujetsResourceTest#unAbonnementDEquipeNInclutPasLesNonMembres` |
 | Exploitant | publie les fiches, dont celles qui n'ont qu'une source éditoriale pour critère | [EXISTANT] — `argos-server/src/main/java/io/argos/catalog/sujet/ValidateurSujets.java` |
-| Porteur du projet | a tranché les motifs d'« Actualités » et répondu aux questions Q-2 à Q-5 ; Q-1 lui reste posée | [DÉCISION] du 2026-12-24 |
+| Porteur du projet | a tranché les motifs d'« Actualités » et répondu aux questions Q-2 à Q-5, puis à Q-1 | [DÉCISION] du 2026-12-24 et du 2026-12-25 |
 
 ## Sources et preuves
 
@@ -73,7 +73,7 @@ Non applicable — aucune capacité nouvelle.
 | Texte cherché borné à 100 caractères | [DÉCISION] | décision du porteur du projet, 2026-12-24 (Q-3) ; `argos-server/src/main/java/io/argos/api/SujetsResource.java:42` ; `SujetsResourceTest#parametresInvalides` |
 | `suivis` limité à `true` et `false` | [EXISTANT] | `SujetsResourceTest#parametresInvalides` ; fiche, « Entrées, sorties et validations » |
 | Seuil de 5 comptes, appliqué en base | [EXIGENCE] | SUJ-06 (D-3 du porteur, 2026-11-29) ; `argos-server/src/main/resources/db/migration/V42__statistiques_des_sujets.sql` |
-| Canal `in_app` et fréquence `daily` d'un suivi | [QUESTION] | Q-1 ; le code les nomme provisoires, `argos-server/src/main/java/io/argos/api/SuivisPersonnels.java:27` |
+| Canal `in_app` et fréquence `daily` d'un suivi | [DÉCISION] | Q-1, porteur du projet, 2026-12-25 ; `argos-server/src/main/java/io/argos/api/SuivisPersonnels.java:27` |
 | Limite de 60 requêtes par minute et par compte, refus 429 `LIMITE_DEBIT` avec `Retry-After` | [DÉCISION] | décision du porteur du projet, 2026-12-24 (Q-2) ; `argos-server/src/main/resources/application.properties:339` ; `argos-server/src/main/java/io/argos/api/GestionErreurs.java:86-93` ; `LimiteDebitSujetsTest` |
 | Ne plus suivre un sujet retiré du catalogue supprime l'abonnement personnel (204) | [DÉCISION] | décision du porteur du projet, 2026-12-24 (Q-4) ; défaut du code : `argos-server/src/main/java/io/argos/api/SuiviDesSujets.java:106-109` |
 
@@ -109,7 +109,7 @@ Allégée — le changement est local à la fin de suivi d'un sujet : il écrit 
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | Canal et fréquence par défaut de l'abonnement créé par un suivi (SUJ-03) : le code emploie `in_app` et `daily` et les dit provisoires. Quelles valeurs l'exigence doit-elle porter ? Reprend Q-8 de la fiche. | non : SUJ-03 garde « par défaut » sans valeur ; ouverte | porteur du projet |
+| Q-1 | Canal et fréquence par défaut de l'abonnement créé par un suivi (SUJ-03) : le code emploie `in_app` et `daily`. Quelles valeurs l'exigence doit-elle porter ? Reprend Q-8 de la fiche. | non ; répondue le 2026-12-25 : les valeurs du code, inscrites dans SUJ-03 | porteur du projet |
 | Q-2 | Limite de débit de `/api/v1/sujets` : le code refuse en 429 au-delà de 60 requêtes par minute et par compte. Cette valeur est-elle validée comme exigence, à l'image des limites validées le 2026-12-24 ? Reprend Q-14 de la fiche. | non — répondue le 2026-12-24 : oui, 60 requêtes par minute et par compte, validée à sa valeur ; SUJ-16 | porteur du projet |
 | Q-3 | Borne de 100 caractères du texte cherché (SUJ-15) : présente dans le code et la fiche, absente de la liste des limites validées le 2026-12-24. Est-elle confirmée ? | non — répondue le 2026-12-24 : oui, la borne de 100 caractères est validée ; SUJ-15 est une [EXIGENCE] | porteur du projet |
 | Q-4 | Ne plus suivre un sujet retiré du catalogue répond 404 et laisse l'abonnement (SUJ-08). Est-ce voulu, ou la fin de suivi doit-elle rester possible depuis cette route ? | non — répondue le 2026-12-24 : c'est un défaut à corriger ; ne plus suivre un sujet retiré supprime l'abonnement personnel et répond 204 (SUJ-04-S5, tâche 3.1), un identifiant jamais publié et non suivi reste un 404 (SUJ-04-S3) | porteur du projet |

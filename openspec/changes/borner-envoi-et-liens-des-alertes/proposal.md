@@ -41,7 +41,7 @@ Non applicable — aucune capacité créée.
 
 - ALR-02-S1 (type g, « article » dans le scénario, avis sans PURL dans le test) et le mot « actualité » d'ALR-04-S1 : ils dépendent de la question Q-5 de la fiche, qui reste ouverte.
 - Le plafond de 30 minutes du délai entre deux tentatives (`argos.alerting.envoi.delai-max`) : simple réglage, sans exigence (décision du porteur du projet, 2026-12-24, Q-2).
-- Les lignes Source d'ALR-02 (« arc42 §11 (bruit) ») et d'ALR-03 (« dossier v2.4 §8.4 », hors dépôt), type f : la source de remplacement n'est dans aucun document du dépôt (Q-4).
+- Les lignes Source d'ALR-02 et d'ALR-03, type f : elles citent la décision du porteur du projet du 2026-12-25 (Q-4), écrite dans la spec en vigueur hors de ce delta.
 - ALR-10 (type c, deux « DOIT ») : la scinder déplace le scénario ALR-10-S2 sous un nouvel identifiant, par REMOVED puis ADDED, pour un gain de forme seulement.
 - ALR-06 reste non atomique (deux canaux, lien, cloisonnement) : les scénarios ajoutés la couvrent sans la scinder.
 - Le délai d'envoi de 10 s, le bail de 5 minutes d'une tentative, l'intervalle d'une minute de la tâche d'envoi et les échecs définitifs (adresse absente, contenu illisible) : décrits par la fiche, non relevés par la revue.
@@ -54,7 +54,7 @@ Non applicable — aucune capacité créée.
 | Utilisateur | destinataire des alertes ; consulte une alerte en échec d'envoi | [EXISTANT] — `argos-server/src/main/java/io/argos/api/AlertesResource.java` |
 | Client desktop | lit les alertes du canal du poste et confirme leur remise | [EXISTANT] — `argos-server/src/main/java/io/argos/alerting/ConsultationAlertes.java#remettre` |
 | Serveur de messagerie | relais SMTP dont l'indisponibilité déclenche les nouvelles tentatives | [EXISTANT] — `argos-server/src/main/java/io/argos/alerting/CanalEmail.java` |
-| Porteur du projet | valide les bornes ; a répondu aux questions Q-1 à Q-3, Q-4 reste ouverte | [DÉCISION] du 2026-12-24 |
+| Porteur du projet | valide les bornes ; a répondu aux questions Q-1 à Q-3, puis à Q-4 | [DÉCISION] du 2026-12-24 et du 2026-12-25 |
 
 ## Sources et preuves
 
@@ -103,4 +103,4 @@ Allégée — le changement est local à la partie « Alertes et diffusion » et
 | Q-1 | [QUESTION] Les délais entre deux tentatives d'envoi lus dans le code (1 minute après le premier échec, doublée à chaque échec : 1, 2, 4, 8 minutes) sont-ils validés comme exigence ? | non — répondue le 2026-12-24 : oui, les délais de 1, 2, 4 et 8 minutes sont validés à leur valeur ; ALR-14 est une [EXIGENCE] | porteur du projet |
 | Q-2 | [QUESTION] Le plafond de 30 minutes (`argos.alerting.envoi.delai-max`), jamais atteint avec cinq tentatives, est-il à exiger, à garder comme simple réglage ou à retirer ? | non — répondue le 2026-12-24 : il reste un simple réglage, sans exigence | porteur du projet |
 | Q-3 | [QUESTION] La limite de cinq tentatives est écrite pour tout message envoyé par e-mail (alerte, résumé, rappel, annonce), comme le code l'applique, alors que la décision nomme « l'envoi d'une alerte » : cette portée est-elle confirmée ? | non — répondue le 2026-12-24 : oui, la limite vaut pour tout e-mail (alerte, résumé, rappel, annonce) ; ALR-13 inchangée | porteur du projet |
-| Q-4 | [QUESTION] Par quelles sources du dépôt remplacer « arc42 §11 (bruit) » (ALR-02) et « dossier v2.4 §8.4 » (ALR-03) ? | non : hors périmètre ; ouverte | porteur du projet |
+| Q-4 | [QUESTION] Par quelles sources du dépôt remplacer « arc42 §11 (bruit) » (ALR-02) et « dossier v2.4 §8.4 » (ALR-03) ? | non ; répondue le 2026-12-25 : la décision du porteur de ce jour, qui confirme les deux exigences | porteur du projet |

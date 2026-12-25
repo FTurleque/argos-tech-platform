@@ -26,7 +26,7 @@ Motivation : [proposal.md](proposal.md). Chaque ligne est [EXISTANT], lue dans l
 | SUJ-16-S1 à SUJ-16-S5 | chaque route compte la requête du compte avant de valider ses paramètres ; au-delà de la limite sur une fenêtre glissante d'une minute, 429 `LIMITE_DEBIT` avec `Retry-After: 60`, refus journalisé ; une requête refusée en 429 n'est pas comptée | `api/SujetsResource.java:82-84`, `:97`, `:118`, `:138` ; `api/RessourceLimiteeParCompte.java:46-50` ; `commun/securite/LimiteurDebit.java:24`, `:62-79` ; `api/GestionErreurs.java:86-93` ; `argos-server/src/main/resources/application.properties:339` | `api/LimiteDebitSujetsTest.java` (limite réglée à 3 : requête invalide comptée, autre compte servi) ; `commun/securite/LimiteurDebitTest.java:17` (fenêtre glissante) ; aucun à 60 |
 | SUJ-15-S3, SUJ-15-S4 | `suivis` absent, vide ou `false` vaut faux, `true` vaut vrai, toute autre valeur est refusée | `api/SujetsResource.java:61-69` | `api/SujetsResourceTest.java:313` (`peut-etre`) ; aucun pour la valeur vide |
 
-Valeurs lues dans le code et non reprises dans la spec, faute de source : canal `in_app` et fréquence `daily` (`api/SuivisPersonnels.java:27-31`, Q-1 de la proposition). La limite de 60 requêtes par minute et par compte et la borne de 100 caractères sont validées à leur valeur (décision du porteur du projet, 2026-12-24) : SUJ-16 et SUJ-15.
+Le canal `in_app` et la fréquence `daily` d'un suivi (`api/SuivisPersonnels.java:27-31`) sont validés à leur valeur (décision du porteur du projet, 2026-12-25, Q-1 de la proposition) : SUJ-03. La limite de 60 requêtes par minute et par compte et la borne de 100 caractères sont validées à leur valeur (décision du porteur du projet, 2026-12-24) : SUJ-16 et SUJ-15.
 
 ## Exigences couvertes
 
@@ -233,7 +233,6 @@ Le correctif n'écrit aucun mécanisme : `SuivisPersonnels.nePlusSuivre` rend d�
 ## Risques
 
 - [Un renommage de test fait perdre une assertion] → les tâches scindent sans retirer d'assertion, et chaque scénario garde une assertion positive à côté de son refus.
-- [La réponse à Q-1 change le comportement] → elle ouvre un changement avec code ; ce delta ne fige ni canal ni fréquence.
 - [Le correctif de SUJ-04-S5 supprime l'abonnement d'un autre compte] → `SuivisPersonnels.nePlusSuivre` ne lit que les abonnements personnels de l'appelant ; le test de la tâche 3.1 garde l'abonnement d'un second compte au même sujet retiré.
 
 ## Écarts code / tests / specs / documentation
@@ -283,4 +282,4 @@ Tous les tests du serveur cités sont de même nature que l'existant : applicati
 
 ## Questions ouvertes
 
-Aucune question propre à la conception : les cinq questions du changement sont dans [proposal.md](proposal.md#questions-ouvertes) ; Q-2 à Q-5 sont répondues le 2026-12-24, Q-1 reste ouverte.
+Aucune question propre à la conception : les cinq questions du changement sont dans [proposal.md](proposal.md#questions-ouvertes) ; Q-2 à Q-5 sont répondues le 2026-12-24, Q-1 le 2026-12-25.

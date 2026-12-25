@@ -53,7 +53,7 @@ Motivation : voir [`proposal.md`](/openspec/changes/borner-envoi-et-liens-des-al
 
 **Non-objectifs :**
 - Modifier le code de production : le correctif de la remise vit dans la branche `fix/remise-alerte-annulee`.
-- Trancher Q-5 de la fiche (« actualité »), ni la question Q-4 de la proposition.
+- Trancher Q-5 de la fiche (« actualité »).
 - Exiger le plafond de 30 minutes du délai : il reste un simple réglage (décision du porteur du projet, 2026-12-24, Q-2).
 
 ## Composants impactés, responsabilités et frontières
@@ -283,4 +283,4 @@ Aucun test n'a été exécuté pour rédiger ce changement : les faits viennent 
 
 ## Questions ouvertes
 
-Aucune autre que Q-4 de la proposition ; Q-1 à Q-3 sont répondues le 2026-12-24.
+Aucune : Q-1 à Q-3 de la proposition sont répondues le 2026-12-24, Q-4 le 2026-12-25.

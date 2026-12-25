@@ -81,4 +81,3 @@ Les scénarios déjà présents dans la spec de référence et repris sans chang
 - Les exigences de ce changement portent déjà [EXIGENCE] ; dans la fiche, basculer en [EXISTANT] les lignes dont le test nommé existe et passe.
 - Archiver le changement uniquement sur demande explicite du porteur, après revue (`openspec archive aligner-motifs-et-refus-du-catalogue-de-sujets`).
 - Après archivage, remplacer dans la fiche et le registre les liens vers `/openspec/changes/aligner-motifs-et-refus-du-catalogue-de-sujets/` par la spec principale ou le dossier d'archive, puis exécuter `node scripts/verifier-docs.mjs`.
-- La réponse du porteur à Q-1 de la proposition ouvre, si elle change le comportement, un changement avec code.
