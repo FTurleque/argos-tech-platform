@@ -20,10 +20,11 @@ export interface AppelApi {
   entetes: Record<string, string>
 }
 
-/** Réponse de l'API simulée : statut (200 par défaut) et corps JSON (aucun pour un 204). */
+/** Réponse de l'API simulée : statut (200 par défaut), corps JSON (aucun pour un 204) et en-têtes de réponse en plus. */
 export interface ReponseSimulee {
   statut?: number
   corps?: unknown
+  entetes?: Record<string, string>
 }
 
 /** Réponse fixe, ou calculée à partir de l'appel. */
@@ -46,7 +47,8 @@ function lireEntetes(entetes: HeadersInit | undefined): Record<string, string> {
 function reponseHttp(reponse: ReponseSimulee): Response {
   const statut = reponse.statut ?? STATUT_OK
   if (statut === STATUT_SANS_CONTENU) return new Response(null, { status: statut })
-  return new Response(JSON.stringify(reponse.corps ?? null), { status: statut, headers: { 'Content-Type': 'application/json' } })
+  const entetes = { 'Content-Type': 'application/json', ...reponse.entetes }
+  return new Response(JSON.stringify(reponse.corps ?? null), { status: statut, headers: entetes })
 }
 
 function repondre(table: TableApi, appel: AppelApi): ReponseSimulee {

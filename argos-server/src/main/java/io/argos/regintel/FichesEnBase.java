@@ -71,6 +71,15 @@ public class FichesEnBase implements FichesReglementaires {
             LocalDate effetJusqua, int limite) {
     }
 
+    /**
+     * Fiches d'une liste bornée par {@link Criteres#limite()} (REG-21).
+     *
+     * @param fiches    fiches restituées, au plus la limite demandée
+     * @param restantes vrai quand d'autres fiches visibles du compte répondent aux critères
+     */
+    public record FichesBornees(List<FicheAnalyse> fiches, boolean restantes) {
+    }
+
     @Inject
     ConstructionFiches construction;
 
@@ -82,9 +91,19 @@ public class FichesEnBase implements FichesReglementaires {
 
     // ------------------------------------------------------------------ lectures d'un membre
 
-    /** Fiches visibles du compte selon les critères, des plus récentes aux plus anciennes publications. */
-    public List<FicheAnalyse> lister(UUID compte, Criteres criteres) {
-        return base.executer(new Contexte(compte, null, null), connexion -> lister(connexion, criteres));
+    /**
+     * Fiches visibles du compte selon les critères, des plus récentes aux plus anciennes publications (REG-21). La
+     * lecture porte sur une ligne de plus que la limite, sous le contexte du compte : cette ligne, jamais restituée, dit
+     * s'il reste des fiches visibles, sans les compter.
+     */
+    public FichesBornees lister(UUID compte, Criteres criteres) {
+        int limite = limiteBornee(criteres);
+        return base.executer(new Contexte(compte, null, null), connexion -> {
+            List<FicheAnalyse> lues = lire(connexion, criteres, limite + 1);
+            boolean restantes = lues.size() > limite;
+            return new FichesBornees(construction.completer(connexion, restantes ? lues.subList(0, limite) : lues, false),
+                    restantes);
+        });
     }
 
     /**
@@ -203,11 +222,20 @@ public class FichesEnBase implements FichesReglementaires {
     // ------------------------------------------------------------------ lecture commune
 
     List<FicheAnalyse> lister(Connection connexion, Criteres criteres) {
+        return construction.completer(connexion, lire(connexion, criteres, limiteBornee(criteres)), false);
+    }
+
+    /** Limite des critères, ramenée entre 1 et {@link #LIMITE_MAX}. */
+    private static int limiteBornee(Criteres criteres) {
+        return Math.max(1, Math.min(LIMITE_MAX, criteres.limite()));
+    }
+
+    /** Premières lignes de la liste, sans domaines ni historique, dans l'ordre des publications les plus récentes. */
+    private List<FicheAnalyse> lire(Connection connexion, Criteres criteres, int lignes) {
         List<Object> valeurs = valeursDuFiltre(criteres);
-        valeurs.add(Math.max(1, Math.min(LIMITE_MAX, criteres.limite())));
+        valeurs.add(lignes);
         String sql = "SELECT " + COLONNES_FICHE + FILTRE + " ORDER BY t.date_publication DESC, t.identifiant LIMIT ?";
-        return construction.completer(connexion, Jdbc.lister(connexion, sql, Jdbc.parametres(valeurs.toArray()),
-                construction::fiche), false);
+        return Jdbc.lister(connexion, sql, Jdbc.parametres(valeurs.toArray()), construction::fiche);
     }
 
     /** Valeurs liées aux paramètres de {@link #FILTRE}, dans leur ordre. */

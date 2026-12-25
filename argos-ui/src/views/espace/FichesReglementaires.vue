@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // Fiches réglementaires d'un espace (REG-13) : le serveur ne rend que les fiches validées, et à un expert celles de ses
 // domaines avant leur validation. Le filtre par état n'est proposé qu'à un expert désigné, seul à voir d'autres états.
+// L'annonce des fiches restantes s'affiche sur le signalement du serveur (REG-22).
 import { computed, onMounted, ref, watch } from 'vue'
 import {
   fetchFiches,
-  LIMITE_FICHES,
   type DomaineMetier,
   type EtatValidation,
   type FicheAnalyse,
@@ -22,6 +22,7 @@ const etat = defineModel<EtatValidation | ''>('etat', { required: true })
 const domaine = defineModel<string>('domaine', { required: true })
 
 const fiches = ref<FicheAnalyse[] | null>(null)
+const restantes = ref(false)
 const titre = ref<HTMLElement | null>(null)
 
 const expert = computed(() => estExpert(props.domaines ?? [], etatSession.compte?.id))
@@ -34,7 +35,10 @@ const visibilite = computed(() =>
 
 const { erreur, enCours, charger, reessayer } = lectureDeVue(
   () => fetchFiches(props.espaceId, { etat: etat.value, domaine: domaine.value }),
-  (lues) => (fiches.value = lues),
+  (lues) => {
+    fiches.value = lues.fiches
+    restantes.value = lues.restantes
+  },
 )
 
 watch([etat, domaine], () => void charger())
@@ -98,8 +102,8 @@ onMounted(charger)
         </span>
       </li>
     </ul>
-    <p v-if="fiches && fiches.length >= LIMITE_FICHES" class="muted" data-limite>
-      Les {{ LIMITE_FICHES }} fiches les plus récentes sont affichées ; un filtre montre les plus anciennes.
+    <p v-if="fiches && restantes" class="muted" data-limite>
+      Les {{ fiches.length }} fiches les plus récentes sont affichées ; un filtre montre les plus anciennes.
     </p>
   </section>
 </template>

@@ -24,6 +24,7 @@ import jakarta.ws.rs.core.MediaType;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.headers.Header;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
@@ -111,6 +112,9 @@ public class ReglementaireResource {
     @Schema(name = "CollecteReglementaireDemandee")
     public record CollecteDemandee(LocalDate jour) {
     }
+
+    /** En-tête de réponse de la liste des fiches : d'autres fiches visibles répondent aux critères (REG-21). */
+    static final String EN_TETE_FICHES_RESTANTES = "Argos-Fiches-Restantes";
 
     @Inject
     Clock horloge;
@@ -230,10 +234,13 @@ public class ReglementaireResource {
     @GET
     @Path("/fiches")
     @Operation(summary = "Fiches d'analyse visibles : validées pour tout membre, en attente pour les experts de leurs domaines")
-    @APIResponse(responseCode = "200", description = "Fiches visibles, de la publication la plus récente à la plus ancienne")
+    @APIResponse(responseCode = "200", description = "Fiches visibles, de la publication la plus récente à la plus ancienne",
+            headers = @Header(name = EN_TETE_FICHES_RESTANTES,
+                    description = "Présent, de valeur true, quand d'autres fiches visibles répondent aux critères ; absent sinon",
+                    schema = @Schema(type = SchemaType.BOOLEAN)))
     @APIResponse(responseCode = "400", description = "Critère invalide",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
-    public List<FicheAnalyse> listerFiches(@QueryParam("espace") UUID espace, @QueryParam("domaine") String domaine,
+    public RestResponse<List<FicheAnalyse>> listerFiches(@QueryParam("espace") UUID espace, @QueryParam("domaine") String domaine,
             @QueryParam("etat") String etat,
             @Parameter(description = "Nombre maximal de fiches, de 1 à " + FichesEnBase.LIMITE_MAX
                     + " ; une valeur hors bornes ou non entière donne 400",
@@ -248,7 +255,13 @@ public class ReglementaireResource {
         if (nombre < 1 || nombre > FichesEnBase.LIMITE_MAX) {
             throw Erreur.demandeRefusee("DONNEE_INVALIDE", "La limite est comprise entre 1 et " + FichesEnBase.LIMITE_MAX + ".");
         }
-        return fiches.lister(caller.accountId(), new FichesEnBase.Criteres(espace, codeDomaine, etatRetenu, null, null, nombre));
+        FichesEnBase.FichesBornees lues = fiches.lister(caller.accountId(),
+                new FichesEnBase.Criteres(espace, codeDomaine, etatRetenu, null, null, nombre));
+        RestResponse.ResponseBuilder<List<FicheAnalyse>> reponse = RestResponse.ResponseBuilder.ok(lues.fiches());
+        if (lues.restantes()) {
+            reponse.header(EN_TETE_FICHES_RESTANTES, "true");
+        }
+        return reponse.build();
     }
 
     @GET
