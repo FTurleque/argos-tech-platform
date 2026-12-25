@@ -322,7 +322,7 @@ Le catalogue est lu une fois, au démarrage, dans les ressources `catalog/sujets
 | Q-5 | Rubrique d'un signal pour la règle de sélection : aujourd'hui sa source | à confirmer à la collecte des sources partagées | porteur du projet |
 | Q-6 | Libellé du motif d'un abonnement | `TYPE=valeur` en attendant | porteur du projet |
 | Q-7 | Fenêtre des échéances restituées par « Ma veille » | 30 jours avant et après en attendant | porteur du projet |
-| Q-8 | Canal et fréquence de l'abonnement créé par un suivi | `in_app` et `daily` en attendant | porteur du projet |
+| Q-8 | Canal et fréquence de l'abonnement créé par un suivi | répondue le 2026-12-25 : `in_app` et `daily` (changement `aligner-motifs-et-refus-du-catalogue-de-sujets`) | porteur du projet |
 | Q-9 | Plafond de 100 signaux pour `elements30j` et pour la règle de sélection d'une fiche | nombre sous-estimé ; signaux conformes à la règle perdus au-delà de 100 | porteur du projet |
 | Q-10 | Arrondi du nombre de comptes (« 10+ ») | déduction possible des variations | porteur du projet |
 | Q-13 | Retirer un sujet sans reconstruire l'image : exposer `argos.catalogue.sujets.retires` par une variable de `compose.yaml` et de `.env.example` ? | procédure d'exploitation | porteur du projet |
