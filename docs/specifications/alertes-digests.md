@@ -69,7 +69,7 @@ Configuration par variables d'environnement (aucun secret versionné) :
 |---|---|---|---|
 | Alerte immédiate quand une règle `IMMEDIATE` concerne l'impact et que la gravité minimale est atteinte | ALR-01 | ABO-02 | [EXISTANT] |
 | Pas d'alerte immédiate sur un impact à vérifier ; l'élément reste dans le fil et entre dans le prochain résumé | ALR-02 | BE-0058 | [EXISTANT] |
-| Une alerte par signal, utilisateur et canal, qui cite tous les projets concernés ; un rejeu n'en crée pas d'autre | ALR-03 | dossier v2.4 §8.4 (regroupement) ; décision D2 | [EXISTANT] |
+| Une alerte par signal, utilisateur et canal, qui cite tous les projets concernés ; un rejeu n'en crée pas d'autre | ALR-03 | porteur du projet, 2026-12-25 ; décision D2 | [EXISTANT] |
 | Résumés quotidien (08:00) et hebdomadaire (lundi 08:00), Europe/Paris, paramétrables ; aucun résumé sans élément nouveau | ALR-04 | ABO-02 (fréquence) ; [DÉCISION] du 2026-11-16 (Q-3) | [EXISTANT] |
 | Résumé IA demandé avec un délai borné ; alerte envoyée sans lui s'il est indisponible, refusé ou au-delà du plafond journalier de la passerelle (instance ou espace, IAG-03), avec mention dans le message | ALR-05 | baseline v2.3 §6 ; QS-10 ; [DÉCISION] du porteur, 2026-12-08 (plafond journalier) | [EXISTANT] — `io.argos.aigateway.QuotasIa` |
 | Diffusion par e-mail (relais SMTP du Synology) et vers le client desktop ; nouvelles tentatives bornées puis état « en échec » | ALR-06 | ARCH-0061 ; [DÉCISION] du 2026-11-16 (Q-1) | [EXISTANT] |

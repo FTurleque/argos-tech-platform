@@ -22,7 +22,7 @@ Source : ABO-02 ; BE-0058. Statut : [EXIGENCE].
 
 ### Requirement: ALR-02 Pas d'alerte immédiate sur un impact à vérifier
 Le système NE DOIT PAS (MUST NOT) émettre d'alerte immédiate pour un impact de niveau « à vérifier » ; l'élément reste visible dans le fil.
-Source : BE-0058 ; arc42 §11 (bruit). Statut : [EXIGENCE].
+Source : BE-0058 ; porteur du projet, 2026-12-25. Statut : [EXIGENCE].
 
 #### Scenario: ALR-02-S1 Correspondance par nom seulement
 - **GIVEN** un article mentionnant une technologie utilisée par un projet de l'utilisateur
@@ -32,7 +32,7 @@ Source : BE-0058 ; arc42 §11 (bruit). Statut : [EXIGENCE].
 
 ### Requirement: ALR-03 Une alerte par signal, utilisateur et canal
 Le système DOIT (MUST) regrouper en une seule alerte, par utilisateur et par canal, un même signal qui satisfait plusieurs règles ou touche plusieurs projets.
-Source : dossier v2.4 §8.4 (regroupement). Statut : [EXIGENCE].
+Source : porteur du projet, 2026-12-25. Statut : [EXIGENCE].
 
 #### Scenario: ALR-03-S1 Signal touchant trois projets
 - **GIVEN** un utilisateur dont trois projets sont touchés par la même faille
