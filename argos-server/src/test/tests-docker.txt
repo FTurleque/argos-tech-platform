@@ -135,6 +135,7 @@ io/argos/chain/ProjetMultiDepotsTest.java
 io/argos/chain/ProprietairesAdmisTest.java
 io/argos/chain/RadarStandardsTest.java
 io/argos/chain/RecorrelationImportTest.java
+io/argos/chain/RefusVeilleReglementaireTest.java
 io/argos/chain/RequetesConstantesTest.java
 io/argos/chain/ResilienceTest.java
 io/argos/chain/ScmContractTest.java

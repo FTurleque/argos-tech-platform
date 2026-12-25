@@ -73,6 +73,18 @@ export interface OptionsAppel {
   signal?: AbortSignal
 }
 
+/** Options d'un appel dont l'appelant lit aussi des en-têtes de réponse. */
+export interface OptionsAppelAvecEntetes extends OptionsAppel {
+  /** Noms des en-têtes de réponse rendus avec le corps. */
+  entetesRendus: readonly string[]
+}
+
+/** Corps d'une réponse et valeur de chaque en-tête demandé ; `null` pour un en-tête absent ou que le serveur n'expose pas. */
+export interface ReponseAvecEntetes<T> {
+  corps: T
+  entetes: Record<string, string | null>
+}
+
 /** Demande envoyée, sans son signal : corps en JSON quand il y en a un, jeton porteur selon le chemin. */
 function preparerDemande(chemin: string, methode: string, corps: unknown): RequestInit {
   const headers: Record<string, string> = { Accept: 'application/json' }
@@ -114,10 +126,16 @@ function erreurSansReponse(delaiDepasse: boolean, annule: boolean): ApiError {
  * Point d'appel unique de l'API ARGOS : tous les appels de l'IHM y passent. Le jeton porteur
  * s'ajoute ici, sur tout /api/v1 sauf l'identité du serveur ; un 401 relance la connexion et un 403
  * affiche le refus, par le rappel de la session. Réponse 204 : `undefined`. Refus : `ApiError` avec
- * le statut, et le message et le code du corps `Erreur` quand le serveur en renvoie un.
+ * le statut, et le message et le code du corps `Erreur` quand le serveur en renvoie un. Avec l'option
+ * `entetesRendus`, le corps vient accompagné des en-têtes de réponse nommés.
  */
-export async function appelerApi<T>(chemin: string, options: OptionsAppel = {}): Promise<T> {
-  const { methode = 'GET', corps, delaiMs = DELAI_APPEL_MS, signal } = options
+export function appelerApi<T>(chemin: string, options: OptionsAppelAvecEntetes): Promise<ReponseAvecEntetes<T>>
+export function appelerApi<T>(chemin: string, options?: OptionsAppel): Promise<T>
+export async function appelerApi<T>(
+  chemin: string,
+  options: OptionsAppel & Partial<OptionsAppelAvecEntetes> = {},
+): Promise<T | ReponseAvecEntetes<T>> {
+  const { methode = 'GET', corps, delaiMs = DELAI_APPEL_MS, signal, entetesRendus } = options
   const controller = new AbortController()
   let delaiDepasse = false
   const timer = setTimeout(() => {
@@ -131,8 +149,9 @@ export async function appelerApi<T>(chemin: string, options: OptionsAppel = {}):
     if (signal?.aborted) controller.abort()
     const response = await fetch(`${apiBaseUrl}${chemin}`, { ...preparerDemande(chemin, methode, corps), signal: controller.signal })
     if (!response.ok) throw await erreurDeRefus(chemin, response, sessionClose)
-    if (response.status === STATUT_SANS_CONTENU) return undefined as T
-    return (await response.json()) as T
+    const corpsRecu = response.status === STATUT_SANS_CONTENU ? (undefined as T) : ((await response.json()) as T)
+    if (!entetesRendus) return corpsRecu
+    return { corps: corpsRecu, entetes: Object.fromEntries(entetesRendus.map((nom) => [nom, response.headers.get(nom)])) }
   } catch (error) {
     if (error instanceof ApiError) throw error
     throw erreurSansReponse(delaiDepasse, signal?.aborted === true)

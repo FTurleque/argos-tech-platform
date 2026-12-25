@@ -10,6 +10,9 @@ const FICHE = 'Identifiant de fiche'
 /** Nombre de fiches demandées, le plus grand que le serveur accepte : la liste n'est pas paginée. */
 export const LIMITE_FICHES = 200
 
+/** En-tête de réponse de la liste des fiches, de valeur `true` quand d'autres fiches visibles répondent aux filtres. */
+const EN_TETE_FICHES_RESTANTES = 'Argos-Fiches-Restantes'
+
 /** Types de règle de rattachement d'un texte à un domaine (énumération `TypeRegle` du serveur). */
 export const TYPES_REGLE = ['MOT_CLE', 'NATURE', 'MINISTERE', 'NOR', 'CODE'] as const
 
@@ -229,13 +232,25 @@ export interface FiltresFiches {
   domaine: string
 }
 
-/** Fiches de l'espace visibles de la personne, de la publication la plus récente à la plus ancienne. */
-export function fetchFiches(espaceId: string, filtres: FiltresFiches): Promise<FicheAnalyse[]> {
-  return avecIdentifiants(ESPACE, [espaceId], ([espace]) => {
+/** Fiches lues d'un espace, et signalement du serveur que d'autres fiches visibles répondent aux filtres. */
+export interface ListeFiches {
+  fiches: FicheAnalyse[]
+  restantes: boolean
+}
+
+/**
+ * Fiches de l'espace visibles de la personne, de la publication la plus récente à la plus ancienne, `LIMITE_FICHES` au
+ * plus. Le serveur signale le reste par un en-tête de réponse (REG-21).
+ */
+export function fetchFiches(espaceId: string, filtres: FiltresFiches): Promise<ListeFiches> {
+  return avecIdentifiants(ESPACE, [espaceId], async ([espace]) => {
     const parametres = new URLSearchParams({ limite: String(LIMITE_FICHES) })
     if (filtres.etat) parametres.set('etat', filtres.etat)
     if (filtres.domaine) parametres.set('domaine', filtres.domaine)
-    return appelerApi<FicheAnalyse[]>(`/api/v1/reglementaire/fiches?espace=${espace}&${parametres}`)
+    const { corps, entetes } = await appelerApi<FicheAnalyse[]>(`/api/v1/reglementaire/fiches?espace=${espace}&${parametres}`, {
+      entetesRendus: [EN_TETE_FICHES_RESTANTES],
+    })
+    return { fiches: corps, restantes: entetes[EN_TETE_FICHES_RESTANTES] === 'true' }
   })
 }
 
