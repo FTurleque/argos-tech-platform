@@ -192,7 +192,7 @@ public class InventoryResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Importer un inventaire de repli à partir de manifestes de dépendances (INV-13, INV-04)")
     @APIResponse(responseCode = "200", description = "Issue de l'import : IMPORTED (origine MANIFEST), NONE sans manifeste lisible,"
-            + " ou REJECTED au-delà du plafond de composants (inventaire conservé)")
+            + " ou REJECTED au-delà du plafond de composants ou sur un inventaire issu d'une SBOM (inventaire conservé)")
     @APIResponse(responseCode = "400", description = "Aucun manifeste, plus de " + MANIFESTES_PAR_IMPORT_MAX
             + ", chemin vide, trop long ou contenant une virgule (DONNEE_INVALIDE)")
     @APIResponse(responseCode = "401", description = "Non authentifié")

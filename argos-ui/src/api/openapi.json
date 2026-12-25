@@ -7237,7 +7237,7 @@
                 }
               }
             },
-            "description" : "Issue de l'import : IMPORTED (origine MANIFEST), NONE sans manifeste lisible, ou REJECTED au-delà du plafond de composants (inventaire conservé)"
+            "description" : "Issue de l'import : IMPORTED (origine MANIFEST), NONE sans manifeste lisible, ou REJECTED au-delà du plafond de composants ou sur un inventaire issu d'une SBOM (inventaire conservé)"
           },
           "400" : {
             "description" : "Aucun manifeste, plus de 20, chemin vide, trop long ou contenant une virgule (DONNEE_INVALIDE)"

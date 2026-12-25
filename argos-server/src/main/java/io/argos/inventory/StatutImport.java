@@ -6,7 +6,7 @@ public enum StatutImport {
     /** Inventaire lu et remplacé. */
     IMPORTED,
 
-    /** Document refusé : illisible, trop gros ou invalide. */
+    /** Import refusé : document illisible, trop gros ou invalide, ou manifestes envoyés sur un inventaire issu d'une SBOM. */
     REJECTED,
 
     /** Inventaire conservé : aucune nouvelle SBOM disponible, ou document identique à celui du dernier import (INV-14). */

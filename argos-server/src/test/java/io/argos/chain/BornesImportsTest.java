@@ -164,11 +164,12 @@ class BornesImportsTest {
         assertEquals(2, composants(), "inventaire en place conservé");
     }
 
-    /** INV-17-S2 : manifestes au-delà du plafond, REJECTED, inventaire conservé. */
+    /** INV-17-S2 : projet sans SBOM, manifestes au-delà du plafond, REJECTED, inventaire de repli en place conservé. */
     @Test
     void inv17S2ManifestesAuDelaDuPlafond() {
         contributeur("oscar");
-        importerSbom("oscar", sbom(1)).statusCode(200);
+        importerManifestes("oscar", "{\"dependencies\": {\"paquet-en-place\": \"1.0.0\"}}").statusCode(200)
+                .body("status", equalTo("IMPORTED"));
         String dependances = String.join(",", IntStream.rangeClosed(1, COMPOSANTS_MAX + 1)
                 .mapToObj(rang -> "\"paquet-" + rang + "\": \"1.0.0\"").toList());
 

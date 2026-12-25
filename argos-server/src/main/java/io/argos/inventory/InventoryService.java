@@ -40,6 +40,9 @@ public class InventoryService {
     /** Motif d'un dépôt dont le document lu sur la forge est celui de son dernier import (INV-14-S1). */
     public static final String MOTIF_DOCUMENT_INCHANGE = "document inchangé depuis le dernier import";
 
+    /** Motif du refus d'un import manuel de manifestes sur un inventaire issu d'une SBOM (INV-04). */
+    public static final String MOTIF_SBOM_EN_PLACE = "l'inventaire provient d'une SBOM : les manifestes ne servent que de repli";
+
     /**
      * Issue d'un import : IMPORTED, REJECTED, KEPT (inventaire conservé, SBOM absente ou document inchangé), NONE
      * (aucune source), ERROR (forge en erreur) ou DEFERRED (quota de la forge épuisé pendant ce passage, dépôt non interrogé).
@@ -123,12 +126,18 @@ public class InventoryService {
     }
 
     /**
-     * Import manuel d'un inventaire de repli à partir de manifestes (chemin → contenu), même cible que la SBOM. Au-delà
-     * du plafond de composants, l'import entier est refusé ({@code REJECTED}) et l'inventaire en place conservé (INV-17).
+     * Import manuel d'un inventaire de repli à partir de manifestes (chemin → contenu), même cible que la SBOM. Sur un
+     * inventaire issu d'une SBOM (INV-04) ou au-delà du plafond de composants (INV-17), l'import entier est refusé
+     * ({@code REJECTED}) et l'inventaire en place conservé.
      */
     public ImportResult importManifests(UUID projectId, Map<String, byte[]> manifests) {
         requireProject(projectId);
         UUID cible = depotPrincipal(projectId);
+        if (queries.originEmplacement(projectId, cible).filter("SBOM"::equals).isPresent()) {
+            store.recordFailure(projectId, cible, MOTIF_SBOM_EN_PLACE, String.join(",", manifests.keySet()));
+            LOG.infof("manifestes refusés pour le projet %s : %s", projectId, MOTIF_SBOM_EN_PLACE);
+            return new ImportResult(StatutImport.REJECTED, null, 0, 0, MOTIF_SBOM_EN_PLACE);
+        }
         Optional<ParsedInventory> parsed;
         try {
             parsed = parseManifests(projectId, cible, manifests);
