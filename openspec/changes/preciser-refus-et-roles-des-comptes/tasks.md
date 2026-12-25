@@ -66,8 +66,8 @@ Fichiers de test du serveur : `argos-server/src/test/java/io/argos/api/comptes/E
 
 Chaque correctif part dans sa propre pull request (skill `corriger-bug`), après ce changement ; son test échoue avant la correction.
 
-- [ ] 6.1 Appartenance contrôlée avant la saisie : écrire d'abord dans `EspacesEtRolesTest` le test « acc03S5SaisieInvalideDUnNonMembre » (changement de rôle sans rôle par un non-membre : 404 `INTROUVABLE`, une ligne `NON_MEMBRE` de plus dans `refus_acces`, rôles inchangés) et dans `InvitationsTest` le test « acc05S6SaisieInvalideDUnNonMembre » (adresse mal formée, puis adresse valide sans rôle : 404, refus journalisés, aucune invitation) ; assertion positive appariée : un administrateur de l'espace reçoit 400 pour la même saisie ; puis appeler `exiger` avant les contrôles de saisie dans `inviter` et `changerRole` de `argos-server/src/main/java/io/argos/workspace/EspacesService.java`, et corriger l'ordre des refus de DF-ACC-4 dans la fiche — couvre ACC-03-S5, ACC-05-S6 [DÉCISION — porteur du projet, 2026-12-24] — vérification : les deux tests échouent avant, passent après
-- [ ] 6.2 Échéance d'une invitation calculée depuis l'horloge injectée : écrire d'abord un test « lEcheanceSuitLHorlogeInjectee » dans `InvitationsTest` (horloge fixée par `argos-server/src/test/java/io/argos/testsupport/HorlogeReglable.java` à un instant éloigné de l'heure de la base : l'invitation émise expire 14 jours après l'instant de l'horloge ; elle est acceptée une seconde avant cette échéance, refusée à l'échéance), puis remplacer `now() + make_interval` par l'instant de l'horloge dans `inviter` — couvre ACC-29-S1, ACC-29-S2, ACC-29-S3 [DÉCISION — porteur du projet, 2026-12-24] — vérification : le test échoue avant, passe après
+- [x] 6.1 Appartenance contrôlée avant la saisie : écrire d'abord dans `EspacesEtRolesTest` le test « acc03S5SaisieInvalideDUnNonMembre » (changement de rôle sans rôle par un non-membre : 404 `INTROUVABLE`, une ligne `NON_MEMBRE` de plus dans `refus_acces`, rôles inchangés) et dans `InvitationsTest` le test « acc05S6SaisieInvalideDUnNonMembre » (adresse mal formée, puis adresse valide sans rôle : 404, refus journalisés, aucune invitation) ; assertion positive appariée : un administrateur de l'espace reçoit 400 pour la même saisie ; puis appeler `exiger` avant les contrôles de saisie dans `inviter` et `changerRole` de `argos-server/src/main/java/io/argos/workspace/EspacesService.java`, et corriger l'ordre des refus de DF-ACC-4 dans la fiche — couvre ACC-03-S5, ACC-05-S6 [DÉCISION — porteur du projet, 2026-12-24] — vérification : les deux tests échouent avant, passent après
+- [x] 6.2 Échéance d'une invitation calculée depuis l'horloge injectée : écrire d'abord un test « lEcheanceSuitLHorlogeInjectee » dans `InvitationsTest` (horloge fixée par `argos-server/src/test/java/io/argos/testsupport/HorlogeReglable.java` à un instant éloigné de l'heure de la base : l'invitation émise expire 14 jours après l'instant de l'horloge ; elle est acceptée une seconde avant cette échéance, refusée à l'échéance), puis remplacer `now() + make_interval` par l'instant de l'horloge dans `inviter` — couvre ACC-29-S1, ACC-29-S2, ACC-29-S3 [DÉCISION — porteur du projet, 2026-12-24] — vérification : le test échoue avant, passe après
 
 ## Matrice de traçabilité
 
@@ -79,14 +79,14 @@ Preuves existantes : « écrit » signifie présent dans le dépôt, non exécut
 | ACC-03 | ACC-03-S1, ACC-03-S2 | inchangés | — | `api/comptes/EspacesEtRolesTest#creationDUnEspace`, `#gestionDesRolesParUnContributeurInterdite` | écrit |
 | ACC-03 | ACC-03-S3 | design.md, « Sécurité et isolation » | 1.1 | « acc03S3GestionDesRolesParUnNonMembre » | à écrire |
 | ACC-03 | ACC-03-S4 | design.md, « Sécurité et isolation » | 1.2 | « acc03S4RoleDUnCompteNonMembre » | à écrire |
-| ACC-03 | ACC-03-S5 | design.md, D5 | 6.1 | « acc03S5SaisieInvalideDUnNonMembre » | à écrire, avec le correctif |
+| ACC-03 | ACC-03-S5 | design.md, D5 | 6.1 | `api/comptes/EspacesEtRolesTest#acc03S5SaisieInvalideDUnNonMembre` | écrit |
 | ACC-04 | ACC-04-S1, ACC-04-S2 | inchangés | — | `api/comptes/CloisonnementTest#lectureDUnAutreEspaceRefusee`, `#requeteEnBaseSansContexteNeRenvoieRien` | écrit |
 | ACC-04 | ACC-04-S3 | design.md, « Contexte technique » | 1.3 | `mcp/CloisonnementMcpTest#mcp04S1ProjetDUnAutreEspace` | écrit |
 | ACC-05 | ACC-05-S1, ACC-05-S2 | inchangés | — | `api/comptes/InvitationsTest#invitationAccepteeDonneUnAccesEnLectureSeule`, `#revocationImmediate` | écrit |
 | ACC-05 | ACC-05-S3 | design.md, « Contexte technique » | 2.1 | « acc05S3InvitationOuRevocationParUnMembreNonAdministrateur » | à écrire |
 | ACC-05 | ACC-05-S4 | design.md, « Sécurité et isolation » | 2.2 | « acc05S4InvitationOuRevocationParUnNonMembre » | à écrire |
 | ACC-05 | ACC-05-S5 | design.md, « Sécurité et isolation » | 2.3 | « acc05S5RevocationDUnCompteNonMembre » | à écrire |
-| ACC-05 | ACC-05-S6 | design.md, D5 | 6.1 | « acc05S6SaisieInvalideDUnNonMembre » | à écrire, avec le correctif |
+| ACC-05 | ACC-05-S6 | design.md, D5 | 6.1 | `api/comptes/InvitationsTest#acc05S6SaisieInvalideDUnNonMembre` | écrit |
 | ACC-09 | ACC-09-S1, S2, S4, S5 | inchangés | — | `argos-ui/tests/autorisation.test.mjs` ; `argos-ui/tests/vues/sortie-session.spec.ts` | écrit |
 | ACC-09 | ACC-09-S3 | design.md, D3 | 3.1 | `argos-ui/tests/vues/sortie-session.spec.ts`, test du 401 sur « Ma veille » | écrit |
 | ACC-09 | ACC-09-S6 | design.md, D3 | 3.1, 3.2 | `argos-ui/tests/vues/sortie-session.spec.ts`, tests du 401 sur une vue publique | à renommer |

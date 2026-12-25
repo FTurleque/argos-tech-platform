@@ -166,10 +166,11 @@ public class EspacesService {
 
     /** Change le rôle d'un membre ; réservé aux administrateurs de l'espace (ACC-03-S2). */
     public Membre changerRole(Compte compte, UUID espaceId, UUID cibleId, Role nouveauRole) {
+        // L'appartenance se juge avant la saisie (ACC-03-S5).
+        exiger(compte, espaceId, Role.ADMINISTRATEUR);
         if (nouveauRole == null) {
             throw new DonneeInvalide("Rôle obligatoire : LECTEUR, CONTRIBUTEUR ou ADMINISTRATEUR.");
         }
-        exiger(compte, espaceId, Role.ADMINISTRATEUR);
         return base.executer(new Contexte(compte.id(), null, espaceId), connexion -> {
             verrouillerEspace(connexion, espaceId);
             Role actuel = roleDe(connexion, espaceId, cibleId);
@@ -242,6 +243,8 @@ public class EspacesService {
      *                     son nombre maximal d'invitations en attente
      */
     public Invitation inviter(Compte compte, UUID espaceId, String email, Role role) {
+        // L'appartenance se juge avant la saisie : un non-membre n'apprend rien de l'espace (ACC-05-S6).
+        exiger(compte, espaceId, Role.ADMINISTRATEUR);
         String adresse = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
         if (adresse.length() > EMAIL_MAX || !EMAIL.matcher(adresse).matches()) {
             throw new DonneeInvalide("Adresse e-mail invalide.");
@@ -249,16 +252,17 @@ public class EspacesService {
         if (role == null) {
             throw new DonneeInvalide("Rôle obligatoire : LECTEUR, CONTRIBUTEUR ou ADMINISTRATEUR.");
         }
-        exiger(compte, espaceId, Role.ADMINISTRATEUR);
         UUID id = UUID.randomUUID();
         return base.executer(new Contexte(compte.id(), null, espaceId), connexion -> {
             verrouillerEspace(connexion, espaceId);
             // Le rôle a pu changer pendant l'attente du verrou.
             roleSuffisant(roleLu(connexion, espaceId, compte.id()), Role.ADMINISTRATEUR);
             verifierEmission(connexion, espaceId, adresse);
+            // L'échéance part de l'horloge qui juge ensuite l'expiration (ACC-29).
+            OffsetDateTime echeance = LectureHeure.dateHeure(horloge).plusDays(validiteJours);
             Jdbc.modifier(connexion, "INSERT INTO invitation (id, espace_id, email, role, invite_par, expire_le)"
-                    + " VALUES (?, ?, ?, ?, argos_compte_courant(), now() + make_interval(days => ?))",
-                    Jdbc.parametres(id, espaceId, adresse, role.name(), validiteJours));
+                    + " VALUES (?, ?, ?, ?, argos_compte_courant(), ?)",
+                    Jdbc.parametres(id, espaceId, adresse, role.name(), echeance));
             return lireInvitations(connexion, LectureInvitations.PAR_IDENTIFIANT, id).get(0);
         });
     }

@@ -5,8 +5,12 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Map;
+import java.util.UUID;
+import jakarta.inject.Inject;
+import io.argos.testsupport.TestDb;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
@@ -16,6 +20,9 @@ import io.argos.testsupport.Api;
 /** ACC-03 : espaces et rôles. */
 @QuarkusTest
 class EspacesEtRolesTest {
+    @Inject
+    TestDb baseDeTest;
+
 
     /** ACC-03-S1 : l'utilisateur crée « Atelier » et en devient administrateur. */
     @Test
@@ -53,6 +60,31 @@ class EspacesEtRolesTest {
         enTantQue("alice").when().get("/api/v1/espaces/" + atelier + "/membres").then().statusCode(200)
                 .body("find { it.compteId == '" + carla + "' }.role", equalTo("CONTRIBUTEUR"))
                 .body("find { it.compteId == '" + alice + "' }.role", equalTo("ADMINISTRATEUR"));
+    }
+
+    /** ACC-03-S5 : un non-membre reçoit 404 même quand sa saisie est invalide ; l'administrateur reçoit 400. */
+    @Test
+    void acc03S5SaisieInvalideDUnNonMembre() {
+        String atelier = Api.creerEspace("alice", "Atelier des rôles absents");
+        Api.assurerCompte("erin");
+        String alice = Api.idCompte("alice");
+        String erin = Api.idCompte("erin");
+        String role = "/api/v1/espaces/" + atelier + "/membres/" + alice + "/role";
+        long refusAvant = refusNonMembre(erin);
+
+        enTantQue("erin").contentType(ContentType.JSON).body(Map.of())
+                .when().put(role).then().statusCode(404).body("code", equalTo("INTROUVABLE"));
+
+        assertEquals(refusAvant + 1, refusNonMembre(erin), "la demande d'un non-membre est un refus journalisé");
+        enTantQue("alice").contentType(ContentType.JSON).body(Map.of())
+                .when().put(role).then().statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
+        enTantQue("alice").when().get("/api/v1/espaces/" + atelier + "/membres").then().statusCode(200)
+                .body("find { it.compteId == '" + alice + "' }.role", equalTo("ADMINISTRATEUR"));
+    }
+
+    private long refusNonMembre(String compte) {
+        return baseDeTest.count("SELECT count(*) FROM refus_acces WHERE motif = 'NON_MEMBRE' AND compte_id = ?",
+                UUID.fromString(compte));
     }
 
     /** Un administrateur change le rôle d'un membre. */
@@ -115,6 +147,7 @@ class EspacesEtRolesTest {
     @Test
     void acc20S4DepartDUnNonMembre() {
         String atelier = Api.creerEspace("alice", "Atelier étranger");
+        Api.assurerCompte("jules");
         enTantQue("jules").when().post("/api/v1/espaces/" + atelier + "/depart").then().statusCode(404);
     }
 
