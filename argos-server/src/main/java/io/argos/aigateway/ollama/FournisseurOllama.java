@@ -22,10 +22,9 @@ import org.jboss.logging.Logger;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import io.argos.aigateway.FournisseurModele;
 import io.argos.commun.http.ClientsHttp;
 import io.argos.commun.http.LectureBornee;
-
-import io.argos.aigateway.FournisseurModele;
 
 /**
  * Fournisseur local Ollama (licence MIT) : API HTTP {@code POST /api/chat}, sans clé ni coût (Q-1).
