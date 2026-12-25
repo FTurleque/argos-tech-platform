@@ -8,6 +8,7 @@
 | Changement du sprint 10 | [`2026-11-27-accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/proposal.md) (PERF-02 modifiée) — archivé |
 | Changement archivé du 2026-12-01 | [`paginer-listes-restantes`](/openspec/changes/archive/2026-12-01-paginer-listes-restantes/proposal.md) (PERF-04, PERF-05) |
 | Changement archivé du 2026-12-08 | [`borner-listes-mcp-et-invitations`](/openspec/changes/archive/2026-12-08-borner-listes-mcp-et-invitations/proposal.md) (PERF-07, PERF-08) |
+| Changement en cours, revue des specs | [`ecrire-exceptions-au-format-pagine`](/openspec/changes/ecrire-exceptions-au-format-pagine/proposal.md) (PERF-03 modifiée) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `API & Security`, serveur MCP (`mcp`), `e2e/` (campagne de mesure) |
 | Autres changements archivés | [`2026-12-01-appliquer-arbitrages-sprints-2-3`](/openspec/changes/archive/2026-12-01-appliquer-arbitrages-sprints-2-3/proposal.md) (PERF-06, archivé) |
