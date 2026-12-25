@@ -306,6 +306,8 @@ La clé privée est donnée en second argument, le temps de la restauration (cl�
 
 Le script vérifie les archives (déchiffrement complet compris), arrête Argos et Keycloak, démarre PostgreSQL, puis, pour chaque base : la recrée vide avec son propriétaire et ses droits, la recharge dans une seule transaction sous ce propriétaire et s'arrête à la première erreur (code non nul, base nommée, transaction annulée). Sans archive `keycloak` pour cet horodatage, la base `keycloak` reste en l'état. Argos et Keycloak restent arrêtés : démarrez Keycloak, puis Argos, une fois la restauration terminée. Argos applique au démarrage les migrations postérieures à la sauvegarde.
 
+Pour ne restaurer qu'une base, ajoutez son nom en troisième argument (`argos` ou `keycloak`) : `sh scripts/restaurer-base.sh 20261124-031500 /chemin/vers/argos-sauvegardes.age-key keycloak`. Seule l'archive de cette base est exigée, vérifiée et rechargée ; l'autre base reste en l'état. Argos et Keycloak sont arrêtés dans les deux cas.
+
 La procédure se rejoue sur une instance vierge (volume supprimé puis recréé par `docker compose up -d postgres`) comme sur une base en service ; elle est exercée par [`scripts/essai-sauvegarde-restauration.sh`](../../../scripts/essai-sauvegarde-restauration.sh) et par l'exercice R-6 de [`recette-poste.md`](../../project/validation/recette-poste.md).
 
 ### 6. Mettre à jour
