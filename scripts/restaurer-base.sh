@@ -1,13 +1,16 @@
 #!/bin/sh
-# Restauration des bases de la plateforme à partir d'une même sauvegarde (EXP-04, EXP-20 ; GEN-0026).
+# Restauration des bases de la plateforme à partir d'une même sauvegarde (EXP-02, EXP-04, EXP-20 ; GEN-0026).
 #
-#   sh scripts/restaurer-base.sh <horodatage> <clé privée age>
+#   sh scripts/restaurer-base.sh <horodatage> <clé privée age> [base]
 #       par exemple : sh scripts/restaurer-base.sh 20261124-031500 /media/cle-usb/argos-sauvegardes.age-key
+#       une seule base : sh scripts/restaurer-base.sh 20261124-031500 /media/cle-usb/argos-sauvegardes.age-key keycloak
 #
 # Restaure <base Argos>-<horodatage>.sql.gz.age et, si elle existe, keycloak-<horodatage>.sql.gz.age, depuis
 # ARGOS_BACKUP_DIR, en les déchiffrant avec la clé privée age donnée en argument : elle n'est jamais lue depuis le .env
 # ni copiée dans le dossier des sauvegardes, et n'est montée qu'en lecture seule dans le conteneur age. Une archive en
 # clair <base>-<horodatage>.sql.gz, écrite avant le chiffrement des sauvegardes, se restaure sans clé.
+# Avec le nom d'une base en troisième argument, seule cette base est restaurée, depuis sa seule archive : l'autre base
+# et son archive ne sont ni lues ni modifiées (EXP-02).
 # Ordre : vérification des archives (déchiffrement complet compris, avec la clé donnée), arrêt d'Argos et de Keycloak,
 # démarrage de PostgreSQL, puis pour chaque base : recréation vide (deploiement/postgres/initialiser-bases.sh,
 # propriétaire et droits de connexion), rechargement dans une seule transaction sous le propriétaire de la base, arrêt
@@ -42,12 +45,18 @@ echouer() {
 
 HORODATAGE="${1:-}"
 CLE_PRIVEE="${2:-}"
+BASE_SEULE="${3:-}"
 case "$HORODATAGE" in
   '' | *[!0-9-]*)
-    echo "Usage : sh scripts/restaurer-base.sh <horodatage> <clé privée age> (par exemple 20261124-031500, voir $DEST)" >&2
+    echo "Usage : sh scripts/restaurer-base.sh <horodatage> <clé privée age> [base]" \
+      "(par exemple 20261124-031500, voir $DEST)" >&2
     exit 2
     ;;
   *) ;;
+esac
+case "$BASE_SEULE" in
+  '' | "$BASE_ARGOS" | "$BASE_KEYCLOAK") ;;
+  *) echouer "base inconnue : $BASE_SEULE (bases de la plateforme : $BASE_ARGOS, $BASE_KEYCLOAK)" ;;
 esac
 for ROLE in "$ROLE_PROPRIETAIRE" "$ROLE_KEYCLOAK"; do
   case "$ROLE" in
@@ -101,14 +110,27 @@ lire_archive() {
   esac
 }
 
-ARCHIVE_ARGOS=$(archive_de "$BASE_ARGOS")
-ARCHIVE_KEYCLOAK=$(archive_de "$BASE_KEYCLOAK")
-[ -n "$ARCHIVE_ARGOS" ] || echouer "archive introuvable : $DEST/$BASE_ARGOS-$HORODATAGE$EXTENSION_CHIFFREE"
-verifier_archive "$BASE_ARGOS" "$ARCHIVE_ARGOS"
-if [ -n "$ARCHIVE_KEYCLOAK" ]; then
-  verifier_archive "$BASE_KEYCLOAK" "$ARCHIVE_KEYCLOAK"
-else
-  echo "Aucune archive $BASE_KEYCLOAK pour $HORODATAGE : la base $BASE_KEYCLOAK reste en l'état."
+# Archives retenues : celle de la base demandée, obligatoire, ou à défaut celle d'Argos, obligatoire, et celle de
+# Keycloak si elle existe. Une base sans archive retenue reste en l'état.
+ARCHIVE_ARGOS=""
+ARCHIVE_KEYCLOAK=""
+if [ "$BASE_SEULE" != "$BASE_KEYCLOAK" ]; then
+  ARCHIVE_ARGOS=$(archive_de "$BASE_ARGOS")
+  [ -n "$ARCHIVE_ARGOS" ] || echouer "archive introuvable : $DEST/$BASE_ARGOS-$HORODATAGE$EXTENSION_CHIFFREE"
+  verifier_archive "$BASE_ARGOS" "$ARCHIVE_ARGOS"
+fi
+if [ "$BASE_SEULE" != "$BASE_ARGOS" ]; then
+  ARCHIVE_KEYCLOAK=$(archive_de "$BASE_KEYCLOAK")
+  if [ -n "$ARCHIVE_KEYCLOAK" ]; then
+    verifier_archive "$BASE_KEYCLOAK" "$ARCHIVE_KEYCLOAK"
+  elif [ -n "$BASE_SEULE" ]; then
+    echouer "archive introuvable : $DEST/$BASE_KEYCLOAK-$HORODATAGE$EXTENSION_CHIFFREE"
+  else
+    echo "Aucune archive $BASE_KEYCLOAK pour $HORODATAGE : la base $BASE_KEYCLOAK reste en l'état."
+  fi
+fi
+if [ -n "$BASE_SEULE" ]; then
+  echo "Restauration de la seule base $BASE_SEULE : l'autre base reste en l'état."
 fi
 
 SERVICES_ARRETES=oui
@@ -133,7 +155,9 @@ restaurer() {
   echo "Base $BASE_RESTAUREE restaurée depuis $ARCHIVE_RESTAUREE"
 }
 
-restaurer "$BASE_ARGOS" "$ROLE_PROPRIETAIRE" "$ARCHIVE_ARGOS"
+if [ -n "$ARCHIVE_ARGOS" ]; then
+  restaurer "$BASE_ARGOS" "$ROLE_PROPRIETAIRE" "$ARCHIVE_ARGOS"
+fi
 if [ -n "$ARCHIVE_KEYCLOAK" ]; then
   restaurer "$BASE_KEYCLOAK" "$ROLE_KEYCLOAK" "$ARCHIVE_KEYCLOAK"
 fi

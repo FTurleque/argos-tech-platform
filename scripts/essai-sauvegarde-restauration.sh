@@ -210,6 +210,12 @@ restaurer_avec_cle() {
   HORODATAGE_AVEC_CLE="$1"
   restaurer "$HORODATAGE_AVEC_CLE" "$CLE_PRIVEE"
 }
+# $1 : horodatage ; $2 : seule base à restaurer.
+restaurer_seule() {
+  HORODATAGE_SEUL="$1"
+  BASE_SEULE="$2"
+  sh scripts/restaurer-base.sh "$HORODATAGE_SEUL" "$CLE_PRIVEE" "$BASE_SEULE" > "$DOSSIER/sortie.txt" 2>&1
+}
 # Entrée standard chiffrée vers la sortie standard avec la clé publique d'essai.
 chiffrer_essai() { $COMPOSE run --rm -T age --encrypt --recipient "$CLE_PUBLIQUE"; }
 # $1 : archive chiffrée ; $2 : clé privée. Export compressé en clair vers la sortie standard.
@@ -401,6 +407,24 @@ verifier "message nommant la base argos" sortie_contient "rechargement de la bas
 verifier "aucun succès annoncé" code_non_nul sortie_contient "Restauration terminée"
 PARTIELLES=$(echo "SELECT count(*) FROM pg_tables WHERE tablename = 'essai_partiel';" | sql argos argos)
 verifier "transaction annulée : aucun objet partiel" test "$PARTIELLES" = 0
+
+echo "EXP-02 : chaque archive se restaure seule, l'autre base reste en l'état."
+verifier "bases remises à l'état de la sauvegarde" restaurer_avec_cle "$HORODATAGE"
+echo "INSERT INTO essai VALUES (5, 'cinq');" | sql argos argos
+echo "INSERT INTO utilisateur VALUES ('sujet-intrus');" | sql keycloak keycloak
+ARGOS_MODIFIE=$(contenu_argos)
+KEYCLOAK_MODIFIE=$(contenu_keycloak)
+verifier "base inconnue : code de sortie non nul" code_non_nul restaurer_seule "$HORODATAGE" autre
+verifier "aucun service annoncé arrêté" sortie_contient "Rien n'a été arrêté ni modifié"
+verifier "keycloak seul : code de sortie nul" restaurer_seule "$HORODATAGE" keycloak
+verifier "contenu keycloak égal à la sauvegarde" test "$(contenu_keycloak)" = "$CONTENU_KEYCLOAK"
+verifier "base argos laissée en l'état" test "$(contenu_argos)" = "$ARGOS_MODIFIE"
+rm -f "$DERNIERE"
+verifier "keycloak seul sans archive argos : code de sortie nul" restaurer_seule "$HORODATAGE" keycloak
+echo "INSERT INTO utilisateur VALUES ('sujet-intrus');" | sql keycloak keycloak
+verifier "argos seul sans son archive : code de sortie non nul" code_non_nul restaurer_seule "$HORODATAGE" argos
+verifier "message nommant l'archive introuvable" sortie_contient "archive introuvable"
+verifier "base keycloak laissée en l'état" test "$(contenu_keycloak)" = "$KEYCLOAK_MODIFIE"
 
 echo "EXP-02-S2 : instance sans base keycloak."
 echo "DROP DATABASE keycloak WITH (FORCE);" | $COMPOSE exec -T postgres sh -c 'psql -X -q -U "$POSTGRES_USER" -d postgres'
