@@ -230,6 +230,10 @@ lisible_sans_cle() {
   ARCHIVE_EXAMINEE="$1"
   gzip -t "$ARCHIVE_EXAMINEE" 2>/dev/null || grep -qa "CREATE TABLE" "$ARCHIVE_EXAMINEE"
 }
+lisible_par_nobody() {
+  FICHIER_LU="$1"
+  su -s /bin/sh nobody -c "cat '$FICHIER_LU' > /dev/null 2>&1"
+}
 somme_valide() {
   ARCHIVE_SOMMEE="$1"
   (cd "$SAUVEGARDES" && sha256sum -c "$(basename "$ARCHIVE_SOMMEE").sha256" >/dev/null 2>&1)
@@ -240,6 +244,30 @@ sortie_contient() {
 }
 aucun_partiel() { ! ls "$SAUVEGARDES"/*.partiel >/dev/null 2>&1; }
 code_non_nul() { ! "$@"; }
+# Conteneurs témoins au nom des services argos et keycloak, sans leur image, leurs ports ni leurs montages (la source de
+# keycloak, absente de la copie, serait créée par le démon au nom de root) : une restauration les arrête
+# comme les vrais. Compose lit compose.override.yaml de lui-même, dans restaurer-base.sh aussi.
+demarrer_temoins() {
+  IMAGE_TEMOIN=$(docker inspect --format '{{.Config.Image}}' "$($COMPOSE ps -q postgres)")
+  : > compose.override.yaml
+  echo "services:" >> compose.override.yaml
+  for SERVICE_TEMOIN in argos keycloak; do
+    cat >> compose.override.yaml <<TEMOIN
+  $SERVICE_TEMOIN:
+    image: $IMAGE_TEMOIN
+    build: !reset null
+    init: true
+    entrypoint: ["sleep", "infinity"]
+    ports: !reset []
+    volumes: !reset []
+    healthcheck: !reset null
+TEMOIN
+  done
+  $COMPOSE --profile idp-local up -d --no-deps --no-build argos keycloak > "$DOSSIER/sortie.txt" 2>&1
+}
+services_applicatifs_actifs() {
+  $COMPOSE --profile idp-local ps --status running --services | grep -xE 'argos|keycloak' | sort | tr '\n' ' '
+}
 # « up --wait » en échec ne dit que « unhealthy » : l'état du conteneur et la fin du journal du service en donnent la
 # cause, même quand le point d'entrée s'arrête sans rien écrire.
 demarrer_postgres() {
@@ -294,8 +322,15 @@ if modes_posix; then
   verifier "archive keycloak en 0600" test "$(mode_de "$SAUVEGARDES/keycloak-$HORODATAGE.sql.gz.age")" = 600
   verifier "dossier en 0700" test "$(mode_de "$SAUVEGARDES")" = 700
   if [ "$(id -u)" = 0 ] && command -v su >/dev/null 2>&1; then
-    verifier "EXP-03-S2 : lecture refusée au compte nobody" \
-      code_non_nul su -s /bin/sh nobody -c "cat '$ARCHIVE_ARGOS' > /dev/null 2>&1"
+    # Le dossier jetable, fermé par mktemp, s'ouvre au passage le temps du contrôle : seules les permissions posées par la
+    # sauvegarde refusent alors la lecture, ce que montre un fichier voisin que nobody lit.
+    chmod 711 "$DOSSIER"
+    VOISIN=$(mktemp "$(dirname "$SAUVEGARDES")/voisin.XXXXXX")
+    chmod 644 "$VOISIN"
+    verifier "EXP-03-S2 : fichier voisin lisible par le compte nobody" lisible_par_nobody "$VOISIN"
+    verifier "EXP-03-S2 : lecture refusée au compte nobody" code_non_nul lisible_par_nobody "$ARCHIVE_ARGOS"
+    rm -f "$VOISIN"
+    chmod 700 "$DOSSIER"
   else
     echo "  non vérifié : EXP-03-S2, lecture par un autre compte (essai à lancer en root)"
     NON_VERIFIES=$((NON_VERIFIES + 1))
@@ -394,7 +429,7 @@ verifier "code de sortie nul" restaurer 20990101-000002
 verifier "contenu argos égal à la sauvegarde" test "$(contenu_argos)" = "$CONTENU_ARGOS"
 rm -f "$SAUVEGARDES/argos-20990101-000002.sql.gz"
 
-echo "EXP-04-S2 : archive chiffrée tronquée, puis archive intègre dont une instruction échoue."
+echo "EXP-04-S2, EXP-04-S4 : archive chiffrée tronquée, puis archive intègre dont une instruction échoue."
 head -c "$OCTETS_ARCHIVE_TRONQUEE" "$DERNIERE" > "$SAUVEGARDES/argos-20990101-000000.sql.gz.age"
 verifier "archive tronquée : code de sortie non nul" code_non_nul restaurer_avec_cle 20990101-000000
 verifier "message nommant la base argos" sortie_contient "base argos"
@@ -402,11 +437,19 @@ verifier "aucun succès annoncé" code_non_nul sortie_contient "Restauration ter
 verifier "base argos laissée intacte" test "$(contenu_argos)" = "$CONTENU_ARGOS"
 printf 'CREATE TABLE essai_partiel (id integer);\nSELECT 1 / 0;\n%s\n' "-- PostgreSQL database dump complete" \
   | gzip | chiffrer_essai 2>/dev/null > "$SAUVEGARDES/argos-20990101-000001.sql.gz.age"
+verifier "conteneurs témoins argos et keycloak démarrés" demarrer_temoins
+verifier "argos et keycloak en cours d'exécution avant la restauration" \
+  test "$(services_applicatifs_actifs)" = "argos keycloak "
 verifier "erreur de rechargement : code de sortie non nul" code_non_nul restaurer_avec_cle 20990101-000001
 verifier "message nommant la base argos" sortie_contient "rechargement de la base argos"
 verifier "aucun succès annoncé" code_non_nul sortie_contient "Restauration terminée"
 PARTIELLES=$(echo "SELECT count(*) FROM pg_tables WHERE tablename = 'essai_partiel';" | sql argos argos)
 verifier "transaction annulée : aucun objet partiel" test "$PARTIELLES" = 0
+TABLES=$(echo "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema');" | sql argos argos)
+verifier "EXP-04-S4 : base argos laissée vide" test "$TABLES" = 0
+verifier "EXP-04-S4 : argos et keycloak arrêtés" test -z "$(services_applicatifs_actifs)"
+$COMPOSE --profile idp-local rm -sf argos keycloak >/dev/null 2>&1
+rm -f compose.override.yaml
 
 echo "EXP-02 : chaque archive se restaure seule, l'autre base reste en l'état."
 verifier "bases remises à l'état de la sauvegarde" restaurer_avec_cle "$HORODATAGE"

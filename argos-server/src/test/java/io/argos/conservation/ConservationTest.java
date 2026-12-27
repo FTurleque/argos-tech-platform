@@ -92,6 +92,23 @@ class ConservationTest {
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_appel"));
     }
 
+    private long refusRestants(Duration age) {
+        baseDeTest.exec("INSERT INTO refus_acces (sujet_oidc, ressource, motif, horodatage) VALUES ('s', 'GET /x', 'M', ?)",
+                MAINTENANT.minus(age).atOffset(ZoneOffset.UTC));
+        assertTrue(purger().get("refus-acces").reussie());
+        return baseDeTest.count("SELECT count(*) FROM refus_acces");
+    }
+
+    @Test
+    void exp17S9LigneALaDureeExacteConservee() {
+        assertEquals(1, refusRestants(Duration.ofDays(180)));
+    }
+
+    @Test
+    void exp17S10LigneJusteAuDelaSupprimee() {
+        assertEquals(0, refusRestants(Duration.ofDays(180).plusSeconds(1)));
+    }
+
     /** ENT-25 : une réponse de MusicBrainz lue avant la limite (30 jours) est purgée, une récente est conservée. */
     @Test
     void cacheMusicBrainz() {
