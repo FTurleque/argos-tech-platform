@@ -14,9 +14,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import jakarta.inject.Inject;
 
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -41,6 +43,11 @@ class RappelsOpportunitesTest {
 
     /** Jour simulé ; la collecte a lieu « aujourd'hui », les rappels sont évalués à ce jour. */
     private static final LocalDate JOUR = LocalDate.of(2027, 3, 1);
+
+    private static final String RESIDENCE = "Résidence arts visuels";
+
+    @ConfigProperty(name = "argos.alerting.lien-base")
+    String lienBase;
 
     @Inject
     TestDb baseDeTest;
@@ -70,7 +77,7 @@ class RappelsOpportunitesTest {
         activer("hugo", "developpeur", "artiste");
         suivre("hugo", List.of("arts-visuels"), List.of("occitanie"));
 
-        List<java.util.UUID> crees = rappels.executer(JOUR, Instant.now()).resultats();
+        List<UUID> crees = rappels.executer(JOUR, Instant.now()).resultats();
 
         assertEquals(2, crees.size(), "J-7 pour la résidence, J-30 pour l'aide nationale");
         String compte = Api.compte("hugo").toString();
@@ -92,6 +99,30 @@ class RappelsOpportunitesTest {
         assertEquals(1, rappels.executer(JOUR.plusDays(23), Instant.now()).resultats().size(), "J-7 de l'aide nationale");
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM alerte WHERE titre LIKE '%sans date%' OR titre LIKE '%Bretagne%'"),
                 "ni date à confirmer, ni territoire non suivi");
+    }
+
+    /** ALR-09-S6 : le lien du rappel est l'adresse officielle de l'appel, donnée par la source. */
+    @Test
+    void alr09S6RappelVersLAdresseOfficielle() {
+        assertEquals("https://www.culture.gouv.fr/AAP-J7", lienDuRappelDeLaResidence());
+    }
+
+    /** ALR-09-S2 : sans adresse officielle, le lien du rappel ouvre l'opportunité dans l'IHM. */
+    @Test
+    void alr09S2RappelSansAdresseOfficielleVersLIhm() {
+        baseDeTest.exec("UPDATE opportunite SET lien = NULL WHERE titre = ?", RESIDENCE);
+        String opportunite = baseDeTest.string("SELECT id::text FROM opportunite WHERE titre = ?", RESIDENCE);
+
+        assertEquals(LiensIhm.lien(lienBase, LiensIhm.OPPORTUNITE, UUID.fromString(opportunite)), lienDuRappelDeLaResidence());
+    }
+
+    /** Lien de l'élément du rappel envoyé à hugo sept jours avant la date limite de la résidence. */
+    private String lienDuRappelDeLaResidence() {
+        activer("hugo", "developpeur", "artiste");
+        suivre("hugo", List.of("arts-visuels"), List.of("occitanie"));
+        rappels.executer(JOUR, Instant.now());
+        return baseDeTest.string("SELECT contenu->'elements'->0->>'lien' FROM alerte WHERE compte_id = ? AND titre LIKE ?",
+                Api.compte("hugo"), "%" + RESIDENCE);
     }
 
     /** Q-4 : les jours de rappel sont paramétrables par l'utilisateur. */

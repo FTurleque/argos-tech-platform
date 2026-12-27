@@ -234,7 +234,7 @@ public class RadarResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Remplace les jours de rappel de l'espace (administrateur)")
     @APIResponse(responseCode = "200", description = "Jours de rappel enregistrés")
-    @APIResponse(responseCode = "400", description = "De 1 à 10 jours distincts entre 0 et 365")
+    @APIResponse(responseCode = "400", description = "Liste vide, de plus de 10 jours, doublons compris, ou jour hors de 0 à 365")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "403", description = "Membre non administrateur de l'espace")
     @APIResponse(responseCode = "404", description = "Espace inconnu ou dont l'appelant n'est pas membre")

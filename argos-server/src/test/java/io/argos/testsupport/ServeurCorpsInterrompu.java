@@ -1,19 +1,25 @@
 package io.argos.testsupport;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Serveur HTTP local qui rend un statut 200 et un début de corps, puis s'arrête sans fermer la connexion : la réponse
  * annonce plus d'octets qu'elle n'en envoie. Il reproduit un service qui se fige après ses en-têtes, ce que le délai
- * d'une requête {@code java.net.http} ne détecte pas. Les connexions sont lâchées à la fermeture du serveur.
+ * d'une requête {@code java.net.http} ne détecte pas. Il constate la fermeture d'une connexion par le client ; celles qui
+ * restent sont lâchées à la fermeture du serveur.
  */
 public final class ServeurCorpsInterrompu implements AutoCloseable {
 
@@ -21,8 +27,10 @@ public final class ServeurCorpsInterrompu implements AutoCloseable {
 
     private final ServerSocket ecoute;
     private final String debutDeCorps;
-    private final CountDownLatch fin = new CountDownLatch(1);
+    private final Queue<Socket> connexions = new ConcurrentLinkedQueue<>();
+    private final CountDownLatch fermeeParLeClient = new CountDownLatch(1);
     private final AtomicInteger demandes = new AtomicInteger();
+    private volatile boolean arrete;
 
     private ServeurCorpsInterrompu(ServerSocket ecoute, String debutDeCorps) {
         this.ecoute = ecoute;
@@ -53,10 +61,16 @@ public final class ServeurCorpsInterrompu implements AutoCloseable {
         return demandes.get();
     }
 
+    /** Vrai si le client ferme une connexion, serveur en marche, avant la fin de {@code attente}. */
+    public boolean connexionFermeeParLeClient(Duration attente) throws InterruptedException {
+        return fermeeParLeClient.await(attente.toMillis(), TimeUnit.MILLISECONDS);
+    }
+
     private void accepter() {
         try {
             while (!ecoute.isClosed()) {
                 Socket connexion = ecoute.accept();
+                connexions.add(connexion);
                 demandes.incrementAndGet();
                 Thread fil = new Thread(() -> servir(connexion), "serveur-corps-interrompu-connexion");
                 fil.setDaemon(true);
@@ -72,22 +86,42 @@ public final class ServeurCorpsInterrompu implements AutoCloseable {
 
     private void servir(Socket connexion) {
         try (Socket socket = connexion) {
-            socket.getInputStream().read(new byte[8192]);
+            InputStream entree = socket.getInputStream();
+            byte[] tampon = new byte[8192];
+            entree.read(tampon);
             OutputStream sortie = socket.getOutputStream();
             sortie.write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " + OCTETS_ANNONCES + "\r\n\r\n"
                     + debutDeCorps).getBytes(StandardCharsets.UTF_8));
             sortie.flush();
-            fin.await();
-        } catch (IOException | InterruptedException abandon) {
-            Thread.currentThread().interrupt();
+            attendreLaFermeture(entree, tampon);
+        } catch (IOException abandon) {
+            throw new UncheckedIOException("le serveur de test n'a pas pu répondre", abandon);
+        }
+    }
+
+    /** Bloque jusqu'à la fin de la connexion : fermeture ou coupure par le client, sauf si le serveur l'a lâchée. */
+    private void attendreLaFermeture(InputStream entree, byte[] tampon) {
+        boolean ouverte = true;
+        while (ouverte) {
+            try {
+                ouverte = entree.read(tampon) >= 0;
+            } catch (IOException coupee) {
+                ouverte = false;
+            }
+        }
+        if (!arrete) {
+            fermeeParLeClient.countDown();
         }
     }
 
     @Override
     public void close() {
-        fin.countDown();
+        arrete = true;
         try {
             ecoute.close();
+            for (Socket connexion : connexions) {
+                connexion.close();
+            }
         } catch (IOException echec) {
             throw new UncheckedIOException("serveur de test non fermé", echec);
         }

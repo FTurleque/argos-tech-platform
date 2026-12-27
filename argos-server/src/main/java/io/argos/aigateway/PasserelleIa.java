@@ -33,8 +33,8 @@ import io.micrometer.core.instrument.Timer;
  *
  * <p>Pour chaque demande, dans cet ordre : refus de toute entrée CONFIDENTIAL ou RESTRICTED (IAG-02),
  * refus des secrets et masquage des données personnelles (Q-4), réservation sur le plafond de
- * l'instance et les quotas de l'espace et du compte demandeur (IAG-03), rendue si le fournisseur n'a
- * pas pu être joint, appel du modèle de la tâche avec son prompt versionné,
+ * l'instance et les quotas de l'espace et du compte demandeur (IAG-03), rendue si Ollama n'a pas pu
+ * être joint ou si HEIMDALL refuse la demande avant l'inférence, appel du modèle de la tâche avec son prompt versionné,
  * validation de la sortie par le schéma de la tâche (IAG-04), puis réponse marquée « produit par l'IA »
  * avec ses sources (IAG-05). Chaque appel et chaque refus est tracé dans {@code ia_appel} par le
  * module {@code audit}, sans copie des entrées ni de la sortie (décision D2).
@@ -220,7 +220,7 @@ public class PasserelleIa {
 
     /**
      * Réponse brute du modèle ; vide s'il est indisponible ou si l'appel est interrompu. Après une panne du
-     * fournisseur, le quota réservé est restitué quand la demande n'a pas atteint le modèle ; après une
+     * fournisseur, le quota réservé est restitué dans les seuls cas de {@link #nonTransmis} ; après une
      * interruption, il reste compté, que la demande ait été transmise ou non.
      */
     private Optional<FournisseurModele.Reponse> appelerModele(DemandeIa demande, PromptIa prompt, String modele,
@@ -248,8 +248,8 @@ public class PasserelleIa {
     }
 
     /**
-     * Panne du fournisseur ({@link FournisseurModele#executer}) : le quota réservé est rendu quand la demande n'a pas
-     * atteint le modèle ; la passerelle répond alors par un motif et l'appelant poursuit sans IA.
+     * Panne du fournisseur ({@link FournisseurModele#executer}) : le quota réservé est rendu dans les seuls cas de
+     * {@link #nonTransmis} ; la passerelle répond alors par un motif et l'appelant poursuit sans IA.
      */
     private void rendreQuotaSiNonTransmis(DemandeIa demande, IOException erreur) {
         if (nonTransmis(erreur)) {
@@ -299,12 +299,16 @@ public class PasserelleIa {
     }
 
     /**
-     * Vrai si la demande n'a pas atteint le modèle : connexion refusée ou impossible, adresse introuvable, ou refus du
-     * fournisseur antérieur à toute inférence ({@link FournisseurModele.RefusAvantInference}). La réservation est alors
-     * rendue ; une réponse en erreur ou trop lente reste comptée.
+     * Vrai si la réservation est rendue : refus du fournisseur antérieur à toute inférence
+     * ({@link FournisseurModele.RefusAvantInference}), ou connexion refusée ou impossible et adresse introuvable, sauf si
+     * le fournisseur déclare la panne comptée ({@link FournisseurModele.PanneComptee} : HEIMDALL, BE-0052). Une réponse en
+     * erreur ou trop lente reste comptée.
      */
     static boolean nonTransmis(Throwable erreur) {
         for (Throwable cause = erreur; cause != null; cause = cause.getCause()) {
+            if (cause instanceof FournisseurModele.PanneComptee) {
+                return false;
+            }
             if (cause instanceof java.net.ConnectException || cause instanceof java.net.http.HttpConnectTimeoutException
                     || cause instanceof java.net.UnknownHostException
                     || cause instanceof java.nio.channels.UnresolvedAddressException

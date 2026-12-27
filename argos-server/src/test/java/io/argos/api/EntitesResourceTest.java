@@ -343,38 +343,13 @@ class EntitesResourceTest {
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM entite WHERE identifiant = 'tmdb-film:999999'"));
     }
 
-    /**
-     * Une fiche locale et le même identifiant de la source externe ne font qu'un résultat, sans casse ni accent. Le type
-     * écarte l'univers « Alien » du catalogue, qui porte le même nom.
-     */
-    @Test
-    void uneEntiteLocaleEtExterneNeFaitQuUnResultat() {
-        rechercheExterne.remettreAZero();
-        entiteLocale(FILM, "FILM", "Alien");
-
-        lecteur("ines").queryParam("q", "ALIEN").queryParam("type", "FILM").when().get(ENTITES).then().statusCode(200)
-                .body("items.id", org.hamcrest.Matchers.contains(FILM)).body("total", equalTo(1));
-    }
-
-    /** Le type restreint la recherche ; un type inconnu est refusé. */
+    /** Le type restreint la recherche, dès deux caractères. */
     @Test
     void leTypeRestreintLaRecherche() {
         rechercheExterne.remettreAZero();
 
         lecteur("ines").queryParam("q", "al").queryParam("type", "FILM").when().get(ENTITES).then().statusCode(200)
                 .body("items.id", org.hamcrest.Matchers.contains(FILM));
-        lecteur("ines").queryParam("q", "alien").queryParam("type", "TOURNEE").when().get(ENTITES).then().statusCode(400)
-                .body("code", equalTo("DONNEE_INVALIDE")).body("attribut", equalTo("type"));
-    }
-
-    /** Le texte compte de 2 à 100 caractères ; la requête invalide est refusée avec le nom du paramètre. */
-    @Test
-    void leTexteCompteDeDeuxACentCaracteres() {
-        lecteur("ines").when().get(ENTITES).then().statusCode(400).body("attribut", equalTo("q"));
-        lecteur("ines").queryParam("q", "a").when().get(ENTITES).then().statusCode(400).body("attribut", equalTo("q"));
-        lecteur("ines").queryParam("q", " a ").when().get(ENTITES).then().statusCode(400);
-        lecteur("ines").queryParam("q", "x".repeat(101)).when().get(ENTITES).then().statusCode(400);
-        lecteur("ines").queryParam("q", "zz").when().get(ENTITES).then().statusCode(200).body("total", equalTo(0));
     }
 
     /** ENT-22-S1 : le minimum de 2 caractères porte aussi sur le texte comparé, débarrassé de ses accents. */
@@ -384,14 +359,6 @@ class EntitesResourceTest {
             lecteur("ines").queryParam("q", texte).when().get(ENTITES).then().statusCode(400)
                     .body("code", equalTo("DONNEE_INVALIDE")).body("attribut", equalTo("q"));
         }
-    }
-
-    /** Un texte qui porte un caractère de contrôle est refusé avant la recherche en base, qui refuse le caractère nul. */
-    @Test
-    void leTexteNePorteAucunCaractereDeControle() {
-        lecteur("ines").queryParam("q", "ab" + Character.toString(0) + "cd").when().get(ENTITES).then().statusCode(400)
-                .body("code", equalTo("DONNEE_INVALIDE")).body("attribut", equalTo("q"));
-        lecteur("ines").queryParam("q", "ab\tcd").when().get(ENTITES).then().statusCode(400).body("attribut", equalTo("q"));
     }
 
     /** La liste suit le format commun : page et taille choisies, total de toute la recherche (ARCH-0059). */
@@ -405,9 +372,9 @@ class EntitesResourceTest {
         lecteur("ines").queryParam("q", RechercheExterneDeTest.TOUT).queryParam("size", "x").when().get(ENTITES).then().statusCode(400);
     }
 
+    /** Sans jeton, le détail, le suivi et la fin de suivi sont refusés ; la recherche : {@code RechercheEntitesResourceTest}. */
     @Test
-    void sansJetonLaRechercheEtLeSuiviSontRefuses() {
-        RestAssured.given().queryParam("q", "alien").when().get(ENTITES).then().statusCode(401);
+    void sansJetonLeDetailEtLeSuiviSontRefuses() {
         RestAssured.given().when().get(ENTITES + "/" + FILM).then().statusCode(401);
         RestAssured.given().when().post(ENTITES + "/" + FILM + "/suivi").then().statusCode(401);
         RestAssured.given().when().delete(ENTITES + "/" + FILM + "/suivi").then().statusCode(401);
@@ -429,15 +396,33 @@ class EntitesResourceTest {
                         "COMPOSITION", "DOUBLAGE"));
     }
 
-    /** Une entité que ni la copie locale ni aucune source ne connaît est introuvable, comme un identifiant mal formé. */
+    /** ENT-03-S5 : une entité que ni la copie locale ni aucune source ne connaît est introuvable ; un film connu se suit. */
     @Test
-    void uneEntiteInconnueOuMalFormeeEstIntrouvable() {
+    void ent03S5EntiteInconnueIntrouvable() {
         lecteur("ines").when().get(ENTITES + "/tmdb-film:999999").then().statusCode(404);
-        lecteur("ines").when().get(ENTITES + "/film-348").then().statusCode(404);
         suivre("ines", "tmdb-film:999999", 404);
-        suivre("ines", "n-importe-quoi", 404);
         lecteur("ines").when().delete(ENTITES + "/tmdb-film:999999/suivi").then().statusCode(404);
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
+
+        suivre("ines", FILM, 201);
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM subscription"));
+    }
+
+    /** ENT-03-S6 : un identifiant mal formé reçoit le même 404, corps compris, qu'une entité inconnue. */
+    @Test
+    void ent03S6IdentifiantMalFormeIntrouvable() {
+        String detailInconnu = lecteur("ines").when().get(ENTITES + "/tmdb-film:999999").then().statusCode(404).extract().asString();
+        String suiviInconnu = lecteur("ines").when().post(ENTITES + "/tmdb-film:999999/suivi").then().statusCode(404)
+                .extract().asString();
+
+        for (String malForme : List.of("film-348", "n-importe-quoi")) {
+            lecteur("ines").when().get(ENTITES + "/" + malForme).then().statusCode(404).body(equalTo(detailInconnu));
+            lecteur("ines").when().post(ENTITES + "/" + malForme + "/suivi").then().statusCode(404).body(equalTo(suiviInconnu));
+        }
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
+
+        suivre("ines", FILM, 201);
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM subscription"));
     }
 
     /**
@@ -545,23 +530,49 @@ class EntitesResourceTest {
                 org.hamcrest.Matchers.hasItem("culture"));
     }
 
-    /** Les suivis sont personnels : l'abonnement d'un compte n'est ni visible ni supprimable par un autre. */
+    /** ENT-03-S7 : ne plus suivre une entité que suit un autre compte répond 204 et laisse ce suivi en place. */
     @Test
-    void lesSuivisSontPersonnels() {
+    void ent03S7NePlusSuivreNeToucheQueSonPropreSuivi() {
         suivre("ines", FILM, 201);
         Api.assurerCompte("jules");
 
-        lecteur("jules").when().get(ENTITES + "/" + FILM).then().statusCode(200).body("etatSuivi", equalTo("NON_SUIVI"));
         lecteur("jules").when().delete(ENTITES + "/" + FILM + "/suivi").then().statusCode(204);
 
         assertEquals(1, abonnements("ines", FILM));
-        lecteur("ines").queryParam("q", "alien").when().get(ENTITES).then().statusCode(200)
-                .body("items.find { it.id == '" + FILM + "' }.etatSuivi", equalTo("SUIVI"));
-        lecteur("jules").queryParam("q", "alien").when().get(ENTITES).then().statusCode(200)
-                .body("items.find { it.id == '" + FILM + "' }.etatSuivi", equalTo("NON_SUIVI"));
+        lecteur("ines").when().get(ENTITES + "/" + FILM).then().statusCode(200).body("etatSuivi", equalTo("SUIVI"));
     }
 
-    /** ENT-11-S2 : un univers suivi par 12 comptes restitue 12 ; un univers suivi par 4 comptes n'en restitue aucun. */
+    /** ENT-11-S5 : le film suivi par un compte est restitué à un autre comme non suivi, sans rien qui désigne le premier. */
+    @Test
+    void ent11S5SuiviInvisibleDUnAutreCompte() {
+        suivre("ines", FILM, 201);
+        Api.assurerCompte("jules");
+        String film = "items.find { it.id == '" + FILM + "' }";
+        String compteQuiSuit = Api.compte("ines").toString();
+
+        lecteur("jules").queryParam("q", "alien").when().get(ENTITES).then().statusCode(200)
+                .body(film + ".etatSuivi", equalTo("NON_SUIVI")).body(film + ".containsKey('comptes')", equalTo(false))
+                .body(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(compteQuiSuit)));
+        lecteur("jules").when().get(ENTITES + "/" + FILM).then().statusCode(200).body("etatSuivi", equalTo("NON_SUIVI"))
+                .body("containsKey('comptes')", equalTo(false)).body("optionsChoisies", org.hamcrest.Matchers.nullValue())
+                .body(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(compteQuiSuit)));
+
+        lecteur("ines").queryParam("q", "alien").when().get(ENTITES).then().statusCode(200)
+                .body(film + ".etatSuivi", equalTo("SUIVI"));
+        lecteur("ines").when().get(ENTITES + "/" + FILM).then().statusCode(200).body("etatSuivi", equalTo("SUIVI"))
+                .body("optionsChoisies.territoire", equalTo("FR"));
+    }
+
+    /** ENT-11-S3 : un média suivi par 5 comptes exactement restitue ce nombre. */
+    @Test
+    void ent11S3LeNombreDeComptesDUnMedia() {
+        entiteLocale("media:" + IDENTIFIANT, "MEDIA", NOM);
+        UTILISATEURS.subList(0, 5).forEach(compte -> suivreParSql(compte, "media:" + IDENTIFIANT));
+
+        lecteur("ines").when().get(ENTITES + "/media:" + IDENTIFIANT).then().statusCode(200).body("comptes", equalTo(5));
+    }
+
+    /** ENT-11-S2, S4 : un univers suivi par 12 comptes restitue 12 ; un univers suivi par 4 comptes n'en restitue aucun. */
     @Test
     void ent11S2LeNombreDeComptesDUnUnivers() {
         entiteLocale(UNIVERS, "UNIVERS", "Star Wars");
@@ -577,6 +588,8 @@ class EntitesResourceTest {
         lecteur("hugo").queryParam("q", "alien").when().get(ENTITES).then().statusCode(200)
                 .body("items.find { it.id == 'univers:alien' }.containsKey('comptes')", equalTo(false));
         lecteur("hugo").when().get(ENTITES + "/" + UNIVERS).then().statusCode(200).body("comptes", equalTo(12));
+        lecteur("hugo").when().get(ENTITES + "/univers:alien").then().statusCode(200)
+                .body("containsKey('comptes')", equalTo(false));
     }
 
     /** ENT-11-S1 : une personne suivie par beaucoup de comptes n'a jamais de nombre, dans la liste ni dans le détail. */
@@ -649,6 +662,40 @@ class EntitesResourceTest {
                 .body("profilsActifs", org.hamcrest.Matchers.hasItems("developpeur", "culture"));
     }
 
+    /** ENT-12-S4 : un identifiant dont la partie droite n'est pas un MBID en minuscules est introuvable, sans requête. */
+    @Test
+    void ent12S4IdentifiantMusicalMalFormeIntrouvable() {
+        for (String malForme : List.of("mb-artiste:348", "mb-label:nirvana", "mb-artiste:5B11F4CE-A62D-471E-81FC-A69A8278C7DA")) {
+            lecteur("ines").when().get(ENTITES + "/" + malForme).then().statusCode(404);
+            suivre("ines", malForme, 404);
+        }
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
+        assertEquals(List.of(), StubServer.received(RACINE_MUSICBRAINZ));
+
+        programmerMusicBrainz("/label/" + MBID_LABEL, "identite-label.json");
+        suivre("ines", "mb-label:" + MBID_LABEL, 201);
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM subscription"));
+        assertEquals(1, StubServer.received(RACINE_MUSICBRAINZ).size());
+    }
+
+    /** ENT-03-S8 : sans choix, un artiste et un label se suivent en France, pour leurs actualités et parutions seulement. */
+    @Test
+    void ent03S8OptionsParDefautDUnArtisteEtDUnLabel() {
+        programmerMusicBrainz("/artist/" + MBID_ARTISTE, "identite-artiste.json");
+        programmerMusicBrainz("/label/" + MBID_LABEL, "identite-label.json");
+
+        for (String entite : List.of("mb-artiste:" + MBID_ARTISTE, "mb-label:" + MBID_LABEL)) {
+            lecteur("ines").when().post(ENTITES + "/" + entite + "/suivi").then().statusCode(201)
+                    .body("optionsChoisies.territoire", equalTo("FR"))
+                    .body("optionsChoisies.evenements", org.hamcrest.Matchers.contains("ACTUALITES", "PARUTIONS"))
+                    .body("optionsChoisies.formats", org.hamcrest.Matchers.empty());
+            assertEquals(1, baseDeTest.count("SELECT count(*) FROM subscription WHERE filters -> 0 ->> 'value' = ?"
+                    + " AND filters -> 0 -> 'options' ->> 'territoire' = 'FR'"
+                    + " AND filters -> 0 -> 'options' -> 'evenements' = '[\"ACTUALITES\", \"PARUTIONS\"]'::jsonb"
+                    + " AND filters -> 0 -> 'options' -> 'formats' = '[]'::jsonb", entite), entite);
+        }
+    }
+
     /** ENT-14, ENT-15 : les options propres aux artistes se choisissent et se relisent ; un artiste propose les participations. */
     @Test
     void lesOptionsDUnArtisteSontChoisiesEtRelues() {
@@ -668,20 +715,42 @@ class EntitesResourceTest {
                 .body("optionsChoisies.territoire", equalTo("BE"));
     }
 
-    /** ENT-14, ENT-15 : une option qui ne concerne pas le type de l'entité est refusée par un 400 qui la nomme. */
-    @Test
-    void uneOptionMusicaleInconnuePourLeTypeEstRefusee() {
-        programmerMusicBrainz("/label/" + MBID_LABEL, "identite-label.json");
-        String label = ENTITES + "/mb-label:" + MBID_LABEL + "/suivi";
-
-        lecteur("ines").body(Map.of("evenements", List.of("PARTICIPATIONS"))).when().post(label).then().statusCode(400)
-                .body("code", equalTo("DONNEE_INVALIDE")).body("attribut", equalTo("evenements"));
-        lecteur("ines").body(Map.of("formats", List.of("MINIDISC"))).when().post(label).then().statusCode(400)
-                .body("attribut", equalTo("formats"));
-        lecteur("ines").body(Map.of("formats", List.of("VINYLE"))).when().post(ENTITES + "/" + FILM + "/suivi").then()
-                .statusCode(400).body("attribut", equalTo("formats"));
-        lecteur("ines").body(Map.of("evenements", List.of("REEDITIONS"))).when().post(ENTITES + "/" + FILM + "/suivi").then()
-                .statusCode(400).body("attribut", equalTo("evenements"));
+    /** Suivi refusé par un 400 qui nomme l'option, sans abonnement écrit. */
+    private void optionRefusee(String entite, String option, String valeur) {
+        lecteur("ines").body(Map.of(option, List.of(valeur))).when().post(ENTITES + "/" + entite + "/suivi").then()
+                .statusCode(400).body("code", equalTo("DONNEE_INVALIDE")).body("attribut", equalTo(option));
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
+    }
+
+    /** ENT-14-S2 : un format inconnu est refusé ; le même label se suit avec un format connu. */
+    @Test
+    void ent14S2FormatInconnuRefuse() {
+        programmerMusicBrainz("/label/" + MBID_LABEL, "identite-label.json");
+
+        optionRefusee("mb-label:" + MBID_LABEL, "formats", "MINIDISC");
+
+        lecteur("ines").body(Map.of("formats", List.of("VINYLE"))).when().post(ENTITES + "/mb-label:" + MBID_LABEL + "/suivi")
+                .then().statusCode(201).body("optionsChoisies.formats", org.hamcrest.Matchers.contains("VINYLE"));
+    }
+
+    /** ENT-14-S3 : un format, puis les rééditions, sont refusés pour un film, qui se suit avec une option du cinéma. */
+    @Test
+    void ent14S3OptionsMusicalesRefuseesPourUnFilm() {
+        optionRefusee(FILM, "formats", "VINYLE");
+        optionRefusee(FILM, "evenements", "REEDITIONS");
+
+        lecteur("ines").body(Map.of("evenements", List.of("SORTIES"))).when().post(ENTITES + "/" + FILM + "/suivi").then()
+                .statusCode(201);
+    }
+
+    /** ENT-15-S2 : les participations sont refusées pour un label, qui se suit avec les rééditions. */
+    @Test
+    void ent15S2ParticipationsRefuseesPourUnLabel() {
+        programmerMusicBrainz("/label/" + MBID_LABEL, "identite-label.json");
+
+        optionRefusee("mb-label:" + MBID_LABEL, "evenements", "PARTICIPATIONS");
+
+        lecteur("ines").body(Map.of("evenements", List.of("REEDITIONS"))).when()
+                .post(ENTITES + "/mb-label:" + MBID_LABEL + "/suivi").then().statusCode(201);
     }
 }

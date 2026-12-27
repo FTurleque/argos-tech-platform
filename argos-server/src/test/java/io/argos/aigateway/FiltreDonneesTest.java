@@ -44,7 +44,7 @@ class FiltreDonneesTest {
     }
 
     @Test
-    void identifiantsPublicsConserves() {
+    void iag16S2IdentifiantsPublicsConserves() {
         String texte = "CVE-2026-12345 touche org.exemple:lib 1.2.3 (GHSA-abcd-efgh-ijkl), corrigé en 1.3.0 le 2026-11-15 ; "
                 + "hôte 192.168.10.20.";
         FiltreDonnees.Resultat resultat = FiltreDonnees.filtrer(texte);

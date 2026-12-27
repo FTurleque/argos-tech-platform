@@ -45,6 +45,7 @@ import io.quarkus.mailer.MockMailbox;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
 
 /**
  * Parcours de la passerelle IA de bout en bout (changement {@code encadrer-appels-ia}, tâches 2.5 et
@@ -249,35 +250,60 @@ class ParcoursIaTest {
         assertEquals(1, baseDeTest.count("SELECT coalesce(sum(appels), 0) FROM ia_quota_jour WHERE portee = 'INSTANCE'"));
     }
 
-    /** Sans IA disponible, ou au-delà du quota du compte, la réponse reprend l'extrait déterministe, sans mention. */
-    @Test
-    void resumeIaDUneActualiteSansIaOuAuDelaDuQuotaDuCompte() {
-        StubServer.programmer("/ia/atom2.xml", VeilleWebTest.contenu(VeilleWebTest.ATOM, VeilleWebTest.atom("Blog",
+    /** Actualité de l'espace, visible d'alice, qu'aucun résumé n'accompagne. */
+    private String actualiteSansResume(String chemin) {
+        StubServer.programmer(chemin, VeilleWebTest.contenu(VeilleWebTest.ATOM, VeilleWebTest.atom("Blog",
                 VeilleWebTest.entree("Quarkus 3.41", "https://blog.exemple.test/quarkus-341",
                         "Quarkus 3.41 apporte des corrections."))));
-        VeilleWebTest.ajouterFlux("alice", "ESPACE", spaceA, "/ia/atom2.xml");
-        String id = VeilleWebTest.actualites("alice").extract().path("[0].id");
+        VeilleWebTest.ajouterFlux("alice", "ESPACE", spaceA, chemin);
+        return VeilleWebTest.actualites("alice").extract().path("[0].id");
+    }
+
+    private static ValidatableResponse demanderResume(String actualite) {
+        return Api.enTantQue("alice").when().post("/api/v1/veille-web/actualites/" + actualite + "/resume-ia")
+                .then().statusCode(200);
+    }
+
+    /** IAG-05-S2 : modèle indisponible, la réponse reprend l'extrait déterministe, sans mention ; disponible, elle la porte. */
+    @Test
+    void iag05S2ExtraitSansIaNonMarque() {
+        String id = actualiteSansResume("/ia/atom2.xml");
 
         StubServer.programmer(CHAT, Stub.status(503));
-        Api.enTantQue("alice").when().post("/api/v1/veille-web/actualites/" + id + "/resume-ia")
-                .then().statusCode(200)
+        demanderResume(id)
                 .body("etat", equalTo("INDISPONIBLE"))
                 .body("methode", equalTo("EXTRAIT_V1"))
                 .body("mention", nullValue())
                 .body("texte", startsWith("Quarkus 3.41 apporte des corrections."));
 
-        UUID alice = Api.compte("alice");
-        baseDeTest.exec("INSERT INTO ia_quota_jour (jour, portee, appels) VALUES ('" + LocalDate.now(fuseau) + "', 'C"
-                + alice.toString().replace("-", "") + "', 20) ON CONFLICT (jour, portee) DO UPDATE SET appels = 20");
-        StubServer.programmer(CHAT, ollama("{\"resume\": \"ne doit pas être demandé\"}"));
-        int recues = StubServer.received(CHAT).size();
-        Api.enTantQue("alice").when().post("/api/v1/veille-web/actualites/" + id + "/resume-ia")
-                .then().statusCode(200)
+        StubServer.programmer(CHAT, ollama("{\"resume\": \"Quarkus 3.41 corrige des défauts.\"}"));
+        demanderResume(id).body("etat", equalTo("DISPONIBLE")).body("mention", equalTo("produit par l'IA"));
+    }
+
+    /**
+     * IAG-18-S2 : à 20 appels, la demande du compte rend l'extrait sans mention, sans requête au modèle, et le compteur
+     * reste à 20 ; à 19 appels, la même demande est transmise.
+     */
+    @Test
+    void iag18S2VingtEtUniemeAppelDuCompteRefuse() {
+        String id = actualiteSansResume("/ia/atom3.xml");
+        String portee = "C" + Api.compte("alice").toString().replace("-", "");
+        baseDeTest.exec("INSERT INTO ia_quota_jour (jour, portee, appels) VALUES (?, ?, 20)", LocalDate.now(fuseau), portee);
+        StubServer.programmer(CHAT, ollama("{\"resume\": \"Quarkus 3.41 corrige des défauts.\"}"));
+
+        demanderResume(id)
                 .body("etat", equalTo("PLAFOND_ATTEINT"))
                 .body("methode", equalTo("EXTRAIT_V1"))
-                .body("mention", nullValue());
-        assertEquals(recues, StubServer.received(CHAT).size(), "aucun appel au-delà du quota du compte");
+                .body("mention", nullValue())
+                .body("texte", startsWith("Quarkus 3.41 apporte des corrections."));
+        assertTrue(StubServer.received(CHAT).isEmpty(), "aucun appel au-delà du quota du compte");
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE tache = 'resume-actualite' AND issue = 'QUOTA_COMPTE'"));
+        assertEquals(20, baseDeTest.count("SELECT appels FROM ia_quota_jour WHERE portee = ?", portee));
+
+        baseDeTest.exec("UPDATE ia_quota_jour SET appels = 19 WHERE portee = ?", portee);
+        demanderResume(id).body("etat", equalTo("DISPONIBLE")).body("mention", equalTo("produit par l'IA"));
+        assertEquals(1, StubServer.received(CHAT).size(), "sous le quota, le même compte est servi");
+        assertEquals(20, baseDeTest.count("SELECT appels FROM ia_quota_jour WHERE portee = ?", portee));
     }
 
     // ------------------------------------------------------------------ analyse complémentaire de la corrélation

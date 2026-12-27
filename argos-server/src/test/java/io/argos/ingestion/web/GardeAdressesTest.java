@@ -108,9 +108,9 @@ class GardeAdressesTest {
         assertEquals(Motif.REDIRECTION_INTERDITE, schema.motif());
     }
 
-    /** Ports : 80 et 443 par défaut ; tout autre port est refusé, avant toute résolution DNS. */
+    /** WEB-03-S3, ports : 80 et 443 par défaut ; tout autre port est refusé, avant toute résolution DNS. */
     @Test
-    void portsLimitesAuxPortsAutorises() {
+    void web03S3PortsLimitesAuxPortsAutorises() {
         ResolveurSimule resolveur = new ResolveurSimule(Map.of("blog.exemple.test", "93.184.216.34"));
         GardeAdresses garde = new GardeAdresses(resolveur, List.of());
         assertDoesNotThrow(() -> garde.verifier("http://blog.exemple.test/flux"));

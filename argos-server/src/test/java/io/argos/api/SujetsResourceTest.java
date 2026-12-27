@@ -1,9 +1,13 @@
 package io.argos.api;
 
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -28,13 +32,22 @@ import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 
 /**
- * Catalogue des sujets et suivi d'un sujet ({@code /api/v1/sujets}, SUJ-02 à SUJ-06, SUJ-08) : jetons réels, lectures et
- * écritures sous la RLS du rôle {@code argos_app}. {@code jules} est lecteur de l'espace d'{@code ines}.
+ * Catalogue des sujets et suivi d'un sujet ({@code /api/v1/sujets}, SUJ-02 à SUJ-06, SUJ-08, SUJ-14, SUJ-15) : jetons réels,
+ * lectures et écritures sous la RLS du rôle {@code argos_app}. {@code jules} est lecteur de l'espace d'{@code ines}.
  */
 @QuarkusTest
 class SujetsResourceTest {
 
     private static final String PREFIXE_COMPTES = "sujets-api-";
+
+    private static final Instant PREMIER_RECALCUL = Instant.parse("2026-12-08T05:30:00Z");
+
+    /** Filtres d'un abonnement personnel à {@code python}. */
+    private static final List<Map<String, String>> FILTRE_PYTHON = List.of(Map.of("type", "SUJET", "value", "python"));
+
+    /** Sujets de départ, dans l'ordre de leur libellé. */
+    private static final List<String> DIX_SUJETS = List.of("docker", "java", "kotlin", "node-js", "openjdk", "postgresql",
+            "python", "quarkus", "spring-boot", "vue-js");
 
     @Inject
     TestDb baseDeTest;
@@ -95,18 +108,17 @@ class SujetsResourceTest {
     /** SUJ-02-S1 : les dix sujets de départ, triés par libellé, avec leur fiche et l'état « non suivi ». */
     @Test
     void suj02S1OngletDeveloppement() {
-        JsonPath liste = catalogue("jules", "?categorie=developpement");
+        JsonPath sujets = catalogue("jules", "?categorie=developpement");
 
-        assertEquals(List.of("docker", "java", "kotlin", "node-js", "openjdk", "postgresql", "python", "quarkus",
-                "spring-boot", "vue-js"), identifiants(liste));
-        assertEquals(10, liste.getInt("total"));
-        assertEquals(0, liste.getInt("page"));
-        assertEquals(50, liste.getInt("size"));
-        assertEquals(Set.of("NON_SUIVI"), Set.copyOf(liste.getList("items.etatSuivi")));
-        assertEquals("Docker", liste.getString("items[0].libelle"));
-        assertFalse(liste.getString("items[0].description").isBlank());
-        assertEquals("developpement", liste.getString("items[0].categorie"));
-        assertFalse(liste.getString("items[0].icone").isBlank());
+        assertEquals(DIX_SUJETS, identifiants(sujets));
+        assertEquals(10, sujets.getInt("total"));
+        assertEquals(0, sujets.getInt("page"));
+        assertEquals(50, sujets.getInt("size"));
+        assertEquals(Set.of("NON_SUIVI"), Set.copyOf(sujets.getList("items.etatSuivi")));
+        assertEquals("Docker", sujets.getString("items[0].libelle"));
+        assertFalse(sujets.getString("items[0].description").isBlank());
+        assertEquals("developpement", sujets.getString("items[0].categorie"));
+        assertFalse(sujets.getString("items[0].icone").isBlank());
         assertEquals(List.of(), catalogue("jules", "?categorie=culture").getList("items"));
     }
 
@@ -122,8 +134,8 @@ class SujetsResourceTest {
     @Test
     void suj14S1UnTexteVideUneFoisSansAccentsEstRefuse() {
         Api.enTantQue("jules").queryParam("q", "\u0301").when().get("/api/v1/sujets").then().statusCode(400)
-                .body("code", org.hamcrest.Matchers.equalTo("DONNEE_INVALIDE"))
-                .body("attribut", org.hamcrest.Matchers.equalTo("q"));
+                .body("code", equalTo("DONNEE_INVALIDE"))
+                .body("attribut", equalTo("q"));
     }
 
     /** Pagination au format commun (ARCH-0059) : total de la liste filtrée, page demandée. */
@@ -166,7 +178,7 @@ class SujetsResourceTest {
         assertEquals(1, abonnements.size());
         assertEquals("PERSONAL", abonnements.get(0).get("scope"));
         assertEquals("ACTIVE", abonnements.get(0).get("state"));
-        assertEquals(List.of(Map.of("type", "SUJET", "value", "python")), abonnements.get(0).get("filters"));
+        assertEquals(FILTRE_PYTHON, abonnements.get(0).get("filters"));
         assertEquals(Set.of("expert-metier", "developpeur"), Set.copyOf(preferences.lire(Api.compte("jules")).profilsActifs()));
         assertEquals("SUIVI", catalogue("jules", "?q=python").getString("items[0].etatSuivi"));
     }
@@ -180,9 +192,9 @@ class SujetsResourceTest {
         assertEquals(1, abonnements("jules").size());
     }
 
-    /** Un abonnement suspendu est repris par un nouveau suivi, sans second abonnement. */
+    /** SUJ-03-S4 : un abonnement suspendu est repris par un nouveau suivi, sans second abonnement. */
     @Test
-    void unSuiviSuspenduEstReactive() {
+    void suj03S4SuiviSuspenduReactive() {
         suivre("jules", "python");
         String abonnement = (String) abonnements("jules").get(0).get("id");
         Api.enTantQue("jules").when().post("/api/v1/subscriptions/" + abonnement + "/suspension").then().statusCode(200);
@@ -190,7 +202,9 @@ class SujetsResourceTest {
 
         assertEquals(200, suivre("jules", "python"));
 
-        assertEquals("ACTIVE", abonnements("jules").get(0).get("state"));
+        List<Map<String, Object>> apres = abonnements("jules");
+        assertEquals(List.of(abonnement), apres.stream().map(suivi -> suivi.get("id")).toList(), "aucun second abonnement");
+        assertEquals("ACTIVE", apres.get(0).get("state"));
         assertEquals("SUIVI", catalogue("jules", "?q=python").getString("items[0].etatSuivi"));
     }
 
@@ -201,7 +215,15 @@ class SujetsResourceTest {
         assertEquals(0, abonnements("jules").size());
         RestAssured.given().when().post("/api/v1/sujets/python/suivi").then().statusCode(401);
         RestAssured.given().when().delete("/api/v1/sujets/python/suivi").then().statusCode(401);
-        RestAssured.given().when().get("/api/v1/sujets").then().statusCode(401);
+    }
+
+    /** SUJ-02-S6 : sans jeton, le catalogue est refusé par un 401 sans aucun sujet ; avec un jeton, il est restitué. */
+    @Test
+    void suj02S6AppelantNonAuthentifie() {
+        String refus = RestAssured.given().when().get("/api/v1/sujets").then().statusCode(401).extract().asString();
+
+        assertFalse(refus.contains("python"), refus);
+        assertTrue(identifiants(catalogue("jules", "")).contains("python"));
     }
 
     /** SUJ-04-S1 : fin du suivi, abonnement supprimé, profil conservé, abonnement d'équipe intact. */
@@ -221,66 +243,134 @@ class SujetsResourceTest {
         assertEquals("INCLUS", catalogue("jules", "?q=python").getString("items[0].etatSuivi"));
     }
 
-    /** SUJ-04-S2 : ne plus suivre un sujet non suivi est un succès sans effet ; un sujet inconnu est un 404. */
+    /** SUJ-04-S2 : ne plus suivre un sujet non suivi est un succès sans effet. */
     @Test
     void suj04S2SujetNonSuivi() {
         Api.enTantQue("jules").when().delete("/api/v1/sujets/docker/suivi").then().statusCode(204);
-        Api.enTantQue("jules").when().delete("/api/v1/sujets/inconnu/suivi").then().statusCode(404);
         assertEquals(0, abonnements("jules").size());
     }
 
-    /**
-     * SUJ-05-S1 : un abonnement d'équipe obligatoire rend le sujet « inclus » ; suivre est refusé par un 409 ; un
-     * abonnement facultatif auquel l'appelant renonce ne l'inclut plus (ABO-06).
-     */
+    /** SUJ-04-S3 : ne plus suivre un sujet inconnu et non suivi est refusé par un 404 ; les suivis de l'appelant restent. */
+    @Test
+    void suj04S3SujetInconnu() {
+        suivre("jules", "python");
+
+        Api.enTantQue("jules").when().delete("/api/v1/sujets/inconnu/suivi").then().statusCode(404);
+
+        assertEquals(List.of(FILTRE_PYTHON), abonnements("jules").stream().map(abonnement -> abonnement.get("filters")).toList());
+    }
+
+    private static List<String> porteesDesAbonnements(String utilisateur) {
+        return abonnements(utilisateur).stream().map(abonnement -> (String) abonnement.get("scope")).toList();
+    }
+
+    /** SUJ-05-S1 : un abonnement d'équipe obligatoire rend le sujet « inclus » pour un membre. */
     @Test
     void suj05S1SujetInclusParLEquipe() {
         abonnementEquipe("docker", true);
-        String facultatif = abonnementEquipe("kotlin", false);
 
         assertEquals("INCLUS", catalogue("jules", "?q=docker").getString("items[0].etatSuivi"));
-        Api.enTantQue("jules").when().post("/api/v1/sujets/docker/suivi").then().statusCode(409)
-                .body("code", org.hamcrest.Matchers.equalTo("SUJET_INCLUS"));
-        assertEquals(List.of(), abonnements("jules").stream().filter(abonnement -> "PERSONAL".equals(abonnement.get("scope"))).toList());
-
-        assertEquals("INCLUS", catalogue("jules", "?q=kotlin").getString("items[0].etatSuivi"));
-        Api.enTantQue("jules").when().post("/api/v1/subscriptions/" + facultatif + "/leave").then().statusCode(204);
-        assertEquals("NON_SUIVI", catalogue("jules", "?q=kotlin").getString("items[0].etatSuivi"));
-        assertEquals(201, suivre("jules", "kotlin"));
     }
 
-    /** L'équipe n'est pas visible d'un compte qui n'est pas membre de l'espace : le sujet reste « non suivi ». */
+    /** SUJ-05-S2 : suivre un sujet inclus est refusé par un 409, sans abonnement personnel créé. */
     @Test
-    void unAbonnementDEquipeNInclutPasLesNonMembres() {
+    void suj05S2SuiviDUnSujetInclusRefuse() {
         abonnementEquipe("docker", true);
 
+        Api.enTantQue("jules").when().post("/api/v1/sujets/docker/suivi").then().statusCode(409)
+                .body("code", equalTo("SUJET_INCLUS"));
+
+        assertEquals(List.of("TEAM"), porteesDesAbonnements("jules"), "seul l'abonnement d'équipe existe");
+    }
+
+    /** SUJ-05-S3 : un abonnement facultatif auquel l'appelant renonce n'inclut plus le sujet (ABO-06), qui se suit alors. */
+    @Test
+    void suj05S3RenoncementAUnAbonnementFacultatif() {
+        String facultatif = abonnementEquipe("kotlin", false);
+        assertEquals("INCLUS", catalogue("jules", "?q=kotlin").getString("items[0].etatSuivi"));
+
+        Api.enTantQue("jules").when().post("/api/v1/subscriptions/" + facultatif + "/leave").then().statusCode(204);
+
+        assertEquals("NON_SUIVI", catalogue("jules", "?q=kotlin").getString("items[0].etatSuivi"));
+        assertEquals(201, suivre("jules", "kotlin"));
+        assertEquals("SUIVI", catalogue("jules", "?q=kotlin").getString("items[0].etatSuivi"));
+        assertTrue(porteesDesAbonnements("jules").contains("PERSONAL"), "abonnement personnel créé");
+    }
+
+    /** SUJ-05-S4 : l'abonnement d'équipe inclut le sujet pour un membre de l'espace, pas pour un compte d'un autre espace. */
+    @Test
+    void suj05S4AppelantDUnAutreEspace() {
+        abonnementEquipe("docker", true);
+
+        assertEquals("INCLUS", catalogue("jules", "?q=docker").getString("items[0].etatSuivi"));
         assertEquals("NON_SUIVI", catalogue("alice", "?q=docker").getString("items[0].etatSuivi"));
     }
 
-    /** SUJ-06-S2 : sous le seuil, la réponse ne contient pas le nombre de comptes ; au seuil, elle le contient. */
+    /** Crée cinq comptes et fait suivre le sujet par les premiers d'entre eux, sans passer par l'API. */
+    private void suivreParDesComptes(String sujet, int nombre) {
+        baseDeTest.exec("INSERT INTO compte(id, sujet_oidc, nom_affiche) SELECT gen_random_uuid(), ? || n, 'Suiveur ' || n"
+                + " FROM generate_series(1, 5) AS n ON CONFLICT DO NOTHING", PREFIXE_COMPTES);
+        baseDeTest.exec("INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state,"
+                + " created_at, profil) SELECT gen_random_uuid(), 'PERSONAL', id,"
+                + " jsonb_build_array(jsonb_build_object('type', 'SUJET', 'value', ?::text)),"
+                + " 'IN_APP', 'DAILY', false, 'ACTIVE', now(), 'developpeur' FROM compte WHERE sujet_oidc LIKE ?"
+                + " ORDER BY sujet_oidc LIMIT ?", sujet, PREFIXE_COMPTES + "%", nombre);
+    }
+
+    /** Sujet du catalogue vu de {@code jules}, avec les seuls champs que contient la réponse. */
+    private static Map<String, Object> sujetRestitue(String sujet) {
+        return catalogue("jules", "").getMap("items.find { it.id == '" + sujet + "' }");
+    }
+
+    /** SUJ-06-S2 : avec 4 comptes, la réponse porte les éléments du sujet mais pas le nombre de comptes. */
     @Test
-    void suj06LeNombreDeComptesNEstRestituQuAuSeuil() {
-        baseDeTest.exec("INSERT INTO compte(id, sujet_oidc, nom_affiche) SELECT gen_random_uuid(), '" + PREFIXE_COMPTES
-                + "' || n, 'Suiveur ' || n FROM generate_series(1, 5) AS n");
-        baseDeTest.exec("INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state,"
-                + " created_at, profil) SELECT gen_random_uuid(), 'PERSONAL', id, '[{\"type\":\"SUJET\",\"value\":\"python\"}]'::jsonb,"
-                + " 'IN_APP', 'DAILY', false, 'ACTIVE', now(), 'developpeur' FROM compte WHERE sujet_oidc LIKE '" + PREFIXE_COMPTES + "%'");
-        baseDeTest.exec("INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state,"
-                + " created_at, profil) SELECT gen_random_uuid(), 'PERSONAL', id, '[{\"type\":\"SUJET\",\"value\":\"kotlin\"}]'::jsonb,"
-                + " 'IN_APP', 'DAILY', false, 'ACTIVE', now(), 'developpeur' FROM compte WHERE sujet_oidc IN ('" + PREFIXE_COMPTES + "1', '"
-                + PREFIXE_COMPTES + "2')");
-        statistiques.recalculer(Map.of("python", 12, "kotlin", 3), Instant.parse("2026-12-08T05:30:00Z"));
+    void suj06S2SeuilNonAtteint() {
+        suivreParDesComptes("kotlin", 4);
+        statistiques.recalculer(Map.of("kotlin", 3), PREMIER_RECALCUL);
 
-        String liste = Api.enTantQue("jules").when().get("/api/v1/sujets").then().statusCode(200).extract().asString();
-        JsonPath json = JsonPath.from(liste);
+        Map<String, Object> kotlin = sujetRestitue("kotlin");
 
-        assertEquals(5, json.getInt("items.find { it.id == 'python' }.comptes"));
-        assertEquals(12, json.getInt("items.find { it.id == 'python' }.elements30j"));
-        assertEquals(3, json.getInt("items.find { it.id == 'kotlin' }.elements30j"));
-        assertFalse(((Map<?, ?>) json.getMap("items.find { it.id == 'kotlin' }")).containsKey("comptes"),
-                "sous le seuil, la réponse ne contient pas le nombre : " + liste);
-        assertFalse(((Map<?, ?>) json.getMap("items.find { it.id == 'docker' }")).containsKey("elements30j"),
-                "sujet jamais recalculé : aucun indicateur");
+        assertEquals(3, kotlin.get("elements30j"));
+        assertFalse(kotlin.containsKey("comptes"), "sous le seuil, la réponse ne contient pas le nombre : " + kotlin);
+    }
+
+    /** SUJ-06-S3 : avec exactement 5 comptes, la réponse donne leur nombre. */
+    @Test
+    void suj06S3SeuilExact() {
+        suivreParDesComptes("python", 5);
+        statistiques.recalculer(Map.of("python", 12), PREMIER_RECALCUL);
+
+        Map<String, Object> python = sujetRestitue("python");
+
+        assertEquals(5, python.get("comptes"));
+        assertEquals(12, python.get("elements30j"));
+    }
+
+    /** SUJ-06-S4 : un sixième suivi ne change le nombre restitué qu'au recalcul suivant. */
+    @Test
+    void suj06S4EntreDeuxRecalculs() {
+        suivreParDesComptes("python", 5);
+        statistiques.recalculer(Map.of("python", 12), PREMIER_RECALCUL);
+
+        assertEquals(201, suivre("jules", "python"));
+        assertEquals(5, sujetRestitue("python").get("comptes"), "avant le recalcul suivant");
+
+        statistiques.recalculer(Map.of("python", 12), PREMIER_RECALCUL.plus(Duration.ofDays(1)));
+        assertEquals(6, sujetRestitue("python").get("comptes"), "après le recalcul suivant");
+    }
+
+    /** SUJ-06-S5 : un sujet jamais recalculé n'a aucun indicateur, même suivi par 5 comptes. */
+    @Test
+    void suj06S5SujetJamaisRecalcule() {
+        suivreParDesComptes("python", 5);
+        suivreParDesComptes("docker", 5);
+        statistiques.recalculer(Map.of("python", 12), PREMIER_RECALCUL);
+
+        assertTrue(sujetRestitue("python").keySet().containsAll(Set.of("elements30j", "comptes")), "sujet recalculé");
+        Map<String, Object> docker = sujetRestitue("docker");
+        assertEquals("Docker", docker.get("libelle"));
+        assertFalse(docker.containsKey("elements30j"), "sujet jamais recalculé : " + docker);
+        assertFalse(docker.containsKey("comptes"), "sujet jamais recalculé : " + docker);
     }
 
     /** SUJ-08-S1 : l'abonnement à un sujet retiré du catalogue est listé comme tel et ne retient rien. */
@@ -298,27 +388,36 @@ class SujetsResourceTest {
     }
 
     /**
-     * SUJ-04-S5, SUJ-08 : ne plus suivre un sujet retiré du catalogue supprime l'abonnement personnel ; le même identifiant,
-     * une fois l'abonnement supprimé, est inconnu.
+     * SUJ-04-S5, SUJ-08 : ne plus suivre un sujet retiré du catalogue supprime l'abonnement personnel de l'appelant, et lui
+     * seul ; le même identifiant, une fois l'abonnement supprimé, est refusé comme un identifiant jamais publié, sans révéler
+     * qu'un autre compte le suit encore.
      */
     @Test
-    void suj04S5FinDuSuiviDUnSujetRetireDuCatalogue() {
+    void suj04S5SujetRetireDuCatalogue() {
+        suivre("ines", "kotlin");
         suivre("jules", "kotlin");
-        String suivisDeKotlin = "SELECT count(*) FROM subscription WHERE filters::text LIKE '%kotlin%'";
-        assertEquals(1, baseDeTest.count(suivisDeKotlin));
+        String suivisDeKotlin = "SELECT count(*) FROM subscription WHERE filters::text LIKE '%kotlin%' AND owner_user_id = ?";
+        assertEquals(1, baseDeTest.count(suivisDeKotlin, Api.compte("jules")));
 
         try (Substitution retrait = Substitution.remplacer(suiviDesSujets, "catalogue", CataloguesDeTest.avec(
                 CataloguesDeTest.fiche("python", CataloguesDeTest.criteres(List.of("python"), null, null, null), null)))) {
             Api.enTantQue("jules").when().delete("/api/v1/sujets/kotlin/suivi").then().statusCode(204);
-            assertEquals(0, baseDeTest.count(suivisDeKotlin));
+            assertEquals(0, baseDeTest.count(suivisDeKotlin, Api.compte("jules")));
+            assertEquals(1, baseDeTest.count(suivisDeKotlin, Api.compte("ines")), "le suivi de l'autre compte subsiste");
 
-            Api.enTantQue("jules").when().delete("/api/v1/sujets/kotlin/suivi").then().statusCode(404);
+            assertEquals(corpsDuRefus("inconnu"), corpsDuRefus("kotlin"));
         }
     }
 
-    /** Le suivi d'un compte est le sien : ne plus suivre ne retire pas l'abonnement d'un autre compte (ABO-08). */
+    /** Corps du 404 opposé à {@code jules} quand il demande à ne plus suivre ce sujet. */
+    private static String corpsDuRefus(String sujet) {
+        return Api.enTantQue("jules").when().delete("/api/v1/sujets/" + sujet + "/suivi").then().statusCode(404)
+                .extract().asString();
+    }
+
+    /** SUJ-04-S4 : ne plus suivre ne retire pas l'abonnement d'un autre compte (ABO-08). */
     @Test
-    void neplusSuivreNAtteintQueLesAbonnementsDeLAppelant() {
+    void suj04S4SuiviDUnAutreCompte() {
         suivre("ines", "python");
         suivre("jules", "python");
 
@@ -330,13 +429,73 @@ class SujetsResourceTest {
         assertEquals("NON_SUIVI", catalogue("jules", "?q=python").getString("items[0].etatSuivi"));
     }
 
-    /** Un paramètre invalide est refusé par un 400. */
+    /** Une taille de page illisible est refusée par un 400. */
     @Test
     void parametresInvalides() {
-        Api.enTantQue("jules").when().get("/api/v1/sujets?suivis=peut-etre").then().statusCode(400)
-                .body("attribut", org.hamcrest.Matchers.equalTo("suivis"));
         Api.enTantQue("jules").when().get("/api/v1/sujets?size=abc").then().statusCode(400);
-        Api.enTantQue("jules").when().get("/api/v1/sujets?q=" + "x".repeat(SujetsResource.RECHERCHE_MAX + 1)).then()
-                .statusCode(400).body("attribut", org.hamcrest.Matchers.equalTo("q"));
+    }
+
+    /** SUJ-14-S2 : un texte d'un caractère est admis et ne restitue que les sujets qui le contiennent. */
+    @Test
+    void suj14S2TexteDUnCaractere() {
+        JsonPath sujets = catalogue("jules", "?q=k");
+
+        assertEquals(List.of("docker", "java", "kotlin", "openjdk", "quarkus", "vue-js"), identifiants(sujets));
+        assertEquals(6, sujets.getInt("total"));
+    }
+
+    /** SUJ-14-S3 : un texte fait seulement d'espaces ne restreint pas le catalogue. */
+    @Test
+    void suj14S3TexteBlanc() {
+        JsonPath sujets = Api.enTantQue("jules").queryParam("q", "   ").when().get("/api/v1/sujets").then().statusCode(200)
+                .extract().jsonPath();
+
+        assertEquals(DIX_SUJETS, identifiants(sujets));
+        assertEquals(10, sujets.getInt("total"));
+    }
+
+    /** SUJ-15-S1 : un texte de 100 caractères est admis, espaces de début et de fin non comptés. */
+    @Test
+    void suj15S1TexteDe100Caracteres() {
+        for (String texte : List.of("x".repeat(100), "  " + "x".repeat(100) + "  ")) {
+            JsonPath page = Api.enTantQue("jules").queryParam("q", texte).when().get("/api/v1/sujets").then().statusCode(200)
+                    .extract().jsonPath();
+
+            assertEquals(List.of(), page.getList("items"));
+            assertEquals(0, page.getInt("total"));
+            assertEquals(0, page.getInt("page"));
+            assertEquals(50, page.getInt("size"));
+        }
+    }
+
+    /** SUJ-15-S2 : un texte de 101 caractères est refusé par un 400, paramètre `q` nommé, sans aucun sujet. */
+    @Test
+    void suj15S2TexteDe101Caracteres() {
+        refusDuParametre("q", "x".repeat(101));
+    }
+
+    /** SUJ-15-S3 : une valeur de `suivis` autre que true ou false est refusée par un 400, paramètre nommé, sans aucun sujet. */
+    @Test
+    void suj15S3ValeurDeSuivisInconnue() {
+        refusDuParametre("suivis", "peut-etre");
+    }
+
+    private static void refusDuParametre(String parametre, String valeur) {
+        Api.enTantQue("jules").queryParam(parametre, valeur).when().get("/api/v1/sujets").then().statusCode(400)
+                .body("code", equalTo("DONNEE_INVALIDE"))
+                .body("attribut", equalTo(parametre))
+                .body("$", not(hasKey("items")));
+    }
+
+    /** SUJ-15-S4 : `suivis` vide vaut false, le sujet suivi et le sujet non suivi sont restitués. */
+    @Test
+    void suj15S4SuivisVide() {
+        suivre("jules", "python");
+
+        JsonPath sujets = catalogue("jules", "?suivis=");
+
+        assertEquals("SUIVI", sujets.getString("items.find { it.id == 'python' }.etatSuivi"));
+        assertEquals("NON_SUIVI", sujets.getString("items.find { it.id == 'kotlin' }.etatSuivi"));
+        assertEquals(10, sujets.getInt("total"));
     }
 }

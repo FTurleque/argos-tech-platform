@@ -103,7 +103,7 @@ public class VeilleWebResource {
     @ConfigProperty(name = "argos.veille-web.debit.requetes-par-minute", defaultValue = "10")
     int requetesParMinute;
 
-    /** Limite commune à l'ajout et à la collecte à la demande, par compte. */
+    /** Limite commune à l'ajout, à la collecte à la demande et au résumé IA, par compte (WEB-16). */
     private LimiteurDebit limiteur;
 
     @PostConstruct

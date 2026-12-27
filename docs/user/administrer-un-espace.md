@@ -64,6 +64,8 @@ Les jours de rappel se règlent dans la page de l'espace.
 
 Avant la validation, seuls les experts du domaine voient la fiche. Une règle nouvelle ne s'applique qu'aux textes collectés ensuite. Une fiche informe : elle n'est pas un avis juridique.
 
+La liste montre 200 fiches au plus, les plus récentes. Quand il en existe d'autres, un message l'annonce sous la liste : filtrez par domaine, ou par état si vous êtes expert, pour voir les plus anciennes.
+
 ## Voir aussi
 
 [Le portail, page par page](portail.md#espaces) montre ces écrans.

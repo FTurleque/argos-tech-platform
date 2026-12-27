@@ -170,11 +170,10 @@ class FournisseurOllamaTest {
         serveur.liberer();
     }
 
-    /** L'adresse d'Ollama vient de la configuration : http ou https, sans identifiants. */
     /** Un serveur qui se fige après ses en-têtes ne bloque pas la passerelle : la lecture est interrompue au délai. */
     @Test
     @Timeout(30)
-    void corpsInterrompuApresLesEnTetesAbandonneAuDelai() {
+    void corpsInterrompuApresLesEnTetesAbandonneAuDelai() throws Exception {
         try (ServeurCorpsInterrompu fige = ServeurCorpsInterrompu.demarrer("{\"message\":{\"content\":\"{")) {
             FournisseurOllama bloque = new FournisseurOllama();
             bloque.url = fige.base();
@@ -186,10 +185,12 @@ class FournisseurOllamaTest {
             assertThrows(LectureTropLongue.class, () -> bloque.executer(requete()));
 
             assertTrue(Duration.ofNanos(System.nanoTime() - debut).compareTo(Duration.ofSeconds(10)) < 0);
+            assertTrue(fige.connexionFermeeParLeClient(Duration.ofSeconds(10)), "la connexion est fermée");
             assertEquals(1, fige.demandes());
         }
     }
 
+    /** L'adresse d'Ollama vient de la configuration : http ou https, sans identifiants. */
     @Test
     void adresseInvalideRefuseeAuDemarrage() {
         for (String adresse : List.of("ftp://ollama.test", "http://utilisateur:secret@ollama.test", "ollama.test")) {

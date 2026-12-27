@@ -13,9 +13,13 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -38,11 +42,13 @@ import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.Api;
+import io.argos.testsupport.HorlogeReglable;
 import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.SimulatedAnalysis;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.common.QuarkusTestResource;
+import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
 
 /**
@@ -54,6 +60,9 @@ import io.quarkus.test.junit.QuarkusTest;
 class CorrelationTest {
 
     private static final String LIB = "pkg:maven/org.exemple/lib";
+
+    /** Seuil par défaut, {@code argos.inventory.sbom-max-age}. */
+    private static final Duration SEUIL_OBSOLESCENCE = Duration.ofDays(30);
 
     @Inject
     TestDb baseDeTest;
@@ -92,6 +101,7 @@ class CorrelationTest {
         spaceB = Api.nouvelEspace("jules", "Espace B");
     }
 
+    /** Projet dont la SBOM porte cette date de génération, ou aucune si {@code generated} est absent. */
     private UUID projectWithSbom(UUID espace, String name, Instant generated, String... purls) {
         UUID project = projects.create(espace, name, null, null);
         List<String[]> components = new java.util.ArrayList<>();
@@ -102,7 +112,7 @@ class CorrelationTest {
                 direct.add("c" + rang);
             }
         }
-        inventories.importSbom(project, Fixtures.cyclonedx("1.6", generated.toString(), components, direct)
+        inventories.importSbom(project, Fixtures.cyclonedx("1.6", Objects.toString(generated, null), components, direct)
                 .getBytes(StandardCharsets.UTF_8), "ci");
         return project;
     }
@@ -395,12 +405,57 @@ class CorrelationTest {
         assertEquals(0, impactsOf(unrelated), "une suggestion ne crée aucun impact, donc aucune alerte");
     }
 
+    /** COR-06-S2 : à 30 jours exacts, la SBOM n'est pas obsolète. */
+    @Test
+    void cor06S2SbomDeTrenteJoursExactsNiveauExact() {
+        HorlogeReglable horloge = horlogeFixee();
+
+        assertEquals("EXACT", niveauAvecSbomDu(horloge.instant().minus(SEUIL_OBSOLESCENCE)));
+    }
+
+    /** COR-06-S3 : une seconde de plus que dans COR-06-S2, et la SBOM est obsolète. */
+    @Test
+    void cor06S3SbomDeTrenteJoursEtUneSecondeNiveauProbable() {
+        HorlogeReglable horloge = horlogeFixee();
+
+        assertEquals("PROBABLE", niveauAvecSbomDu(horloge.instant().minus(SEUIL_OBSOLESCENCE).minusSeconds(1)));
+    }
+
+    /** COR-06-S4 : importée la veille, une SBOM sans date de génération est obsolète. */
+    @Test
+    void cor06S4SbomSansDateDeGenerationNiveauProbable() {
+        HorlogeReglable horloge = horlogeFixee();
+        UUID project = projectWithSbom(spaceA, "app", null, LIB + "@1.2.0");
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM inventory WHERE project_id = ? AND source_date IS NULL", project),
+                "aucune date de génération enregistrée");
+        horloge.avancer(Duration.ofDays(1));
+
+        assertEquals("PROBABLE", niveauApresPublication(project));
+    }
+
+    /** Horloge du serveur fixée à une seconde entière, pour un écart exact avec la date de génération de la SBOM. */
+    private static HorlogeReglable horlogeFixee() {
+        HorlogeReglable horloge = new HorlogeReglable(Instant.now().truncatedTo(ChronoUnit.SECONDS), ZoneId.of("Europe/Paris"));
+        QuarkusMock.installMockForType(horloge, Clock.class);
+        return horloge;
+    }
+
+    private String niveauAvecSbomDu(Instant generation) {
+        return niveauApresPublication(projectWithSbom(spaceA, "app", generation, LIB + "@1.2.0"));
+    }
+
+    /** Niveau de l'impact créé par un avis dont le PURL et la plage correspondent au composant du projet. */
+    private String niveauApresPublication(UUID project) {
+        publish("GHSA-SEUIL", LIB, "0", "1.3.0");
+        return baseDeTest.string("SELECT level FROM project_impact WHERE project_id = ?", project);
+    }
+
     @Test
     void cor08S1EtS2ConsultationFiltreeEtRefusJournalise() {
         UUID projetA = projectWithSbom(spaceA, "a", fresh(), LIB + "@1.2.0");
         UUID projetB = projectWithSbom(spaceB, "b", fresh(), LIB + "@1.1.0");
         UUID signal = publish("GHSA-SPACES", LIB, "0", "1.3.0");
-        UUID impactB = baseDeTest.uuid("SELECT id FROM project_impact WHERE project_id = '" + projetB + "'");
+        UUID impactB = baseDeTest.uuid("SELECT id FROM project_impact WHERE project_id = ?", projetB);
 
         Api.enTantQue("alice")
                 .when().get("/api/v1/signals/" + signal + "/impacts")
@@ -412,13 +467,25 @@ class CorrelationTest {
                 .then().statusCode(404).extract().asString();
         assertTrue(!body.contains(projetB.toString()) && !body.contains("GHSA-SPACES"), "le refus ne révèle rien de l'impact");
         UUID alice = Api.compte("alice");
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = '" + alice
-                + "' AND ressource = 'GET /api/v1/impacts/" + impactB + "' AND motif = 'NON_MEMBRE' AND horodatage IS NOT NULL"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = ? AND ressource = ?"
+                + " AND motif = 'NON_MEMBRE' AND horodatage IS NOT NULL", alice, "GET /api/v1/impacts/" + impactB));
+        given().when().get("/api/v1/signals/" + signal + "/impacts").then().statusCode(401);
+    }
+
+    /** COR-08-S3 : seul l'impact d'un autre espace laisse un refus au journal, pas l'identifiant qu'aucun impact ne porte. */
+    @Test
+    void cor08S3ImpactInexistantSansRefusJournalise() {
+        UUID projetB = projectWithSbom(spaceB, "b", fresh(), LIB + "@1.1.0");
+        publish("GHSA-INCONNU", LIB, "0", "1.3.0");
+        UUID impactB = baseDeTest.uuid("SELECT id FROM project_impact WHERE project_id = ?", projetB);
+        Api.enTantQue("alice")
+                .when().get("/api/v1/impacts/" + impactB).then().statusCode(404);
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces"), "l'impact d'un autre espace est un refus");
 
         Api.enTantQue("alice")
                 .when().get("/api/v1/impacts/" + UUID.randomUUID()).then().statusCode(404);
+
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces"), "un impact inexistant n'est pas un refus");
-        given().when().get("/api/v1/signals/" + signal + "/impacts").then().statusCode(401);
     }
 
     /**
@@ -430,7 +497,7 @@ class CorrelationTest {
         UUID projetA = projectWithSbom(spaceA, "a", fresh(), LIB + "@1.2.0");
         UUID projetB = projectWithSbom(spaceB, "b", fresh(), LIB + "@1.1.0");
         UUID signal = publish("GHSA-RLS-APP", LIB, "0", "1.3.0");
-        UUID impactB = baseDeTest.uuid("SELECT id FROM project_impact WHERE project_id = '" + projetB + "'");
+        UUID impactB = baseDeTest.uuid("SELECT id FROM project_impact WHERE project_id = ?", projetB);
         UUID alice = Api.compte("alice");
         Set<UUID> perimetreErrone = Set.of(spaceA, spaceB);
 

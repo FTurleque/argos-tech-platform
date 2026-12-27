@@ -58,7 +58,7 @@ Source : arc42 §6.1 (invariants) ; baseline v2.3 §4 ; arc42 §10.2 Q-03. Statu
 - **THEN** un seul signal existe pour cet avis à la fin des deux traitements
 
 ### Requirement: COL-04 Enrichissement par les sources secondaires
-Le système DOIT (MUST) enrichir un signal avec les données NVD, CISA KEV, FIRST EPSS et CERT-FR lorsque ses identifiants le permettent, sans créer de second signal pour une même vulnérabilité ; l'indisponibilité d'une source secondaire NE DOIT PAS (MUST NOT) empêcher ni retarder l'enregistrement du signal, et l'enrichissement manquant DOIT (MUST) être retenté automatiquement.
+Le système DOIT (MUST) enrichir un signal avec les données NVD, CISA KEV, FIRST EPSS et CERT-FR lorsque ses identifiants le permettent, sans créer de second signal pour une même vulnérabilité ; l'indisponibilité d'une source secondaire NE DOIT PAS (MUST NOT) empêcher ni retarder l'enregistrement du signal, et l'enrichissement manquant DOIT (MUST) être retenté automatiquement, jusqu'à l'abandon de COL-15.
 Source : BE-0058 ; AUD-PER-02 ; ARCH-0053 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: COL-04-S1 Enrichissement par un identifiant CVE

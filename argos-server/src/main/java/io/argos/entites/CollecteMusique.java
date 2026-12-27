@@ -36,9 +36,9 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkus.scheduler.Scheduled;
 
 /**
- * Collecte planifiée des artistes et des labels suivis auprès de MusicBrainz (ENT-13 à ENT-17, ADR-0045). Chaque entité
+ * Collecte planifiée des artistes et des labels suivis auprès de MusicBrainz (ENT-13 à ENT-17, ENT-26, ADR-0045). Chaque entité
  * qu'au moins un abonnement désigne est collectée une seule fois pour toute l'instance, quel que soit le nombre de comptes qui
- * la suivent ({@code argos_entites_a_collecter}, ENT-17) : un artiste donne ses groupes de parutions, ses éditions et ses
+ * la suivent ({@code argos_entites_a_collecter}, ENT-26) : un artiste donne ses groupes de parutions, ses éditions et ses
  * crédits, un label ses éditions et celles de ses sous-labels pendant la période de leur relation datée. L'entité lue le moins
  * récemment passe la première, une entité jamais lue avant toutes les autres.
  *

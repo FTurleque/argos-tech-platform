@@ -182,7 +182,7 @@ public class TraductionCriteres {
     private void exigerProjetVisible(Caller appelant, UUID projet) {
         Optional<UUID> espace = inventaires.espaceDe(projet);
         if (espace.isEmpty()) {
-            throw new Introuvable("Ressource introuvable.");
+            throw new Introuvable();
         }
         if (!appelant.memberOf(espace.get())) {
             throw new AccesRefuse(MotifRefus.NON_MEMBRE);

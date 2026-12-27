@@ -64,7 +64,7 @@ public class ConsultationAlertes {
 
     /**
      * Confirme la remise d'une alerte {@code DESKTOP} du compte : en attente, elle passe {@code ENVOYEE} ; dans tout
-     * autre état, annulée comprise, elle reste inchangée (ALR-07-S1).
+     * autre état, annulée comprise, elle reste inchangée (ALR-07-S3, ALR-15).
      */
     public Remise remettre(UUID compteId, UUID alerteId) {
         return base.executer(new ContexteBase.Contexte(compteId, null, null), connexion -> {

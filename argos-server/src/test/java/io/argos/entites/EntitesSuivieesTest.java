@@ -121,9 +121,17 @@ class EntitesSuivieesTest {
         assertEquals(Map.of(identifiant(UNIVERS), 12), registre.nombreDeSuiveurs(List.of(identifiant(UNIVERS))));
     }
 
-    /** Le seuil est de 5 : à 4 comptes, aucun nombre ; à 5, le nombre. Un média est compté comme un univers. */
+    /** ENT-11-S3 : un média suivi par 5 comptes exactement restitue 5 ; il est compté comme un univers. */
     @Test
-    void leSeuilEstDeCinqComptes() {
+    void ent11S3MediaSuiviParCinqComptes() {
+        suivreParPlusieurs(MEDIA, 5);
+
+        assertEquals(Map.of(identifiant(MEDIA), 5), registre.nombreDeSuiveurs(List.of(identifiant(MEDIA))));
+    }
+
+    /** ENT-11-S4 : à 4 comptes, l'univers n'a aucun nombre, alors que la même lecture rend celui d'un média suivi par 5. */
+    @Test
+    void ent11S4UniversSuiviParQuatreComptes() {
         suivreParPlusieurs(UNIVERS, 4);
         suivreParPlusieurs(MEDIA, 5);
 

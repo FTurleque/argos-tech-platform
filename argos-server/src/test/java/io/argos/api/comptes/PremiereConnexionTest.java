@@ -48,29 +48,32 @@ class PremiereConnexionTest {
     @Inject
     ObservateurComptes observateur;
 
-    /** ACC-02-S1 : une personne invitée se connecte ; son compte est créé sans aucun espace. */
+    /**
+     * ACC-02-S1 : une personne invitée se connecte ; son compte est créé sans aucun espace. Les comptes sont conservés d'un
+     * test à l'autre : ugo n'est employé par aucun autre test de la suite ordinaire.
+     */
     @Test
     void premiereConnexionCreeLeCompteSansEspace() throws Exception {
-        String atelier = Api.creerEspace("alice", "Espace d'Alice pour Bob");
-        Api.inviter("alice", atelier, "bob@argos.test", "LECTEUR");
-        assertEquals(0, comptes("bob"));
+        String atelier = Api.creerEspace("alice", "Espace d'Alice pour Ugo");
+        Api.inviter("alice", atelier, "ugo@argos.test", "LECTEUR");
+        assertEquals(0, comptes("ugo"));
 
-        moi("bob").statusCode(200)
-                .body("nomAffiche", equalTo("Bob Durand"))
-                .body("email", equalTo("bob@argos.test"))
+        moi("ugo").statusCode(200)
+                .body("nomAffiche", equalTo("Ugo Blanc"))
+                .body("email", equalTo("ugo@argos.test"))
                 .body("adminPlateforme", equalTo(false));
 
-        assertEquals(1, comptes("bob"));
-        enTantQue("bob").when().get("/api/v1/espaces").then().statusCode(200).body("$", empty());
-        enTantQue("bob").when().get("/api/v1/espaces/" + atelier).then().statusCode(404);
+        assertEquals(1, comptes("ugo"));
+        enTantQue("ugo").when().get("/api/v1/espaces").then().statusCode(200).body("$", empty());
+        enTantQue("ugo").when().get("/api/v1/espaces/" + atelier).then().statusCode(404);
         // Profil de veille par défaut transmis à la capacité profils-veille (Q-3).
-        String sujetBob = sujet("bob");
-        assertTrue(observateur.crees.stream().anyMatch(evenement -> evenement.compte().sujetOidc().equals(sujetBob)
+        String sujetUgo = sujet("ugo");
+        assertTrue(observateur.crees.stream().anyMatch(evenement -> evenement.compte().sujetOidc().equals(sujetUgo)
                 && "developpeur".equals(evenement.profilParDefaut())));
         // Une seconde connexion ne crée pas de doublon.
-        moi("bob").statusCode(200);
-        assertEquals(1, comptes("bob"));
-        enTantQue("bob").when().get("/api/v1/invitations").then().statusCode(200).body("items", hasSize(1));
+        moi("ugo").statusCode(200);
+        assertEquals(1, comptes("ugo"));
+        enTantQue("ugo").when().get("/api/v1/invitations").then().statusCode(200).body("items", hasSize(1));
     }
 
     /** ACC-02-S2 : le fournisseur refuse l'authentification ; aucun compte n'est créé. */

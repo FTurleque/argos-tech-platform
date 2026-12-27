@@ -53,4 +53,6 @@ Le client ne conserve aucune connexion sur le disque : elle se refait après cha
 
 Au démarrage, le client cherche une version plus récente et l'annonce par une notification qui ouvre sa page. Il ne télécharge et n'installe rien : installez la nouvelle version par-dessus l'ancienne, les réglages du poste sont conservés. `ARGOS_MISE_A_JOUR=off` coupe cette recherche.
 
+Mettez à jour le serveur avant les postes : face à un serveur plus ancien, un client récent n'annonce pas qu'il reste des fiches réglementaires au-delà des 200 affichées.
+
 Un problème : voir [Dépannage](depannage.md#client-desktop). Préparer un installeur pour un parc de postes : [guide de déploiement](deploiement/synology-et-pc.md#client-desktop).

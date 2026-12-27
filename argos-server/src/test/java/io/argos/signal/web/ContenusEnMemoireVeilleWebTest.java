@@ -16,6 +16,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 import jakarta.inject.Inject;
 
@@ -58,8 +59,13 @@ class ContenusEnMemoireVeilleWebTest {
     private static final long TAILLE_REDUITE = 16;
     private static final String HTML = "text/html; charset=utf-8";
     private static final List<String> COMPTES_LENTS = List.of("alice", "bob");
-    private static final String ETAT_SOURCE = "SELECT etat || '|' || echecs_consecutifs || '|' || coalesce(derniere_erreur, '')"
-            + " || '|' || prochaine_collecte_le || '|' || coalesce(derniere_collecte_le::text, '') FROM source_web WHERE id = ?";
+    /** Contenus web tenus à la fois, places ouvertes et place réservée comprises (WEB-12). */
+    private static final int CONTENUS_MAX = 3;
+    /**
+     * Comptes qui ajoutent en même temps une source : avec la source du passage planifié, cinq récupérations au plus, soit
+     * les connexions que le client HTTP ouvre vers un même hôte et port. Sans la borne de WEB-12, toutes arriveraient.
+     */
+    private static final List<String> COMPTES_SIMULTANES = List.of("alice", "bob", "carla", "dave");
 
     @Inject
     TestDb baseDeTest;
@@ -121,6 +127,11 @@ class ContenusEnMemoireVeilleWebTest {
     /** Ajout par {@code utilisateur} d'une page servie sans délai, dont la réponse est rendue sans contrôle. */
     private static ValidatableResponse ajout(String utilisateur, String chemin) {
         servir(chemin);
+        return demanderAjout(utilisateur, chemin);
+    }
+
+    /** Ajout par {@code utilisateur} de la page déjà programmée à {@code chemin}. */
+    private static ValidatableResponse demanderAjout(String utilisateur, String chemin) {
         return Api.enTantQue(utilisateur).contentType(ContentType.JSON)
                 .body(Map.of("portee", "PERSONNELLE", "type", "PAGE", "adresse", StubServer.base() + chemin))
                 .when().post("/api/v1/veille-web/sources").then();
@@ -135,7 +146,7 @@ class ContenusEnMemoireVeilleWebTest {
     }
 
     private String etat(UUID source) {
-        return baseDeTest.string(ETAT_SOURCE, source);
+        return EcheanceDesSources.etat(baseDeTest, source);
     }
 
     /**
@@ -260,7 +271,7 @@ class ContenusEnMemoireVeilleWebTest {
 
     /** WEB-12-S4 : un contenu lu avec succès est rendu. */
     @Test
-    void contenuRenduApresUnSucces() {
+    void web12S4ContenuRenduApresUnSucces() {
         lancerCollectesLentes(1);
         UUID deDave = ajouterPage("dave", "/de-dave");
 
@@ -270,9 +281,9 @@ class ContenusEnMemoireVeilleWebTest {
         ajout("erin", "/apres-succes").statusCode(201);
     }
 
-    /** WEB-12-S4 : un contenu refusé comme trop volumineux est rendu. */
+    /** WEB-12-S8 : un contenu refusé comme trop volumineux est rendu. */
     @Test
-    void contenuRenduApresUnRefusDeRecuperation() {
+    void web12S8ContenuRenduApresUnRefusDeRecuperation() {
         lancerCollectesLentes(1);
         UUID deDave = ajouterPage("dave", "/de-dave");
 
@@ -284,9 +295,9 @@ class ContenusEnMemoireVeilleWebTest {
         ajout("erin", "/apres-refus").statusCode(201);
     }
 
-    /** WEB-12-S4 : un contenu sans place d'analyse dans le délai d'attente est rendu. */
+    /** WEB-12-S9 : un contenu sans place d'analyse dans le délai d'attente est rendu. */
     @Test
-    void contenuRenduApresUneAttenteDePlaceDepassee() throws Exception {
+    void web12S9ContenuRenduFauteDePlaceDAnalyse() throws Exception {
         lancerCollectesLentes(1);
         UUID deDave = ajouterPage("dave", "/de-dave");
         CountDownLatch placePrise = new CountDownLatch(1);
@@ -311,6 +322,44 @@ class ContenusEnMemoireVeilleWebTest {
         assertTrue(occupant.get(SECONDES_DE_FIN, TimeUnit.SECONDS));
 
         ajout("erin", "/apres-attente").statusCode(201);
+    }
+
+    /**
+     * WEB-12-S7 : quatre comptes ajoutent une source pendant un passage planifié ; toutes les réponses sont retenues, donc
+     * chaque récupération commencée est encore en cours quand on les compte. Deux ajouts et la source du passage planifié
+     * tiennent les trois places, les autres ajouts sont refusés sans requête. La mesure du tas avec vingt comptes et des
+     * contenus de 8 Mio est {@code MesureMemoireContenusWebTest}, à la demande.
+     */
+    @Test
+    void web12S7AuPlusTroisRecuperationsSimultanees() throws Exception {
+        UUID echue = ajouterPage("erin", "/tenue-erin");
+        EcheanceDesSources.rendreEchue(baseDeTest, echue);
+        int avant = requetes("/tenue-");
+        Stream.concat(COMPTES_SIMULTANES.stream(), Stream.of("erin")).map(compte -> "/tenue-" + compte)
+                .forEach(chemin -> StubServer.programmer(chemin,
+                        Stub.retenue(200, page(chemin), Map.of("Content-Type", HTML))));
+
+        CompletableFuture<Integer> passage = EnParallele.lancer(() -> collecterMaintenant().resultats().size());
+        List<CompletableFuture<String>> ajouts = COMPTES_SIMULTANES.stream()
+                .map(compte -> EnParallele.lancer(() -> issue(demanderAjout(compte, "/tenue-" + compte)))).toList();
+        EnParallele.attendre(passage, Duration.ofSeconds(SECONDES_DE_FIN), () -> requetes("/tenue-") - avant
+                + ajouts.stream().filter(CompletableFuture::isDone).count() > COMPTES_SIMULTANES.size());
+
+        assertEquals(CONTENUS_MAX, requetes("/tenue-") - avant, "récupérations en cours en même temps");
+        StubServer.liberer();
+        List<String> issues = new ArrayList<>();
+        for (CompletableFuture<String> ajout : ajouts) {
+            issues.add(ajout.get(SECONDES_DE_FIN, TimeUnit.SECONDS));
+        }
+        assertEquals(List.of("201", "201", "503 ANALYSES_OCCUPEES", "503 ANALYSES_OCCUPEES"), issues.stream().sorted().toList());
+        assertEquals(1, passage.get(SECONDES_DE_FIN, TimeUnit.SECONDS), "source du passage planifié collectée");
+        assertEquals(CONTENUS_MAX, requetes("/tenue-") - avant, "aucune requête pour un ajout refusé");
+    }
+
+    /** Statut de la réponse, suivi du code du refus s'il y en a un. */
+    private static String issue(ValidatableResponse reponse) {
+        int statut = reponse.extract().statusCode();
+        return statut == 201 ? String.valueOf(statut) : statut + " " + reponse.extract().path("code");
     }
 
     /** WEB-12-S6 : une récupération lente n'empêche pas un second compte d'ajouter une source. */

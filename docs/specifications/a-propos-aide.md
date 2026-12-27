@@ -55,7 +55,7 @@ Inclus : le menu « À propos » du portail web et du client desktop et ses deux
 
 Le guide compte 17 rubriques de page, dans l'ordre de la barre de navigation (AFF-10). Chacune donne le menu qui la contient, sa réserve éventuelle, son rôle, ses actions sous « Pas à pas » et une capture légendée avec texte alternatif.
 
-[DÉCISION — porteur du projet, 2026-12-16 ; changement [`charger-vues-ihm-a-la-demande`](/openspec/changes/charger-vues-ihm-a-la-demande/proposal.md) ; implémentée] Après les rubriques de page, la rubrique « Quand une page ne se charge pas » décrit le message « Cette page n'a pas pu se charger », propre au portail web, le bouton « Recharger », la session que le rechargement ferme et le retour à la page demandée par l'écran « Connexion ». Elle ne décrit pas une page de la navigation : sans capture, son texte est dans `argos-ui/src/contenu/guide.ts`.
+[DÉCISION — porteur du projet, 2026-12-16 ; changement [`charger-vues-ihm-a-la-demande`](/openspec/changes/archive/2026-12-27-charger-vues-ihm-a-la-demande/proposal.md) ; implémentée] Après les rubriques de page, la rubrique « Quand une page ne se charge pas » décrit le message « Cette page n'a pas pu se charger », propre au portail web, le bouton « Recharger », la session que le rechargement ferme et le retour à la page demandée par l'écran « Connexion ». Elle ne décrit pas une page de la navigation : sans capture, son texte est dans `argos-ui/src/contenu/guide.ts`.
 
 | Rubrique | Position dans la navigation | Réserve |
 |---|---|---|

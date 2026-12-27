@@ -25,7 +25,12 @@ public class JeuRecherche {
 
     /** Signal OSV publié à la date donnée, affectant le paquet donné (PURL sans version, facultatif). */
     public UUID signal(String identifiant, String titre, String resume, String gravite, Instant publieLe, String paquet) {
-        UUID id = UUID.randomUUID();
+        return signal(UUID.randomUUID(), identifiant, titre, resume, gravite, publieLe, paquet);
+    }
+
+    /** Le même signal, d'identifiant interne donné : pour les tests dont l'ordre dépend de l'identifiant. */
+    public UUID signal(UUID id, String identifiant, String titre, String resume, String gravite, Instant publieLe,
+            String paquet) {
         UUID version = UUID.randomUUID();
         String empreinte = String.format("%064x", Math.abs((long) id.hashCode()));
         transaction(connexion -> {

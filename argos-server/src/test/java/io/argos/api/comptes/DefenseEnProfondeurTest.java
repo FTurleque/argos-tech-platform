@@ -319,9 +319,9 @@ class DefenseEnProfondeurTest {
                 + "' AND role = 'ADMINISTRATEUR'"));
     }
 
-    /** ACC-20 en concurrence : une personne promue pendant son départ reste, l'espace garde son administratrice. */
+    /** ACC-20-S6 : une personne promue pendant son départ reste, l'espace garde son administratrice. */
     @Test
-    void acc20DepartCroiseAvecUnePromotion() throws Exception {
+    void acc20S6DepartCroiseAvecUnePromotion() throws Exception {
         Compte erin = compte("erin");
         UUID espace = UUID.fromString(Api.creerEspace("alice", "Départ et promotion"));
         Api.ajouterMembre("alice", espace.toString(), "erin", "LECTEUR");
@@ -350,9 +350,9 @@ class DefenseEnProfondeurTest {
         assertEquals("DEPART_A_REFAIRE", code);
     }
 
-    /** ACC-20 : deux administratrices partent ensemble ; la seconde, qui attendait la première, reste (INV-1). */
+    /** ACC-20-S7 : deux administratrices partent ensemble ; la seconde, qui attendait la première, reste (INV-1). */
     @Test
-    void acc20DepartsSimultanesDesDeuxAdministratrices() throws Exception {
+    void acc20S7DepartsSimultanesDesDeuxAdministratrices() throws Exception {
         Compte alice = compte("alice");
         Compte erin = compte("erin");
         UUID espace = UUID.fromString(Api.creerEspace("alice", "Départs simultanés"));
@@ -363,6 +363,8 @@ class DefenseEnProfondeurTest {
                 "DELETE FROM appartenance WHERE espace_id = '" + espace + "' AND compte_id = '" + alice.id() + "'");
 
         assertEquals("DERNIER_ADMINISTRATEUR", code);
+        assertEquals(java.util.List.of(erin.id() + ":ADMINISTRATEUR"), baseDeTest.strings(
+                "SELECT compte_id || ':' || role FROM appartenance WHERE espace_id = ?", espace), "un seul départ est appliqué");
     }
 
     /** ACC-20 : le changement de rôle d'un membre qui vient de partir répond « membre inconnu », sans erreur imprévue. */
@@ -393,9 +395,9 @@ class DefenseEnProfondeurTest {
         assertEquals(MotifRefus.ROLE_INSUFFISANT, assertInstanceOf(AccesRefuse.class, refus).motif());
     }
 
-    /** ACC-05 : deux acceptations simultanées de la même invitation ; la seconde apprend qu'elle n'est plus en attente. */
+    /** ACC-28-S7 : deux acceptations simultanées de la même invitation ; la seconde apprend qu'elle n'est plus en attente. */
     @Test
-    void acc05AcceptationsSimultanees() throws Exception {
+    void acc28S7AcceptationsSimultanees() throws Exception {
         Compte erin = compte("erin");
         UUID espace = UUID.fromString(Api.creerEspace("alice", "Acceptations simultanées"));
         UUID invitation = UUID.fromString(Api.inviter("alice", espace.toString(), "erin@argos.test", "LECTEUR"));
@@ -405,6 +407,8 @@ class DefenseEnProfondeurTest {
                 "UPDATE invitation SET etat = 'ACCEPTEE', destinataire_id = '" + erin.id() + "' WHERE id = '" + invitation + "'");
 
         assertEquals("INVITATION_INACTIVE", code);
+        assertEquals(java.util.List.of(erin.id() + ":LECTEUR"), baseDeTest.strings("SELECT compte_id || ':' || role FROM appartenance"
+                + " WHERE espace_id = ? AND compte_id = ?", espace, erin.id()), "une seule appartenance est créée");
     }
 
     /** ACC-05 : deux invitations au même espace acceptées ensemble ; la seconde apprend que la personne est déjà membre. */

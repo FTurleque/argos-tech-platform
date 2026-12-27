@@ -88,6 +88,8 @@ class MesureMemoireContenusWebTest {
     private static final Duration DELAI_RECUPERATION = Duration.ofSeconds(120);
     private static final Duration ARRIVEE_MAX = Duration.ofSeconds(60);
     private static final long FIN_SECONDES = 300;
+    /** Contenus web tenus à la fois (WEB-12). */
+    private static final int CONTENUS_MAX = 3;
     private static final int CREEE = 201;
     private static final int OCCUPEE = 503;
     private static final Path SORTIE = Path.of("target", "mesure-memoire-contenus-web.json");
@@ -192,6 +194,8 @@ class MesureMemoireContenusWebTest {
         assertEquals(COMPTES.size(), statuts.getOrDefault(CREEE, 0) + statuts.getOrDefault(OCCUPEE, 0),
                 "chaque demande est créée ou refusée comme occupée, aucune erreur du serveur : " + statuts);
         assertTrue(codes.keySet().stream().allMatch("ANALYSES_OCCUPEES"::equals), "refus : " + codes);
+        assertTrue(recuperationsSimultanees >= 1 && recuperationsSimultanees <= CONTENUS_MAX,
+                "au plus trois contenus tenus en même temps : " + recuperationsSimultanees);
     }
 
     private static void ecrireRapport(int octetsParContenu, int recuperationsSimultanees, Map<Integer, Integer> statuts,

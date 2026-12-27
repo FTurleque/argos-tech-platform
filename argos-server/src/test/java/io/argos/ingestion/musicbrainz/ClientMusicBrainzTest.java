@@ -40,7 +40,7 @@ import io.argos.testsupport.ServeurHttpSimule.Stub;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 /**
- * Client de l'API MusicBrainz (ENT-12, ENT-17) face à des réponses factices servies par un serveur simulé : aucune API
+ * Client de l'API MusicBrainz (ENT-12, ENT-17, ENT-25) face à des réponses factices servies par un serveur simulé : aucune API
  * réelle n'est contactée. Le temps est celui d'une horloge réglable que l'attente simulée avance : l'espacement des requêtes
  * se mesure sur cette horloge, sans attente réelle.
  */
@@ -299,9 +299,9 @@ class ClientMusicBrainzTest {
         assertEquals(List.of(), serveur.received("/ws/2/artist/" + ARTISTE));
     }
 
-    /** ENT-17 : l'identité se met en cache par identifiant ; la seconde lecture ne part pas à MusicBrainz. */
+    /** ENT-25-S1 : l'identité se met en cache par identifiant ; la seconde lecture ne part pas à MusicBrainz. */
     @Test
-    void lIdentiteEstMiseEnCacheParIdentifiant() {
+    void ent25S1IdentiteRelueDepuisLeCache() {
         programmer("/artist/" + ARTISTE, "identite-artiste.json");
         ClientMusicBrainz client = client();
 
@@ -434,9 +434,9 @@ class ClientMusicBrainzTest {
         assertTrue(serveur.received("/ws/2/artist/" + producteur).get(0).pathAndQuery().contains("inc=release-rels"));
     }
 
-    /** Le groupe d'une édition se lit une fois puis vient du cache. */
+    /** ENT-25-S2 : le groupe d'une édition se lit une fois puis vient du cache. */
     @Test
-    void leGroupeDUneEditionVientDuCacheLaSecondeFois() {
+    void ent25S2GroupeDUneEditionReluDepuisLeCache() {
         String edition = "e0000000-0000-4000-8000-000000000001";
         programmer("/release/" + edition, "release-e1.json");
         ClientMusicBrainz client = client();
@@ -448,6 +448,31 @@ class ClientMusicBrainzTest {
         assertEquals("ALBUM", premier.type());
         assertEquals(premier, second);
         assertEquals(1, serveur.received("/ws/2/release/" + edition).size());
+    }
+
+    /**
+     * ENT-25-S3 : une page de groupes de parutions se relit à la source et rend le groupe paru entre les deux lectures ; elle
+     * n'entre pas dans le cache, que l'identité du même artiste remplit.
+     */
+    @Test
+    void ent25S3PageDeGroupesRelueALaSource() {
+        String nouveau = "a0000000-0000-4000-8000-000000000005";
+        String page = fixture("groupes-artiste.json");
+        serveur.programmer("/ws/2/release-group", Stub.succes(page), Stub.succes(page.replace("\"release-groups\": [",
+                "\"release-groups\": [{\"id\": \"" + nouveau + "\", \"title\": \"Album Paru Entre Deux\","
+                        + " \"primary-type\": \"Album\", \"first-release-date\": \"2026-12-01\", \"artist-credit\": []},")));
+        programmer("/artist/" + ARTISTE, "identite-artiste.json");
+        ClientMusicBrainz client = client();
+
+        Tranche<Groupe> premiere = client.groupes(ARTISTE, 0);
+        Tranche<Groupe> seconde = client.groupes(ARTISTE, 0);
+
+        assertEquals(2, serveur.received("/ws/2/release-group").size());
+        assertFalse(premiere.elements().stream().anyMatch(groupe -> nouveau.equals(groupe.mbid())));
+        assertEquals(nouveau, seconde.elements().get(0).mbid());
+        assertEquals(Map.of(), cache.entrees);
+        client.identite(Genre.ARTISTE, ARTISTE);
+        assertEquals(1, cache.entrees.size());
     }
 
     /** ENT-16 : seuls les sous-labels que le label possède par une relation datée sont rendus, avec leurs dates. */

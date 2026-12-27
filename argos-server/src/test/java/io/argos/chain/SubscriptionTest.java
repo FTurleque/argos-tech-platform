@@ -324,8 +324,9 @@ class SubscriptionTest {
     void abo06SeulLAdministrateurDeLEspaceCreeUnAbonnementTeam() {
         membre("jules", espaceRh);
         as("jules").body(team(espaceRh, JAVA, true)).when().post("/api/v1/subscriptions").then().statusCode(403);
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = '" + Api.compte("jules")
-                + "' AND ressource = 'POST /api/v1/subscriptions' AND motif = 'ROLE_INSUFFISANT'"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = ?"
+                + " AND ressource = 'POST /api/v1/subscriptions' AND motif = 'ROLE_INSUFFISANT'", Api.compte("jules")));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
         as("karim").body(team(espaceRh, JAVA, true)).when().post("/api/v1/subscriptions")
                 .then().statusCode(201).body("ownerWorkspaceId", equalTo(espaceRh.toString()));
     }
@@ -373,7 +374,7 @@ class SubscriptionTest {
                 .getBytes(StandardCharsets.UTF_8), "ci");
         asynchrone.attendre();
         publish("GHSA-RUST2", "crates.io", "hyper", "pkg:cargo/hyper");
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM project_impact WHERE project_id = '" + projetPaie + "'"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM project_impact WHERE project_id = ?", projetPaie));
 
         membre("nina", espaceRh);
         as("nina").body(personal("[{\"type\":\"TECHNOLOGY\",\"value\":\"rust\"},{\"type\":\"PROJECT\",\"value\":\""
@@ -394,6 +395,7 @@ class SubscriptionTest {
 
     @Test
     void abo06TeamObligatoireNonQuittableEtFacultatifQuittable() {
+        publish("GHSA-JAVA", "Maven", "org.exemple:lib", "pkg:maven/org.exemple/lib");
         String mandatory = as("karim").body(team(espaceRh, JAVA, true))
                 .when().post("/api/v1/subscriptions").then().statusCode(201).extract().path("id");
         String optional = as("karim").body(team(espaceRh, "[{\"type\":\"TECHNOLOGY\",\"value\":\"python\"}]", false))
@@ -403,6 +405,7 @@ class SubscriptionTest {
 
         as("lina").when().post("/api/v1/subscriptions/" + mandatory + "/leave").then().statusCode(409)
                 .body("attribut", equalTo("mandatory"));
+        as("lina").when().get("/api/v1/me/watch").then().statusCode(200).body("items.externalId", hasItem("GHSA-JAVA"));
         as("lina").when().post("/api/v1/subscriptions/" + optional + "/leave").then().statusCode(204);
 
         as("lina").when().get("/api/v1/subscriptions").then().statusCode(200)
@@ -431,7 +434,7 @@ class SubscriptionTest {
     }
 
     private long alertesDe(String user) {
-        return baseDeTest.count("SELECT count(*) FROM alerte WHERE compte_id = '" + Api.compte(user) + "'");
+        return baseDeTest.count("SELECT count(*) FROM alerte WHERE compte_id = ?", Api.compte(user));
     }
 
     @Test
@@ -454,15 +457,15 @@ class SubscriptionTest {
         publish("GHSA-SUSP1", "Maven", "org.exemple:lib", "pkg:maven/org.exemple/lib");
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM project_impact"), "le signal est corrélé");
         assertEquals(0, alertesDe("jules"), "aucune alerte au titre d'un abonnement suspendu");
-        assertEquals(0, baseDeTest.count("SELECT count(*) FROM resume_element WHERE compte_id = '" + Api.compte("jules") + "'"));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM resume_element WHERE compte_id = ?", Api.compte("jules")));
 
         as("jules").when().post("/api/v1/subscriptions/" + id + "/reactivation").then().statusCode(200)
                 .body("state", equalTo("ACTIVE")).body("filters", hasSize(2));
         publish("GHSA-SUSP2", "Maven", "org.exemple:lib", "pkg:maven/org.exemple/lib");
 
         assertEquals(1, alertesDe("jules"));
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM alerte a JOIN signal s ON s.id = a.signal_id WHERE a.compte_id = '"
-                + Api.compte("jules") + "' AND s.external_id = 'GHSA-SUSP2'"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM alerte a JOIN signal s ON s.id = a.signal_id WHERE a.compte_id = ?"
+                + " AND s.external_id = 'GHSA-SUSP2'", Api.compte("jules")));
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM alerte a JOIN signal s ON s.id = a.signal_id"
                 + " WHERE s.external_id = 'GHSA-SUSP1'"), "la période de suspension n'est pas rejouée");
 
@@ -485,9 +488,9 @@ class SubscriptionTest {
         as("jules").when().post("/api/v1/subscriptions/" + id + "/reactivation").then().statusCode(403);
         as("jules").when().delete("/api/v1/subscriptions/" + id).then().statusCode(403);
 
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = '" + Api.compte("jules")
-                + "' AND ressource = 'POST /api/v1/subscriptions/" + id + "/suspension' AND motif = 'ROLE_INSUFFISANT'"));
-        assertEquals("ACTIVE", baseDeTest.string("SELECT state FROM subscription WHERE id = '" + id + "'"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = ? AND ressource = ?"
+                + " AND motif = 'ROLE_INSUFFISANT'", Api.compte("jules"), "POST /api/v1/subscriptions/" + id + "/suspension"));
+        assertEquals("ACTIVE", baseDeTest.string("SELECT state FROM subscription WHERE id = ?", UUID.fromString(id)));
         // Un non-membre ne voit pas l'abonnement : 404, sans le révéler.
         Api.compte("paul");
         as("paul").when().post("/api/v1/subscriptions/" + id + "/suspension").then().statusCode(404);
@@ -507,38 +510,42 @@ class SubscriptionTest {
         Api.ajouterMembre("karim", espaceRh.toString(), "jules", "CONTRIBUTEUR");
 
         // Même si la couche API se trompait, la base refuse sous argos_app (politiques V18).
-        assertEquals(0, sousArgosApp("jules", "UPDATE subscription SET state = 'SUSPENDED' WHERE id = '" + id + "'"));
-        assertEquals(0, sousArgosApp("jules", "DELETE FROM subscription WHERE id = '" + id + "'"));
-        assertEquals(0, sousArgosApp("ines", "UPDATE subscription SET state = 'SUSPENDED' WHERE id = '" + personnel + "'"));
-        assertEquals(0, sousArgosApp("ines", "DELETE FROM subscription WHERE id = '" + personnel + "'"));
-        assertEquals(1, sousArgosApp("karim", "UPDATE subscription SET state = 'SUSPENDED' WHERE id = '" + id + "'"));
-        assertEquals(1, sousArgosApp("jules", "UPDATE subscription SET state = 'SUSPENDED' WHERE id = '" + personnel + "'"));
+        assertEquals(0, sousArgosApp("jules", "UPDATE subscription SET state = 'SUSPENDED' WHERE id = ?", UUID.fromString(id)));
+        assertEquals(0, sousArgosApp("jules", "DELETE FROM subscription WHERE id = ?", UUID.fromString(id)));
+        assertEquals(0, sousArgosApp("ines", "UPDATE subscription SET state = 'SUSPENDED' WHERE id = ?", UUID.fromString(personnel)));
+        assertEquals(0, sousArgosApp("ines", "DELETE FROM subscription WHERE id = ?", UUID.fromString(personnel)));
+        assertEquals(1, sousArgosApp("karim", "UPDATE subscription SET state = 'SUSPENDED' WHERE id = ?", UUID.fromString(id)));
+        assertEquals(1, sousArgosApp("jules", "UPDATE subscription SET state = 'SUSPENDED' WHERE id = ?", UUID.fromString(personnel)));
         // Profil (ABO-14, V57) : celui d'autrui reste intact ; un abonnement d'équipe n'en reçoit aucun, même par son
         // administrateur, que la politique laisse passer et que la contrainte arrête.
-        assertEquals(0, sousArgosApp("ines", "UPDATE subscription SET profil = 'culture' WHERE id = '" + personnel + "'"));
-        assertEquals(0, sousArgosApp("jules", "UPDATE subscription SET profil = 'culture' WHERE id = '" + id + "'"));
+        assertEquals(0, sousArgosApp("ines", "UPDATE subscription SET profil = 'culture' WHERE id = ?", UUID.fromString(personnel)));
+        assertEquals(0, sousArgosApp("jules", "UPDATE subscription SET profil = 'culture' WHERE id = ?", UUID.fromString(id)));
         java.sql.SQLException profilRefuse = org.junit.jupiter.api.Assertions.assertThrows(java.sql.SQLException.class,
-                () -> sousArgosApp("karim", "UPDATE subscription SET profil = 'culture' WHERE id = '" + id + "'"));
+                () -> sousArgosApp("karim", "UPDATE subscription SET profil = 'culture' WHERE id = ?", UUID.fromString(id)));
         assertEquals("23514", profilRefuse.getSQLState(), "contrainte subscription_profil_ck");
-        assertEquals("developpeur", baseDeTest.string("SELECT profil FROM subscription WHERE id = '" + personnel + "'"));
+        assertEquals("developpeur", baseDeTest.string("SELECT profil FROM subscription WHERE id = ?", UUID.fromString(personnel)));
         // Seuls l'état et le profil sont modifiables : les critères restent hors de portée d'argos_app.
         java.sql.SQLException refus = org.junit.jupiter.api.Assertions.assertThrows(java.sql.SQLException.class,
-                () -> sousArgosApp("jules", "UPDATE subscription SET filters = '[]' WHERE id = '" + personnel + "'"));
+                () -> sousArgosApp("jules", "UPDATE subscription SET filters = '[]' WHERE id = ?", UUID.fromString(personnel)));
         assertEquals("42501", refus.getSQLState(), "privilège UPDATE limité aux colonnes state et profil");
-        assertEquals("SUSPENDED", baseDeTest.string("SELECT state FROM subscription WHERE id = '" + id + "'"));
-        assertEquals(1, baseDeTest.count("SELECT jsonb_array_length(filters) FROM subscription WHERE id = '" + personnel + "'"));
+        assertEquals("SUSPENDED", baseDeTest.string("SELECT state FROM subscription WHERE id = ?", UUID.fromString(id)));
+        assertEquals(1, baseDeTest.count("SELECT jsonb_array_length(filters) FROM subscription WHERE id = ?", UUID.fromString(personnel)));
     }
 
-    /** Exécute une écriture dans une transaction sous argos_app avec le compte donné ; renvoie le nombre de lignes. */
-    private int sousArgosApp(String user, String sql) throws java.sql.SQLException {
+    /** Exécute l'écriture d'un abonnement, lié en paramètre, sous argos_app avec le compte donné ; renvoie le nombre de lignes. */
+    private int sousArgosApp(String user, String sql, UUID abonnement) throws java.sql.SQLException {
         UUID compte = Api.compte(user);
         try (java.sql.Connection connexion = dataSource.getConnection()) {
             connexion.setAutoCommit(false);
-            try (java.sql.Statement requete = connexion.createStatement()) {
-                requete.execute("SET LOCAL ROLE argos_app");
-                requete.execute("SELECT set_config('argos.compte_courant', '" + compte + "', true), "
-                        + "set_config('argos.espace_courant', '', true)");
-                int lignes = requete.executeUpdate(sql);
+            try (java.sql.Statement role = connexion.createStatement();
+                    java.sql.PreparedStatement contexte = connexion.prepareStatement("SELECT set_config('argos.compte_courant', ?, true),"
+                            + " set_config('argos.espace_courant', '', true)");
+                    java.sql.PreparedStatement ecriture = connexion.prepareStatement(sql)) {
+                role.execute("SET LOCAL ROLE argos_app");
+                contexte.setString(1, compte.toString());
+                contexte.execute();
+                ecriture.setObject(1, abonnement);
+                int lignes = ecriture.executeUpdate();
                 connexion.commit();
                 return lignes;
             } catch (java.sql.SQLException erreur) {
@@ -562,7 +569,7 @@ class SubscriptionTest {
                 .body("find { it.id == '" + suspendu + "' }.state", equalTo("SUSPENDED"));
         // Le retrait d'un PERSONAL est une suspension (P-8) : critères conservés, réactivable.
         as("jules").when().post("/api/v1/subscriptions/" + actif + "/leave").then().statusCode(204);
-        assertEquals("SUSPENDED", baseDeTest.string("SELECT state FROM subscription WHERE id = '" + actif + "'"));
+        assertEquals("SUSPENDED", baseDeTest.string("SELECT state FROM subscription WHERE id = ?", UUID.fromString(actif)));
         as("jules").when().post("/api/v1/subscriptions/" + actif + "/leave").then().statusCode(204);
         as("jules").when().post("/api/v1/subscriptions/" + actif + "/reactivation").then().statusCode(200)
                 .body("state", equalTo("ACTIVE")).body("filters[0].value", equalTo("rust"));
@@ -579,7 +586,7 @@ class SubscriptionTest {
         as("jules").when().get("/api/v1/subscriptions").then().statusCode(200).body("id", not(hasItem(id)));
         as("jules").when().post("/api/v1/subscriptions/" + id + "/reactivation").then().statusCode(404);
         as("jules").when().delete("/api/v1/subscriptions/" + id).then().statusCode(404);
-        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription WHERE id = '" + id + "'"));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription WHERE id = ?", UUID.fromString(id)));
     }
 
     @Test
@@ -596,8 +603,8 @@ class SubscriptionTest {
         as("ines").when().post("/api/v1/subscriptions/" + id + "/suspension").then().statusCode(404);
 
         assertEquals(corpsInconnu, corpsAutre, "même réponse que pour un abonnement inexistant");
-        assertEquals("ACTIVE", baseDeTest.string("SELECT state FROM subscription WHERE id = '" + id + "'"));
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM subscription WHERE id = '" + id + "'"));
+        assertEquals("ACTIVE", baseDeTest.string("SELECT state FROM subscription WHERE id = ?", UUID.fromString(id)));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM subscription WHERE id = ?", UUID.fromString(id)));
     }
 
     @Test
@@ -608,12 +615,12 @@ class SubscriptionTest {
         membre("marc", espaceRh);
         as("lina").when().post("/api/v1/subscriptions/" + id + "/leave").then().statusCode(204);
         as("marc").when().post("/api/v1/subscriptions/" + id + "/leave").then().statusCode(204);
-        assertEquals(2, baseDeTest.count("SELECT count(*) FROM subscription_opt_out WHERE subscription_id = '" + id + "'"));
+        assertEquals(2, baseDeTest.count("SELECT count(*) FROM subscription_opt_out WHERE subscription_id = ?", UUID.fromString(id)));
 
         as("karim").when().delete("/api/v1/subscriptions/" + id).then().statusCode(204);
 
-        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription WHERE id = '" + id + "'"));
-        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription_opt_out WHERE subscription_id = '" + id + "'"));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription WHERE id = ?", UUID.fromString(id)));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription_opt_out WHERE subscription_id = ?", UUID.fromString(id)));
         for (String user : List.of("karim", "lina", "marc")) {
             as(user).when().get("/api/v1/subscriptions").then().statusCode(200).body("id", not(hasItem(id)));
         }

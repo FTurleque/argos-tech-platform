@@ -4,12 +4,9 @@ import java.sql.Connection;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
 
 import javax.sql.DataSource;
 
@@ -62,6 +59,16 @@ public class InventoryStore {
         }
     }
 
+    /** Sort d'un remplacement, décidé sous le verrou du projet. */
+    enum Issue {
+        /** Inventaire de l'emplacement remplacé. */
+        ECRIT,
+        /** Document lu sur la forge identique à celui du dernier import : rien n'est écrit (INV-14). */
+        INCHANGE,
+        /** Manifestes sur un inventaire issu d'une SBOM : le repli ne la remplace pas, rien n'est écrit (INV-04). */
+        SBOM_EN_PLACE
+    }
+
     @Inject
     Clock horloge;
 
@@ -73,8 +80,8 @@ public class InventoryStore {
 
     /** Remplace l'inventaire d'un seul emplacement du projet (import manuel, INV-01, INV-08-S1). */
     @Transactional
-    public void replace(UUID projectId, Remplacement remplacement) {
-        remplacer(projectId, List.of(remplacement));
+    public Issue replace(UUID projectId, Remplacement remplacement) {
+        return remplacer(projectId, List.of(remplacement)).get(0);
     }
 
     /**
@@ -85,38 +92,47 @@ public class InventoryStore {
      * leur dernier import réussi (INV-10-S2).
      *
      * <p>Un dépôt lu depuis sa forge dont le document a la même empreinte que son dernier import est conservé sans
-     * écriture (INV-14) ; si tous les dépôts sont conservés, ni l'union ni la recorrélation n'ont lieu (INV-09-S3).
+     * écriture (INV-14). Des manifestes ne remplacent pas un inventaire issu d'une SBOM (INV-04) : l'origine en place est
+     * lue sous le verrou, après toute SBOM importée entre la lecture des manifestes et leur écriture. Si aucun
+     * emplacement n'est écrit, ni l'union ni la recorrélation n'ont lieu (INV-09-S3).
      *
-     * @return dépôts conservés faute de changement du document
+     * @return issue de chaque remplacement, dans l'ordre reçu
      */
     @Transactional
-    public Set<UUID> remplacer(UUID projectId, List<Remplacement> remplacements) {
+    public List<Issue> remplacer(UUID projectId, List<Remplacement> remplacements) {
         if (remplacements.isEmpty()) {
-            return Set.of();
+            return List.of();
         }
-        Set<UUID> conserves = new HashSet<>();
-        AtomicReference<String> origine = new AtomicReference<>();
-        Jdbc.surConnexion(dataSource, "enregistrement de l'inventaire impossible", connexion -> {
+        List<Issue> issues = Jdbc.surConnexion(dataSource, "enregistrement de l'inventaire impossible", connexion -> {
             verrouiller(connexion, projectId);
+            List<Issue> obtenues = new ArrayList<>();
             for (Remplacement remplacement : remplacements) {
-                if (inchange(connexion, remplacement)) {
-                    conserves.add(remplacement.repositoryId());
-                    continue;
-                }
-                UUID importId = UUID.randomUUID();
-                ecrireEntete(connexion, projectId, remplacement, importId);
-                ecrireOccurrences(connexion, projectId, remplacement, importId);
-                origine.set(remplacement.origin());
+                obtenues.add(remplacerSousVerrou(connexion, projectId, remplacement));
             }
-            if (conserves.size() < remplacements.size()) {
+            if (obtenues.contains(Issue.ECRIT)) {
                 reconstituer(connexion, projectId);
             }
-            return conserves;
+            return List.copyOf(obtenues);
         });
-        if (conserves.size() < remplacements.size()) {
-            replaced.fire(new InventoryReplaced(projectId, origine.get()));
+        int dernierEcrit = issues.lastIndexOf(Issue.ECRIT);
+        if (dernierEcrit >= 0) {
+            replaced.fire(new InventoryReplaced(projectId, remplacements.get(dernierEcrit).origin()));
         }
-        return Set.copyOf(conserves);
+        return issues;
+    }
+
+    private Issue remplacerSousVerrou(Connection connexion, UUID projectId, Remplacement remplacement) {
+        if (inchange(connexion, remplacement)) {
+            return Issue.INCHANGE;
+        }
+        if ("MANIFEST".equals(remplacement.origin()) && InventoryQueries
+                .originEmplacement(connexion, projectId, remplacement.repositoryId()).filter("SBOM"::equals).isPresent()) {
+            return Issue.SBOM_EN_PLACE;
+        }
+        UUID importId = UUID.randomUUID();
+        ecrireEntete(connexion, projectId, remplacement, importId);
+        ecrireOccurrences(connexion, projectId, remplacement, importId);
+        return Issue.ECRIT;
     }
 
     /** Vrai si le dépôt est lu depuis sa forge et que son document a l'empreinte de son dernier import. */
@@ -191,12 +207,12 @@ public class InventoryStore {
      * Ligne de synthèse {@code inventory} (créée si besoin : les composants la référencent) et dernier import du
      * dépôt ({@code repository_inventory}).
      */
-    private static void ecrireEntete(Connection connexion, UUID projectId, Remplacement remplacement, UUID importId) {
+    private void ecrireEntete(Connection connexion, UUID projectId, Remplacement remplacement, UUID importId) {
         List<Object> entete = entete(projectId, remplacement, importId);
         Jdbc.modifier(connexion, """
                 INSERT INTO inventory(project_id, origin, source_date, spec_version, source_ref, import_id, imported_at,
                     ignored_count, ignored_components)
-                VALUES (?, ?, ?, ?, ?, ?, now(), ?, ?::jsonb)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)
                 ON CONFLICT (project_id) DO UPDATE SET origin = excluded.origin, source_date = excluded.source_date,
                     spec_version = excluded.spec_version, source_ref = excluded.source_ref,
                     import_id = excluded.import_id, imported_at = excluded.imported_at,
@@ -210,7 +226,7 @@ public class InventoryStore {
         Jdbc.modifier(connexion, """
                 INSERT INTO repository_inventory(project_id, origin, source_date, spec_version, source_ref, import_id,
                     imported_at, ignored_count, ignored_components, repository_id, empreinte)
-                VALUES (?, ?, ?, ?, ?, ?, now(), ?, ?::jsonb, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?)
                 ON CONFLICT (repository_id) DO UPDATE SET origin = excluded.origin, source_date = excluded.source_date,
                     spec_version = excluded.spec_version, source_ref = excluded.source_ref,
                     import_id = excluded.import_id, imported_at = excluded.imported_at,
@@ -219,11 +235,15 @@ public class InventoryStore {
                 """, Jdbc.parametres(dernierImport.toArray()));
     }
 
-    /** Valeurs communes à la ligne de synthèse et au dernier import d'un dépôt, dans l'ordre des paramètres. */
-    private static List<Object> entete(UUID projectId, Remplacement remplacement, UUID importId) {
+    /**
+     * Valeurs communes à la ligne de synthèse et au dernier import d'un dépôt, dans l'ordre des paramètres. La date
+     * d'import vient de l'horloge du serveur, comme celle d'un échec ({@link #recordFailure}) : la synthèse les compare.
+     */
+    private List<Object> entete(UUID projectId, Remplacement remplacement, UUID importId) {
         ParsedInventory parsed = remplacement.parsed();
         return Arrays.asList(projectId, remplacement.origin(), Conversions.utc(parsed.sourceDate()), parsed.specVersion(),
-                Conversions.couper(remplacement.sourceRef(), REFERENCE_MAX), importId, parsed.ignoredCount(), ignoredJson(parsed));
+                Conversions.couper(remplacement.sourceRef(), REFERENCE_MAX), importId,
+                Conversions.utc(horloge.instant()), parsed.ignoredCount(), ignoredJson(parsed));
     }
 
     /**

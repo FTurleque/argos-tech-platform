@@ -192,8 +192,8 @@ public class RappelsRadar {
     }
 
     /**
-     * Remplace les jours de rappel de l'espace (administrateur, RLS) : de 1 à 10 valeurs distinctes
-     * entre 0 (jour de l'échéance) et 365.
+     * Remplace les jours de rappel de l'espace (administrateur, RLS) : de 1 à 10 valeurs entre 0 (jour de l'échéance)
+     * et 365, comptées avant le retrait des doublons (RAD-12).
      */
     public List<Integer> modifierParametres(UUID compteId, UUID espaceId, List<Integer> jours) {
         List<Integer> valides = EcheancesReglementaires.valider(jours);

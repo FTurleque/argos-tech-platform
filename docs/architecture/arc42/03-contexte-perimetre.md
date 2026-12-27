@@ -82,7 +82,7 @@ flowchart TB
 
     IDP["«Software System»<br/>Keycloak"]
     LLM["«Software System»<br/>Ollama, facultatif"]
-    HEIMDALL["«Software System»<br/>HEIMDALL<br/>PROPOSITION, facultatif"]
+    HEIMDALL["«Software System»<br/>HEIMDALL, facultatif"]
     SMTP["«Software System»<br/>Relais SMTP"]
 
     USER -->|consulte, HTTPS| ARGOS

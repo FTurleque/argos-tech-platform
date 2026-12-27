@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.junit.QuarkusTest;
 
-/** Cache des réponses de MusicBrainz en base (ENT-17) : une ligne par identifiant et par ressource, lue sous une limite. */
+/** Cache des réponses de MusicBrainz en base (ENT-25) : une ligne par identifiant et par ressource, lue sous une limite. */
 @QuarkusTest
 class CacheMusicBrainzTest {
 

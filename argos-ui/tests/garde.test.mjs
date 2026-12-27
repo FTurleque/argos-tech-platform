@@ -1,4 +1,4 @@
-// Garde des vues (changement connecter-ihm-oidc : ACC-07-S1, ACC-07-S5, ACC-09-S4).
+// Garde des vues (ACC-07-S1, ACC-07-S5, ACC-08-S3, ACC-09-S4, ACC-09-S6, ACC-09-S7).
 // Les routes réelles sont lues dans src/router.ts : seules les deux pages d'« À propos » (« ARGOS en bref » et le
 // guide), la connexion et l'écran de refus sont publiques (AFF-10-S6).
 import { test } from 'node:test'
@@ -45,14 +45,14 @@ test('session ouverte et compte créé : la vue s’affiche', () => {
   assert.deepEqual(decisionGarde({ publique: false, connecte: true, compteNonCree: false, chemin: '/alertes' }), { type: 'afficher' })
 })
 
-test('ACC-08-S3 : une session expirée sur une vue protégée ouvre la connexion, la vue en retour', () => {
+test('ACC-08-S3, ACC-09-S6 : une session expirée ouvre la connexion avec la vue protégée en retour et laisse une vue publique affichée', () => {
   for (const route of ROUTES.filter((candidate) => candidate.name !== 'compte-non-cree')) {
     const attendu = route.publique ? { type: 'afficher' } : { type: 'connexion', retour: route.path }
     assert.deepEqual(decisionExpiration({ publique: route.publique, refusDeCompte: false, chemin: route.path }), attendu, route.name)
   }
 })
 
-test('ACC-09-S3 : une session expirée sur l’écran de refus ouvre la connexion sans vue en retour', () => {
+test('ACC-09-S7 : une session expirée sur l’écran de refus ouvre la connexion sans vue en retour', () => {
   assert.deepEqual(decisionExpiration({ publique: true, refusDeCompte: true, chemin: '/compte-non-cree' }), { type: 'connexion' })
 })
 

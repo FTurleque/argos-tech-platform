@@ -67,7 +67,7 @@ async function abonnementDeGina(): Promise<AbonnementApi> {
   return personnel
 }
 
-/** Ligne de l'abonnement personnel de gina dans la page « Abonnements ». */
+/** Ligne de l'abonnement personnel de gina dans la page « Mes abonnements ». */
 function ligneAbonnement(page: Page) {
   return page
     .getByRole('region', { name: 'Mes abonnements' })

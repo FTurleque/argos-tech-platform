@@ -29,6 +29,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.aigateway.FournisseurModele;
+import io.argos.aigateway.FournisseurModele.PanneComptee;
 import io.argos.aigateway.FournisseurModele.RefusAvantInference;
 import io.argos.commun.http.LectureTropLongue;
 import io.argos.testsupport.JournalCapture;
@@ -214,7 +215,8 @@ class FournisseurHeimdallTest {
         fournisseur.delai = DELAI_COURT;
         serveur.programmer(RESUMES, Stub.retenue(200, REPONSE, Map.of()));
 
-        assertThrows(HttpTimeoutException.class, () -> fournisseur.executer(requete()));
+        assertInstanceOf(HttpTimeoutException.class,
+                assertThrows(PanneComptee.class, () -> fournisseur.executer(requete())).getCause());
         serveur.liberer();
 
         assertEquals(1, serveur.received(RESUMES).size(), "un délai dépassé n'est pas rejoué : HEIMDALL a pu commencer");
@@ -237,6 +239,7 @@ class FournisseurHeimdallTest {
 
             assertFalse(erreur instanceof RefusAvantInference);
             assertTrue(Duration.ofNanos(System.nanoTime() - debut).compareTo(Duration.ofSeconds(10)) < 0);
+            assertTrue(fige.connexionFermeeParLeClient(Duration.ofSeconds(10)), "la connexion est fermée");
             assertEquals(1, fige.demandes(), "aucune répétition");
         }
     }
@@ -251,7 +254,7 @@ class FournisseurHeimdallTest {
         assertTrue(serveur.received("/ailleurs").isEmpty());
     }
 
-    /** HEIMDALL arrêté : connexion refusée, panne ordinaire que la passerelle sait ne pas avoir atteint le modèle. */
+    /** HEIMDALL arrêté : connexion refusée, panne comptée (aucun refus prononcé) dont la cause reste lisible. */
     @Test
     void heimdallArreteDonneUneConnexionRefusee() throws Exception {
         int portFerme;
@@ -261,7 +264,11 @@ class FournisseurHeimdallTest {
         FournisseurHeimdall arrete = nouveau("http://127.0.0.1:" + portFerme, Optional.of(JETON), DELAI_LONG);
         arrete.initialiser();
 
-        assertThrows(ConnectException.class, () -> arrete.executer(requete()));
+        PanneComptee panne = assertThrows(PanneComptee.class, () -> arrete.executer(requete()));
+
+        assertInstanceOf(ConnectException.class, panne.getCause());
+        assertFalse(panne.toString().contains(JETON), panne.toString());
+        assertFalse(panne.toString().contains(TEXTE_SENTINELLE), panne.toString());
     }
 
     /** Un message au-delà du texte maximal de HEIMDALL est refusé sans rien envoyer : le quota est rendu. */
@@ -312,8 +319,9 @@ class FournisseurHeimdallTest {
     void configurationIncompleteOuDangereuseRefuseeAuDemarrage() {
         for (String adresse : List.of("ftp://heimdall.test", "http://utilisateur:secret@heimdall.test", "heimdall.test",
                 "http://heimdall.test?cle=1", "http://heimdall.test#x")) {
-            assertThrows(IllegalStateException.class, () -> nouveau(adresse, Optional.of(JETON), DELAI_LONG).initialiser(),
-                    adresse);
+            IllegalStateException refus = assertThrows(IllegalStateException.class,
+                    () -> nouveau(adresse, Optional.of(JETON), DELAI_LONG).initialiser(), adresse);
+            assertTrue(refus.getMessage().contains("argos.ia.heimdall.url invalide"), refus.getMessage());
         }
         for (Optional<String> jeton : List.of(Optional.<String>empty(), Optional.of(""), Optional.of("   "))) {
             IllegalStateException refus = assertThrows(IllegalStateException.class,
@@ -369,14 +377,38 @@ class FournisseurHeimdallTest {
         }
     }
 
-    /** Une déclaration qui ouvrirait plus qu'un nom de service (motif, adresse IP, nom pointé, schéma, port) est refusée. */
+    /**
+     * Une déclaration qui ouvrirait plus qu'un nom de service (motif, adresse IP, nom pointé, schéma, port) est refusée, y
+     * compris une adresse IPv4 écrite en un seul nombre, décimal ou hexadécimal, sans point (IAG-13-S3).
+     */
     @Test
     void declarationTropLargeRefuseeAuDemarrage() {
         for (String declaration : List.of("*", "*.test", "heimdall.test", "192.168.1.20", "10.0.0.5", "[::1]", "http://heimdall",
-                "heimdall:8085", "heimdall/", "-heimdall", "heimdall-", "he imdall")) {
+                "heimdall:8085", "heimdall/", "-heimdall", "heimdall-", "he imdall", "3232235796", "2130706433", "0xC0A80114",
+                "0x7f000001")) {
             IllegalStateException refus = assertThrows(IllegalStateException.class,
                     () -> avecHotesEnClair("http://127.0.0.1:8085", declaration).initialiser(), declaration);
             assertTrue(refus.getMessage().contains("argos.ia.heimdall.hotes-http"), refus.getMessage());
+        }
+    }
+
+    /** Un nom de service qui contient des chiffres, même en tête, reste déclarable et joint en clair. */
+    @Test
+    void nomDeServiceAvecDesChiffresAccepte() {
+        for (String hote : List.of("heimdall2", "2nas", "0xygene", "10-heimdall")) {
+            assertDoesNotThrow(() -> avecHotesEnClair("http://" + hote + ":8085", hote).initialiser(), hote);
+        }
+    }
+
+    /** L'adresse réglée suit la même règle : une IPv4 en un seul nombre n'est jamais jointe en http, déclarée ou non. */
+    @Test
+    void adresseReseauEnUnSeulNombreRefuseeEnHttp() {
+        for (String hote : List.of("3232235796", "2130706433", "0xC0A80114", "0x7f000001")) {
+            for (String declaration : List.of("heimdall", hote)) {
+                IllegalStateException refus = assertThrows(IllegalStateException.class,
+                        () -> avecHotesEnClair("http://" + hote + ":8085", declaration).initialiser(), hote);
+                assertTrue(refus.getMessage().contains("argos.ia.heimdall.hotes-http"), refus.getMessage());
+            }
         }
     }
 

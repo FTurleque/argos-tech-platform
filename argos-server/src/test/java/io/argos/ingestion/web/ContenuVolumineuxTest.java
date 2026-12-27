@@ -125,6 +125,20 @@ class ContenuVolumineuxTest {
         }
     }
 
+    /** WEB-10-S4, WEB-10-S5 : par le transport de production, la borne exacte est rendue entière, un octet de plus refusé. */
+    @Test
+    void web10S4EtS5BorneExacteParLeTransportDeProduction() throws IOException {
+        HttpServer exact = serveur(echange -> repondre(echange, new byte[(int) TAILLE_MAX]));
+        HttpServer excessif = serveur(echange -> repondre(echange, new byte[(int) TAILLE_MAX + 1]));
+        try {
+            assertEquals(TAILLE_MAX, recuperateurLocal(exact).recuperer(adresse(exact)).octets().length);
+            assertEquals(Motif.CONTENU_TROP_VOLUMINEUX, refusDe(excessif).motif());
+        } finally {
+            exact.stop(0);
+            excessif.stop(0);
+        }
+    }
+
     /** WEB-10-S1 : un contenu non compressé dont la taille dépasse la borne reste refusé « contenu trop volumineux ». */
     @Test
     void contenuTransmisTropVolumineuxRefuse() throws IOException {

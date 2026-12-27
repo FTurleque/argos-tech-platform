@@ -303,10 +303,47 @@ describe('RadarView : horizons et erreurs', () => {
     expect(appelsVers(appels, 'GET', `${BASE}/echeances`).map((appel) => appel.chemin.split('=')[1])).toEqual(['30j', '6m'])
   })
 
-  test('affiche le refus d’un espace dont l’utilisateur n’est pas membre', async () => {
+  test('RAD-09-S5 : affiche le refus d’un espace dont l’utilisateur n’est pas membre, sans aucune donnée', async () => {
     simulerApi(espaceRefuse())
     const { wrapper } = await monter(ADRESSE_RADAR)
     expect(texte(wrapper, '[data-erreur="espace"]')).toBe('Espace introuvable.')
+    for (const donnee of ['[data-liste="echeances"]', '[data-liste="dettes"]', '[data-standard]', '[data-suggestion]']) {
+      expect(wrapper.find(donnee).exists(), donnee).toBe(false)
+    }
+  })
+})
+
+const DECISION = `${BASE}/suggestions/${SUGGESTION_ID}/decision`
+
+describe('RadarView : suggestion refusée et décision refusée par le serveur', () => {
+  test('RAD-09-S3 : l’administrateur refuse une suggestion', async () => {
+    const appels = simulerApi({
+      ...lectures('ADMINISTRATEUR'),
+      [`POST ${DECISION}`]: { corps: pageSuggestions([{ ...SUGGESTION, etat: 'REJETEE' }], 0, 0) },
+    })
+    const { wrapper } = await monter(ADRESSE_RADAR)
+    expect(affiche(wrapper, SUGGESTION_ID)).toBe(true)
+
+    await cliquer(wrapper, '[data-decision="REJETER"]')
+
+    expect(appelsVers(appels, 'POST', DECISION)[0].corps).toEqual({ decision: 'REJETER' })
+    expect(affiche(wrapper, SUGGESTION_ID)).toBe(false)
+    expect(texte(wrapper, '[data-issue="decision"]')).toBe('Suggestion refusée pour postgresql.')
+    expect(texte(wrapper, '[data-standard="postgresql"]')).toContain('ADOPT')
+  })
+
+  test('RAD-09-S4 : le refus du serveur s’affiche et le référentiel affiché est inchangé', async () => {
+    simulerApi({
+      ...lectures('ADMINISTRATEUR'),
+      [`POST ${DECISION}`]: erreurApi(409, 'La suggestion n’est plus en attente.', 'SUGGESTION_DECIDEE'),
+    })
+    const { wrapper } = await monter(ADRESSE_RADAR)
+
+    await cliquer(wrapper, '[data-decision="ACCEPTER"]')
+
+    expect(texte(wrapper, '[data-erreur="decision"]')).toBe('La suggestion n’est plus en attente.')
+    expect(texte(wrapper, '[data-issue="decision"]')).toBe('')
+    expect(texte(wrapper, '[data-standard="postgresql"]')).toContain('ADOPT')
   })
 })
 

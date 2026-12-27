@@ -122,13 +122,20 @@ class ThemeSourceWebTest {
         ranger("lina", sourcePersonnelle, "Sans thèmes").statusCode(200).body("theme", equalTo("Sans thèmes"));
     }
 
-    /** WEB-08-S4 : 40 caractères sont admis (décision Q-3), 41 sont refusés ; le thème reste inchangé. */
+    /** WEB-08-S5 : 40 caractères sont admis (décision Q-3), blancs de début et de fin non comptés. */
     @Test
-    void web08S4NomTropLongRefuse() {
-        ranger("lina", sourcePersonnelle, "x".repeat(THEME_MAX)).statusCode(200);
+    void web08S5NomDeQuaranteCaracteres() {
+        ranger("lina", sourcePersonnelle, "  " + "x".repeat(THEME_MAX) + "  ").statusCode(200);
+        assertEquals("x".repeat(THEME_MAX), themeLu("lina", sourcePersonnelle));
+    }
+
+    /** WEB-08-S4, WEB-08-S6 : 41 caractères sont refusés, le thème reste inchangé. */
+    @Test
+    void web08S6NomDeQuaranteEtUnCaracteres() {
+        ranger("lina", sourcePersonnelle, "IA").statusCode(200);
         ranger("lina", sourcePersonnelle, "y".repeat(THEME_MAX + 1)).statusCode(400)
                 .body("code", equalTo("DONNEE_INVALIDE"));
-        assertEquals("x".repeat(THEME_MAX), themeLu("lina", sourcePersonnelle));
+        assertEquals("IA", themeLu("lina", sourcePersonnelle));
     }
 
     /** WEB-08-S4 : la longueur se compte en caractères, pas en octets. */

@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
@@ -28,7 +29,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import jakarta.enterprise.inject.Any;
+import jakarta.enterprise.inject.Instance;
+import jakarta.enterprise.inject.literal.NamedLiteral;
 import jakarta.inject.Inject;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +45,7 @@ import io.argos.scm.ParametresForges;
 import io.argos.scm.RepositoryActivity;
 import io.argos.scm.RepositoryRef;
 import io.argos.testsupport.Api;
+import io.argos.testsupport.Pannes;
 import io.argos.testsupport.SimulatedSyntheseIa;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
@@ -79,6 +85,13 @@ class ActiviteProjetsTest {
 
     @Inject
     SimulatedSyntheseIa syntheseIa;
+
+    @Inject
+    SyntheseActivite syntheses;
+
+    @Inject
+    @Any
+    Instance<SyntheseIa> modeles;
 
     @Inject
     RepositoryActivity forges;
@@ -129,42 +142,133 @@ class ActiviteProjetsTest {
                 """.formatted(ilYa(300))));
     }
 
+    /** Projet relié à un dépôt simulé, dont l'activité vient d'être collectée. */
+    private UUID projetCollecte() {
+        depotGithub("org/app");
+        UUID projet = projetGithub("org/app");
+        assertEquals(CollecteActivite.Issue.A_JOUR, collecte.collecterProjet(projet, Instant.now()));
+        return projet;
+    }
+
+    private static String synthese(UUID projet) {
+        return "/api/v1/projects/" + projet + "/activite/synthese";
+    }
+
     private UUID projetGithub(String depot) {
         return projets.create(espace, "app", new RepositoryRef("GITHUB", depot, "main", null, null), List.of());
     }
 
-    /**
-     * Frontière d'erreur du passage (arc42 §8.5) : une erreur imprévue pour un projet compte un échec, le projet suivant
-     * est collecté et le passage planifié relance l'erreur.
-     */
-    @Test
-    void projetEnErreurImprevueNInterromptPasLePassage() {
-        depotGithub("demo/argos");
-        projets.create(espace, "fautif", new RepositoryRef("GITHUB", "demo/fautif", "main", null, null), List.of());
-        projets.create(espace, "sain", new RepositoryRef("GITHUB", "demo/argos", "main", null, null), List.of());
+    /** Doublure des forges : la lecture du dépôt « demo/fautif » lève l'erreur donnée, les autres dépôts sont lus. */
+    private RepositoryActivity forgesFautives(RuntimeException erreur, AtomicInteger lecturesFautives) {
         RepositoryActivity reel = Substitution.reel(forges);
-        IllegalArgumentException imprevue = new IllegalArgumentException("erreur imprévue simulée");
         ParametresForges forgesFactices = new ParametresForges(Duration.ofSeconds(1), "http://localhost", "http://localhost",
                 Optional.empty(), Optional.empty(), List.of(), List.of());
-        RepositoryActivity doublure = new RepositoryActivity(forgesFactices, 1, 0, 1, Clock.systemUTC()) {
+        return new RepositoryActivity(forgesFactices, 1, 0, 1, Clock.systemUTC()) {
             @Override
             public ActiviteDepot lire(RepositoryRef ref, Instant depuis) {
                 if ("demo/fautif".equals(ref.repository())) {
-                    throw imprevue;
+                    lecturesFautives.incrementAndGet();
+                    throw erreur;
                 }
                 return reel.lire(ref, depuis);
             }
         };
+    }
+
+    /**
+     * Projet « demo/fautif » dont la collecte, reportée hier, est échue depuis une heure. L'état REPORTEE_QUOTA se
+     * distingue de ECHEC, qu'un échec enregistré écrirait, et de A_JOUR, qu'une collecte réussie écrit.
+     */
+    private UUID projetFautifEchu(Instant maintenant) {
+        UUID fautif = projetGithub("demo/fautif");
+        baseDeTest.exec("""
+                INSERT INTO activite_collecte(project_id, etat, derniere_mise_a_jour, prochaine_collecte, motif, tentee_le)
+                VALUES (?, 'REPORTEE_QUOTA', ?::timestamptz, ?::timestamptz, 'quota de la veille', ?::timestamptz)""",
+                fautif, maintenant.minus(2, ChronoUnit.DAYS).toString(), maintenant.minus(1, ChronoUnit.HOURS).toString(),
+                maintenant.minus(1, ChronoUnit.DAYS).toString());
+        return fautif;
+    }
+
+    /** Ligne entière de l'état de collecte du projet : état, dates, motif et échéance. */
+    private String ligneCollecte(UUID projet) {
+        return baseDeTest.string("SELECT collecte::text FROM activite_collecte collecte WHERE project_id = ?", projet);
+    }
+
+    private String etatCollecte(UUID projet) {
+        return baseDeTest.string("SELECT etat FROM activite_collecte WHERE project_id = ?", projet);
+    }
+
+    /**
+     * PIN-11-S1, frontière d'erreur du passage (arc42 §8.5) : une erreur imprévue pour un projet compte un échec, le projet
+     * suivant est collecté, le passage planifié relance l'erreur et la ligne de collecte du projet fautif ne change pas.
+     */
+    @Test
+    void pin11S1ErreurImprevuePourUnProjet() {
+        Instant maintenant = Instant.now();
+        depotGithub("demo/argos");
+        UUID fautif = projetFautifEchu(maintenant);
+        UUID sain = projets.create(espace, "sain", new RepositoryRef("GITHUB", "demo/argos", "main", null, null), List.of());
+        String ligneAvant = ligneCollecte(fautif);
+        IllegalArgumentException imprevue = new IllegalArgumentException("erreur imprévue simulée");
+        AtomicInteger lecturesFautives = new AtomicInteger();
 
         CollecteActivite.Bilan bilan;
-        try (Substitution substitution = Substitution.remplacer(collecte, "forges", doublure)) {
-            bilan = collecte.collecter(Instant.now());
+        try (Substitution substitution = Substitution.remplacer(collecte, "forges", forgesFautives(imprevue, lecturesFautives))) {
+            bilan = collecte.collecter(maintenant);
         }
 
         assertEquals(1, bilan.aJour(), "le projet sain est collecté");
+        assertEquals("A_JOUR", etatCollecte(sain));
         assertEquals(1, bilan.echecs());
         assertEquals(List.of(imprevue), bilan.erreursImprevues());
         assertThrows(IllegalArgumentException.class, bilan::relancerErreurImprevue);
+        assertEquals(1, lecturesFautives.get(), "la collecte du projet échu est tentée");
+        assertEquals(ligneAvant, ligneCollecte(fautif), "état et échéance inchangés");
+    }
+
+    /** PIN-11-S2 : l'erreur passée, le passage suivant, une heure plus tard, collecte le projet resté échu. */
+    @Test
+    void pin11S2RepriseAuPassageSuivant() {
+        Instant maintenant = Instant.now();
+        depotGithub("demo/fautif");
+        UUID fautif = projetFautifEchu(maintenant);
+        IllegalArgumentException imprevue = new IllegalArgumentException("erreur imprévue simulée");
+        try (Substitution substitution = Substitution.remplacer(collecte, "forges", forgesFautives(imprevue, new AtomicInteger()))) {
+            assertEquals(1, collecte.collecter(maintenant).echecs());
+        }
+        assertEquals("REPORTEE_QUOTA", etatCollecte(fautif), "état d'avant le passage en erreur");
+
+        CollecteActivite.Bilan suivant = collecte.collecter(maintenant.plus(1, ChronoUnit.HOURS));
+
+        assertEquals(new CollecteActivite.Bilan(1, 0, 0, List.of()), suivant);
+        assertEquals("A_JOUR", etatCollecte(fautif));
+    }
+
+    /**
+     * PIN-11-S3 : une panne d'accès aux données compte un échec sans erreur à relancer et n'écrit rien pour le projet ;
+     * chaque passage suivant le reprend tant que la panne dure. Le projet sain du premier passage est collecté.
+     */
+    @Test
+    void pin11S3PanneDAccesAuxDonnees() {
+        Instant maintenant = Instant.now();
+        depotGithub("demo/argos");
+        UUID fautif = projetFautifEchu(maintenant);
+        UUID sain = projets.create(espace, "sain", new RepositoryRef("GITHUB", "demo/argos", "main", null, null), List.of());
+        String ligneAvant = ligneCollecte(fautif);
+        AtomicInteger lecturesFautives = new AtomicInteger();
+
+        try (Substitution substitution = Substitution.remplacer(collecte, "forges",
+                forgesFautives(Pannes.baseInjoignable(), lecturesFautives))) {
+            assertEquals(new CollecteActivite.Bilan(1, 0, 1, List.of()), collecte.collecter(maintenant));
+            assertEquals("A_JOUR", etatCollecte(sain));
+            assertEquals(ligneAvant, ligneCollecte(fautif), "ni état ECHEC ni échéance reportée");
+            for (int passage = 1; passage <= 2; passage++) {
+                assertEquals(new CollecteActivite.Bilan(0, 0, 1, List.of()),
+                        collecte.collecter(maintenant.plus(passage, ChronoUnit.HOURS)), "passage suivant " + passage);
+                assertEquals(1 + passage, lecturesFautives.get(), "projet repris au passage suivant " + passage);
+                assertEquals(ligneAvant, ligneCollecte(fautif));
+            }
+        }
     }
 
     /**
@@ -240,6 +344,44 @@ class ActiviteProjetsTest {
                 .then().statusCode(400).body("code", equalTo("PERIODE_INVALIDE"));
     }
 
+    /** PIN-01-S2 : un membre d'un autre espace reçoit 404 sans indicateur, refus journalisé ; un membre lit les compteurs. */
+    @Test
+    void pin01S2AppelantDUnAutreEspace() {
+        UUID projet = projetCollecte();
+        Api.nouvelEspace("jules", "Équipe voisine");
+        UUID jules = Api.compte("jules");
+
+        Api.enTantQue("jules").when().get("/api/v1/projects/" + projet + "/activite").then().statusCode(404)
+                .body("$", not(hasKey("compteurs"))).body("$", not(hasKey("jalons")));
+
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = '" + jules
+                + "' AND ressource = 'GET /api/v1/projects/" + projet + "/activite' AND motif = 'NON_MEMBRE'"));
+        Api.enTantQue("alice").when().get("/api/v1/projects/" + projet + "/activite").then().statusCode(200)
+                .body("compteurs.ticketsOuverts", equalTo(3)).body("jalons", hasSize(1));
+    }
+
+    /** PIN-01-S3 : les périodes de 1 et de 397 jours sont acceptées. */
+    @Test
+    void pin01S3PeriodeAuxBornes() {
+        UUID projet = projetCollecte();
+
+        for (int jours : new int[] {1, 397}) {
+            Api.enTantQue("alice").queryParam("jours", jours).when().get("/api/v1/projects/" + projet + "/activite")
+                    .then().statusCode(200).body("periode.jours", equalTo(jours)).body("$", hasKey("compteurs"));
+        }
+    }
+
+    /** PIN-01-S4 : les périodes de 0 et de 398 jours sont refusées, sans indicateur. */
+    @Test
+    void pin01S4PeriodeHorsBornes() {
+        UUID projet = projetCollecte();
+
+        for (int jours : new int[] {0, 398}) {
+            Api.enTantQue("alice").queryParam("jours", jours).when().get("/api/v1/projects/" + projet + "/activite")
+                    .then().statusCode(400).body("code", equalTo("PERIODE_INVALIDE")).body("$", not(hasKey("compteurs")));
+        }
+    }
+
     @Test
     void pin02S1EtS2AvancementAvecDenominateurSeulement() {
         depotGithub("org/app");
@@ -298,16 +440,9 @@ class ActiviteProjetsTest {
 
     @Test
     void pin04S1SyntheseMarqueeEtFondeeSurLesIndicateurs() {
-        depotGithub("org/app");
-        UUID projet = projetGithub("org/app");
-        String url = "/api/v1/projects/" + projet + "/activite/synthese";
+        UUID projet = projetCollecte();
 
-        Api.enTantQue("alice").when().get(url).then().statusCode(200).body("etat", equalTo("SANS_DONNEES"))
-                .body("mention", equalTo("produite par l'IA")).body("texte", nullValue());
-        assertTrue(syntheseIa.recues().isEmpty(), "aucun appel sans donnée collectée");
-
-        collecte.collecterProjet(projet, Instant.now());
-        Api.enTantQue("alice").when().get(url).then().statusCode(200)
+        Api.enTantQue("alice").when().get(synthese(projet)).then().statusCode(200)
                 .body("etat", equalTo("DISPONIBLE"))
                 .body("mention", equalTo("produite par l'IA"))
                 .body("texte", containsString("27 sur 30 (90 %)"))
@@ -315,20 +450,96 @@ class ActiviteProjetsTest {
                 .body("indicateurs", hasItems("compteurs.ticketsOuverts", "compteurs.ticketsFermes", "jalons"));
         assertEquals(1, syntheseIa.recues().size());
         assertEquals(3, syntheseIa.recues().get(0).compteurs().ticketsOuverts(), "la synthèse reçoit les indicateurs affichés");
+    }
 
-        syntheseIa.configure(SimulatedSyntheseIa.Mode.CHIFFRE_INVENTE);
-        Api.enTantQue("alice").when().get(url).then().statusCode(200).body("etat", equalTo("REFUSEE")).body("texte", nullValue())
-                .body("mention", equalTo("produite par l'IA"));
-        syntheseIa.configure(SimulatedSyntheseIa.Mode.UNAVAILABLE);
-        Api.enTantQue("alice").when().get(url).then().statusCode(200).body("etat", equalTo("INDISPONIBLE"));
-        syntheseIa.configure(SimulatedSyntheseIa.Mode.BUDGET_EXHAUSTED);
-        Api.enTantQue("alice").when().get(url).then().statusCode(200).body("etat", equalTo("PLAFOND_ATTEINT"));
-        assertTrue(syntheseIa.recues().isEmpty(), "plafond atteint : aucun appel");
-        syntheseIa.configure(SimulatedSyntheseIa.Mode.REFUSED);
-        Api.enTantQue("alice").when().get(url).then().statusCode(200).body("etat", equalTo("REFUSEE"));
-        // Les indicateurs restent consultables quel que soit l'état de la synthèse.
+    /** Synthèse demandée par alice : 200, état attendu, mention de l'IA et aucun texte. */
+    private static void syntheseSansTexte(UUID projet, String etat) {
+        Api.enTantQue("alice").when().get(synthese(projet)).then().statusCode(200).body("etat", equalTo(etat))
+                .body("mention", equalTo("produite par l'IA")).body("texte", nullValue());
+    }
+
+    /** Les indicateurs restent consultables quel que soit l'état de la synthèse. */
+    private static void indicateursConsultables(UUID projet) {
         Api.enTantQue("alice").when().get("/api/v1/projects/" + projet + "/activite").then().statusCode(200)
                 .body("compteurs.ticketsOuverts", equalTo(3));
+    }
+
+    /** PIN-04-S2 : sans collecte réussie, état SANS_DONNEES et aucun appel au modèle. */
+    @Test
+    void pin04S2AucuneCollecteReussie() {
+        UUID projet = projetGithub("org/app");
+
+        syntheseSansTexte(projet, "SANS_DONNEES");
+
+        assertTrue(syntheseIa.recues().isEmpty(), "aucun appel sans donnée collectée");
+    }
+
+    /** PIN-04-S3 : un texte qui cite un nombre absent des indicateurs est refusé. */
+    @Test
+    void pin04S3TexteFondeSurUnChiffreAbsent() {
+        UUID projet = projetCollecte();
+        syntheseIa.configure(SimulatedSyntheseIa.Mode.CHIFFRE_INVENTE);
+
+        syntheseSansTexte(projet, "REFUSEE");
+
+        assertEquals(1, syntheseIa.recues().size(), "le modèle a rendu le texte refusé");
+        indicateursConsultables(projet);
+    }
+
+    /** Un texte vide rendu par le modèle vaut refus. */
+    @Test
+    void syntheseVideRefusee() {
+        UUID projet = projetCollecte();
+        syntheseIa.configure(SimulatedSyntheseIa.Mode.REFUSED);
+
+        syntheseSansTexte(projet, "REFUSEE");
+
+        indicateursConsultables(projet);
+    }
+
+    /** PIN-04-S4 : modèle en erreur, plus lent que le délai, puis absent ; les indicateurs restent consultables. */
+    @Test
+    void pin04S4ModeleIndisponible() {
+        UUID projet = projetCollecte();
+        for (SimulatedSyntheseIa.Mode mode : List.of(SimulatedSyntheseIa.Mode.UNAVAILABLE, SimulatedSyntheseIa.Mode.SLOW)) {
+            syntheseIa.configure(mode);
+            syntheseSansTexte(projet, "INDISPONIBLE");
+            assertEquals(1, syntheseIa.recues().size(), "le modèle est appelé : " + mode);
+        }
+
+        syntheseIa.configure(SimulatedSyntheseIa.Mode.FIDELE);
+        try (Substitution substitution = Substitution.remplacer(syntheses, "syntheseIa",
+                modeles.select(NamedLiteral.of("modele-absent")))) {
+            syntheseSansTexte(projet, "INDISPONIBLE");
+        }
+        assertTrue(syntheseIa.recues().isEmpty(), "aucun modèle appelé");
+        indicateursConsultables(projet);
+    }
+
+    /** PIN-04-S5 : plafond d'appels atteint, aucun appel au modèle. */
+    @Test
+    void pin04S5PlafondAtteint() {
+        UUID projet = projetCollecte();
+        syntheseIa.configure(SimulatedSyntheseIa.Mode.BUDGET_EXHAUSTED);
+
+        syntheseSansTexte(projet, "PLAFOND_ATTEINT");
+
+        assertTrue(syntheseIa.recues().isEmpty(), "plafond atteint : aucun appel");
+        indicateursConsultables(projet);
+    }
+
+    /** PIN-04-S6 : un membre d'un autre espace reçoit 404 sans appel au modèle ; la demande d'un membre l'appelle. */
+    @Test
+    void pin04S6SyntheseVueDUnAutreEspace() {
+        UUID projet = projetCollecte();
+        Api.nouvelEspace("jules", "Équipe voisine");
+
+        Api.enTantQue("jules").when().get(synthese(projet)).then().statusCode(404)
+                .body("$", not(hasKey("texte"))).body("$", not(hasKey("indicateurs")));
+
+        assertTrue(syntheseIa.recues().isEmpty(), "aucun appel pour un appelant d'un autre espace");
+        Api.enTantQue("alice").when().get(synthese(projet)).then().statusCode(200).body("etat", equalTo("DISPONIBLE"));
+        assertEquals(1, syntheseIa.recues().size());
     }
 
     @Test
@@ -394,7 +605,7 @@ class ActiviteProjetsTest {
     }
 
     @Test
-    void cloisonnementSousArgosAppEtRefusJournalise() throws Exception {
+    void cloisonnementSousArgosApp() throws Exception {
         depotGithub("org/app");
         UUID projet = projetGithub("org/app");
         collecte.collecterProjet(projet, Instant.now());
@@ -411,11 +622,7 @@ class ActiviteProjetsTest {
         assertEquals("JAMAIS_COLLECTE", vueJules.fraicheur().etat());
         assertNull(vueJules.fraicheur().derniereMiseAJour());
 
-        // Par l'API : 404 sans révéler l'existence, refus journalisé.
-        Api.enTantQue("jules").when().get("/api/v1/projects/" + projet + "/activite").then().statusCode(404);
-        Api.enTantQue("jules").when().get("/api/v1/projects/" + projet + "/activite/synthese").then().statusCode(404);
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = '" + jules
-                + "' AND ressource = 'GET /api/v1/projects/" + projet + "/activite' AND motif = 'NON_MEMBRE'"));
+        // Par l'API : projet inexistant et appelant sans jeton ; l'appelant d'un autre espace est vu par PIN-01-S2 et PIN-04-S6.
         Api.enTantQue("alice").when().get("/api/v1/projects/" + UUID.randomUUID() + "/activite").then().statusCode(404);
         io.restassured.RestAssured.given().when().get("/api/v1/projects/" + projet + "/activite").then().statusCode(401);
     }
@@ -434,8 +641,9 @@ class ActiviteProjetsTest {
         });
     }
 
+    /** PIN-09-S1 à S4 : borne des 13 mois exactement, jalons, premier jour couvert et purge rejouée. */
     @Test
-    void purgeDeLHistoriqueAuDelaDeTreizeMois() {
+    void pin09S1AS4HistoriqueConserveTreizeMois() {
         UUID projet = projetGithub("org/app");
         LocalDate aujourdhui = LocalDate.of(2026, 11, 16);
         baseDeTest.exec("""

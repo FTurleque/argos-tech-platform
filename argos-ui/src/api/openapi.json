@@ -7615,7 +7615,7 @@
             "description" : "Jours de rappel enregistrés"
           },
           "400" : {
-            "description" : "De 1 à 10 jours distincts entre 0 et 365"
+            "description" : "Liste vide, de plus de 10 jours, doublons compris, ou jour hors de 0 à 365"
           },
           "401" : {
             "description" : "Non authentifié"
@@ -8076,6 +8076,16 @@
           },
           "403" : {
             "description" : "Not Allowed"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Espace inconnu ou hors périmètre"
           }
         },
         "security" : [ {
@@ -8143,13 +8153,27 @@
             "description" : "Rapport de la collecte"
           },
           "400" : {
-            "description" : "Bad Request"
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Jour rejoué hors de l'année écoulée"
           },
           "401" : {
             "description" : "Not Authorized"
           },
           "403" : {
-            "description" : "Not Allowed"
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Réservé à l'administrateur plateforme"
           },
           "429" : {
             "content" : {
@@ -8238,11 +8262,38 @@
           "204" : {
             "description" : "Domaine supprimé"
           },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Code de domaine invalide"
+          },
           "401" : {
             "description" : "Not Authorized"
           },
           "403" : {
-            "description" : "Not Allowed"
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Réservé à un administrateur de l'espace"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Espace inconnu ou hors périmètre, ou domaine absent de l'espace"
           }
         },
         "security" : [ {
@@ -8310,6 +8361,16 @@
               }
             },
             "description" : "Réservé à un administrateur de l'espace"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Espace inconnu ou hors périmètre"
           }
         },
         "security" : [ {
@@ -8365,13 +8426,30 @@
                 }
               }
             },
-            "description" : "Compte non membre contributeur ou administrateur de l'espace"
+            "description" : "Code de domaine invalide, plus de comptes qu'admis, ou compte non membre contributeur ou administrateur de l'espace"
           },
           "401" : {
             "description" : "Not Authorized"
           },
           "403" : {
-            "description" : "Not Allowed"
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Réservé à un administrateur de l'espace"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Espace inconnu ou hors périmètre, ou domaine absent de l'espace"
           }
         },
         "security" : [ {
@@ -8427,13 +8505,30 @@
                 }
               }
             },
-            "description" : "Règle invalide"
+            "description" : "Code de domaine ou règle invalide"
           },
           "401" : {
             "description" : "Not Authorized"
           },
           "403" : {
-            "description" : "Not Allowed"
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Réservé à un administrateur de l'espace"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Espace inconnu ou hors périmètre, ou domaine absent de l'espace"
           }
         },
         "security" : [ {
@@ -8462,13 +8557,23 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Jours de rappel de l'espace"
           },
           "401" : {
             "description" : "Not Authorized"
           },
           "403" : {
             "description" : "Not Allowed"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Espace inconnu ou hors périmètre"
           }
         },
         "security" : [ {
@@ -8515,13 +8620,30 @@
                 }
               }
             },
-            "description" : "De 1 à 10 jours entre 0 et 365"
+            "description" : "Liste vide, de plus de 10 jours, doublons compris, ou jour hors de 0 à 365"
           },
           "401" : {
             "description" : "Not Authorized"
           },
           "403" : {
-            "description" : "Not Allowed"
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Réservé à un administrateur de l'espace"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Espace inconnu ou hors périmètre"
           }
         },
         "security" : [ {
@@ -8597,6 +8719,16 @@
           },
           "403" : {
             "description" : "Not Allowed"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Espace inconnu ou hors périmètre"
           }
         },
         "security" : [ {
@@ -8681,7 +8813,14 @@
             "description" : "Fiche corrigée"
           },
           "400" : {
-            "description" : "Bad Request"
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Aucun champ à corriger, valeur invalide ou domaine inconnu de l'espace"
           },
           "401" : {
             "description" : "Not Authorized"
@@ -8696,6 +8835,16 @@
             },
             "description" : "Réservé à un expert d'un des domaines de la fiche"
           },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Fiche inconnue, hors périmètre ou non validée pour un non-expert"
+          },
           "409" : {
             "content" : {
               "application/json" : {
@@ -8704,7 +8853,7 @@
                 }
               }
             },
-            "description" : "Fiche déjà validée ou rejetée"
+            "description" : "Fiche déjà validée ou rejetée, ou aucun domaine de l'expert conservé"
           }
         },
         "security" : [ {
@@ -8759,7 +8908,34 @@
             "description" : "Not Authorized"
           },
           "403" : {
-            "description" : "Not Allowed"
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Réservé à un expert d'un des domaines de la fiche"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Fiche inconnue, hors périmètre ou non validée pour un non-expert"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Texte qui n'est ni « impact produit », ni « spécifié », ni « livré » (IMPACT_PRODUIT_REQUIS)"
           },
           "429" : {
             "content" : {
@@ -8808,16 +8984,50 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Fiche rejetée"
           },
           "400" : {
-            "description" : "Bad Request"
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Motif absent ou de plus de 500 caractères"
           },
           "401" : {
             "description" : "Not Authorized"
           },
           "403" : {
-            "description" : "Not Allowed"
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Réservé à un expert d'un des domaines de la fiche"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Fiche inconnue, hors périmètre ou non validée pour un non-expert"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Fiche déjà validée ou rejetée"
           }
         },
         "security" : [ {
@@ -8859,13 +9069,37 @@
             "description" : "Fiche à son nouvel état de suivi"
           },
           "400" : {
-            "description" : "Bad Request"
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "État inconnu (ETAT_INCONNU)"
           },
           "401" : {
             "description" : "Not Authorized"
           },
           "403" : {
-            "description" : "Not Allowed"
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Réservé à un expert d'un des domaines de la fiche"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Fiche inconnue, hors périmètre ou non validée pour un non-expert"
           },
           "409" : {
             "content" : {
@@ -8919,6 +9153,16 @@
             },
             "description" : "Réservé à un expert d'un des domaines de la fiche"
           },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Fiche inconnue, hors périmètre ou non validée pour un non-expert"
+          },
           "409" : {
             "content" : {
               "application/json" : {
@@ -8927,7 +9171,7 @@
                 }
               }
             },
-            "description" : "Fiche déjà décidée, ou résumé à rédiger"
+            "description" : "Fiche déjà décidée, résumé à rédiger ou domaine à rattacher"
           }
         },
         "security" : [ {

@@ -10,8 +10,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +23,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 import javax.sql.DataSource;
 
@@ -29,6 +32,8 @@ import jakarta.inject.Inject;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.argos.inventory.ImportPlanifie;
 import io.argos.inventory.InventoryService;
@@ -38,10 +43,12 @@ import io.argos.scm.RepositoryRef;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.EnParallele;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.HorlogeReglable;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.common.QuarkusTestResource;
+import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
@@ -82,6 +89,10 @@ class ImportPlanifieTest {
             "demo/dev-dependencies/example-results/flat/bom.1.6.json");
     private static final String GITHUB_SBOM = "/github/repos/CycloneDX/cyclonedx-node-npm"
             + "/contents/demo/dev-dependencies/example-results/flat/bom.1.6.json?ref=main";
+
+    private static final String GITLAB_PAQUET = "/gitlab/api/v4/projects/gitlab-org%2Fsecurity-products%2Ftests%2Fjs-npm"
+            + "/repository/files/package.json/raw?ref=master";
+    private static final String PAQUET_JSON = "{\"dependencies\": {\"lodash\": \"4.17.21\"}}";
 
     @Inject
     TestDb baseDeTest;
@@ -178,6 +189,27 @@ class ImportPlanifieTest {
         StubServer.Received requete = StubServer.received(GITLAB_SBOM).get(0);
         assertTrue(requete.headers().entrySet().stream().anyMatch(entete -> entete.getKey().equalsIgnoreCase("PRIVATE-TOKEN")),
                 "le jeton est transmis à la forge, jamais consigné");
+    }
+
+    /**
+     * INV-07-S2 : l'échec qui suit un import reste visible quand l'horloge du serveur retarde sur celle de la base. Les
+     * deux dates comparées par la synthèse viennent de la même horloge.
+     */
+    @Test
+    void inv07S2EchecVisibleQuandLaBaseAvanceSurLeServeur() {
+        HorlogeReglable horloge = new HorlogeReglable(Instant.parse("2026-11-20T02:00:00Z"), ZoneOffset.UTC);
+        QuarkusMock.installMockForType(horloge, Clock.class);
+        UUID web = projects.create(espace, "web", GITLAB, List.of("package.json"));
+        servirForgesNominales();
+        assertEquals(1, importPlanifie.importer(horloge.instant()).importes());
+        horloge.avancer(Duration.ofSeconds(1));
+        StubServer.programmer(GITLAB_SBOM, Stub.status(503));
+
+        assertEquals(1, importPlanifie.importer(horloge.instant()).erreurs());
+
+        Api.enTantQue("alice").when().get("/api/v1/projects/" + web + "/inventory/summary")
+                .then().statusCode(200)
+                .body("summary.repositories[0].lastFailure.reason", org.hamcrest.Matchers.containsString("503"));
     }
 
     /** Identifiant et version de ligne de chaque composant d'un projet : change si un composant est réécrit. */
@@ -383,6 +415,73 @@ class ImportPlanifieTest {
                 + " AND purl IN ('pkg:npm/manuel@1.0.0', 'pkg:npm/autre@2.0.0')", projet), "aucun composant de l'autre import");
         assertEquals("GITHUB:CycloneDX/cyclonedx-node-npm@main",
                 baseDeTest.string("SELECT source_ref FROM repository_inventory WHERE project_id = ?", projet));
+    }
+
+    /**
+     * INV-04, INV-13-S11 : une SBOM importée après la lecture de l'origine et avant l'écriture des manifestes reste en
+     * place ; les manifestes sont refusés sous le verrou du projet, l'échec est enregistré et rien n'est recorrélé.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void inv13S11SbomImporteePendantLImportDeManifestes(boolean avecDepot) throws Exception {
+        UUID projet = projects.create(espace, "web", avecDepot ? GITLAB : null, avecDepot ? List.of("package.json") : null);
+
+        InventoryService.ImportResult manifestes = pendantUnImportDeSbom(projet,
+                () -> inventories.importManifests(projet, Map.of("package.json", PAQUET_JSON.getBytes(StandardCharsets.UTF_8))));
+
+        assertEquals(StatutImport.REJECTED, manifestes.status());
+        assertEquals(InventoryService.MOTIF_SBOM_EN_PLACE, manifestes.reason());
+        verifierSbomManuelleEnPlace(projet);
+        assertEquals(InventoryService.MOTIF_SBOM_EN_PLACE,
+                baseDeTest.string("SELECT reason FROM inventory_import_failure WHERE project_id = ?", projet));
+    }
+
+    /** INV-04 : même course pour le repli lu sur la forge ; la SBOM importée entre-temps est conservée, sans échec. */
+    @Test
+    void inv04SbomImporteePendantLeRepliDepuisLaForge() throws Exception {
+        UUID projet = projects.create(espace, "web", GITLAB, List.of("package.json"));
+        StubServer.programmer(GITLAB_SBOM, Fixtures.reponseEnregistree("scm/enregistrees/gitlab/404-artefact-absent.http"));
+        StubServer.programmer(GITLAB_PAQUET, new Stub(200, PAQUET_JSON, Map.of("Content-Type", "application/json")));
+
+        InventoryService.ImportProjet passage = pendantUnImportDeSbom(projet, () -> inventories.importerProjet(projet));
+
+        InventoryService.ImportResult resultat = passage.depots().get(0).result();
+        assertEquals(StatutImport.KEPT, resultat.status());
+        assertEquals("SBOM", resultat.origin());
+        verifierSbomManuelleEnPlace(projet);
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM inventory_import_failure WHERE project_id = ?", projet));
+    }
+
+    private void verifierSbomManuelleEnPlace(UUID projet) {
+        assertEquals("SBOM", baseDeTest.string("SELECT origin FROM inventory WHERE project_id = ?", projet));
+        assertEquals(1, composants(projet), "seul le composant de la SBOM");
+        assertEquals("pkg:npm/manuel@1.0.0", baseDeTest.string("SELECT purl FROM component WHERE project_id = ?", projet));
+    }
+
+    /**
+     * Résultat d'un import qui a lu l'inventaire avant une SBOM et attend, derrière elle, le verrou du projet : les deux
+     * transactions partent quand le verrou tenu par le test est rendu, dans leur ordre d'arrivée.
+     */
+    private <T> T pendantUnImportDeSbom(UUID projet, Supplier<T> autreImport) throws Exception {
+        CompletableFuture<InventoryService.ImportResult> sbom;
+        CompletableFuture<T> autre;
+        try (Connection verrou = dataSource.getConnection()) {
+            verrou.setAutoCommit(false);
+            try (PreparedStatement verrouillage = verrou.prepareStatement("SELECT pg_advisory_xact_lock(hashtext(?))")) {
+                verrouillage.setString(1, "inventory:" + projet);
+                verrouillage.execute();
+            }
+            sbom = EnParallele.lancer(() -> inventories.importSbom(projet, Fixtures.cyclonedx("1.6", "2026-11-19T10:00:00Z",
+                    List.<String[]>of(new String[] {"m", "pkg:npm/manuel@1.0.0"}), List.of("m"))
+                    .getBytes(StandardCharsets.UTF_8), "manuel"));
+            attendreImportsEnAttente(1);
+            autre = EnParallele.lancer(autreImport);
+            attendreImportsEnAttente(2);
+            verrou.rollback();
+            verrou.setAutoCommit(true);
+        }
+        assertEquals(StatutImport.IMPORTED, sbom.get(30, TimeUnit.SECONDS).status());
+        return autre.get(30, TimeUnit.SECONDS);
     }
 
     /** Attend (10 s au plus, sans sommeil fixe) que {@code nombre} transactions attendent un verrou consultatif. */

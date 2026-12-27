@@ -15,6 +15,19 @@ import org.junit.jupiter.api.Test;
  */
 class LangueSortieTest {
 
+    /** Six mots, aucun marqueur français, aucun marqueur anglais. */
+    static final String SIX_MOTS_SANS_MARQUE = "Keycloak authorization bypass via incorrect comparison.";
+    /** Cinq mots, aucun marqueur. */
+    static final String CINQ_MOTS_SANS_MARQUE = "Keycloak authorization bypass via comparison.";
+    /** Six mots, un marqueur français : « par ». */
+    static final String SIX_MOTS_UNE_MARQUE = "Keycloak contournement autorisation par comparaison incorrecte.";
+    /** Trois marqueurs anglais (« is », « and », « the »), deux marqueurs français (« le », « dans »). */
+    static final String TROIS_ANGLAIS_DEUX_FRANCAIS = "Le serveur Vite is exposed and patched dans the cluster.";
+    /** Le même texte et un troisième marqueur français : « pour ». */
+    static final String TROIS_ANGLAIS_TROIS_FRANCAIS = "Le serveur Vite is exposed and patched dans the cluster pour maintenance.";
+    /** Deux marqueurs anglais (« is », « to »), aucun marqueur français. */
+    static final String DEUX_ANGLAIS = "Keycloak is exposed to attackers.";
+
     /** IAG-08-S1 : réponses anglaises du type observé à la recette du 2026-12-11, refusées. */
     @Test
     void iag08S1TexteAnglaisRefuse() {
@@ -135,5 +148,40 @@ class LangueSortieTest {
         assertTrue(LangueSortie.francais("Upgrade to 10.4.5."), "sous le seuil de " + LangueSortie.MOTS_ANGLAIS_MIN);
         assertTrue(LangueSortie.francais("Faille Keycloak"), "sous le seuil de " + LangueSortie.MOTS_MIN_POUR_JUGER + " mots");
         assertFalse(LangueSortie.francais("« The glob CLI allows attackers to bypass the ignore option. »"));
+    }
+
+    /** IAG-08-S4 : six mots, le seuil de jugement, sans marqueur français. */
+    @Test
+    void iag08S4ResumeDeSixMotsSansMarqueDeFrancaisRefuse() {
+        assertFalse(LangueSortie.francais(SIX_MOTS_SANS_MARQUE));
+        assertTrue(LangueSortie.nonAnglais(SIX_MOTS_SANS_MARQUE), "refusé faute de français, pas comme anglais");
+    }
+
+    /** IAG-08-S5 : cinq mots, juste sous le seuil de jugement. */
+    @Test
+    void iag08S5ResumeDeCinqMotsSansMarqueDeFrancaisAdmis() {
+        assertTrue(LangueSortie.francais(CINQ_MOTS_SANS_MARQUE));
+    }
+
+    /** IAG-08-S6 : six mots, un seul marqueur français suffit. */
+    @Test
+    void iag08S6ResumeDeSixMotsAvecUneMarqueDeFrancaisAdmis() {
+        assertTrue(LangueSortie.francais(SIX_MOTS_UNE_MARQUE));
+    }
+
+    /** IAG-08-S7 : trois marqueurs anglais plus nombreux que les français sont refusés, à égalité le texte est admis. */
+    @Test
+    void iag08S7TroisMarqueursAnglaisRefuses() {
+        assertFalse(LangueSortie.nonAnglais(TROIS_ANGLAIS_DEUX_FRANCAIS));
+        assertFalse(LangueSortie.francais(TROIS_ANGLAIS_DEUX_FRANCAIS));
+        assertTrue(LangueSortie.nonAnglais(TROIS_ANGLAIS_TROIS_FRANCAIS));
+        assertTrue(LangueSortie.francais(TROIS_ANGLAIS_TROIS_FRANCAIS));
+    }
+
+    /** IAG-08-S8 : deux marqueurs anglais, sans marqueur français, ne font pas un texte anglais ; un troisième, si. */
+    @Test
+    void iag08S8DeuxMarqueursAnglaisAdmis() {
+        assertTrue(LangueSortie.nonAnglais(DEUX_ANGLAIS));
+        assertFalse(LangueSortie.nonAnglais("Keycloak is exposed to the attackers."), "trois marqueurs anglais");
     }
 }
