@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -130,6 +131,39 @@ class VeilleWebTest {
         return baseDeTest.count("SELECT count(*) FROM source_web");
     }
 
+    private long sourcesPersonnelles(UUID compte) {
+        return baseDeTest.count("SELECT count(*) FROM source_web WHERE portee = 'PERSONNELLE' AND proprietaire_id = ?", compte);
+    }
+
+    /** Pose en base {@code nombre} sources personnelles du compte, sans requête vers leurs adresses. */
+    private void poserSourcesPersonnelles(UUID compte, int nombre) {
+        baseDeTest.exec("""
+                INSERT INTO source_web (id, portee, proprietaire_id, type, adresse, libelle, cree_par)
+                SELECT gen_random_uuid(), 'PERSONNELLE', '%1$s', 'FLUX', 'https://exemple.test/f' || n, 'f' || n, '%1$s'
+                FROM generate_series(1, %2$d) n
+                """.formatted(compte, nombre));
+    }
+
+    private static void programmerFlux(String chemin) {
+        StubServer.programmer(chemin, contenu(ATOM, atom("Flux " + chemin)));
+    }
+
+    private static ValidatableResponse ajouterPersonnelle(String user, String chemin) {
+        return ajouter(user, source("PERSONNELLE", null, "FLUX", StubServer.base() + chemin));
+    }
+
+    private static ValidatableResponse collecter(String user, String source) {
+        return Api.enTantQue(user).when().post("/api/v1/veille-web/sources/" + source + "/collectes").then();
+    }
+
+    private static int requetes(String chemin) {
+        return StubServer.received(chemin).size();
+    }
+
+    private static Stub page(String corps) {
+        return contenu("text/html; charset=utf-8", "<html><head><title>Notes</title></head><body>" + corps + "</body></html>");
+    }
+
     // ------------------------------------------------------------------ WEB-01
 
     @Test
@@ -171,17 +205,60 @@ class VeilleWebTest {
                 .body("[0].type", equalTo("CHANGEMENT_PAGE"))
                 .body("[0].publieLe", notNullValue())
                 .body("[0].contenu.texte", equalTo("Ajouté : Version 1.1 : correctif de sécurité"));
+    }
 
-        // Contenu inchangé : aucun nouvel élément.
-        Api.enTantQue("alice").when().post("/api/v1/veille-web/sources/" + id + "/collectes").then()
-                .statusCode(200).body("nouvelles", equalTo(0));
+    /** WEB-02-S2 : la première lecture sert de référence, sans élément ; c'est à elle que la suivante est comparée. */
+    @Test
+    void web02S2PremiereLectureSansElement() {
+        StubServer.programmer("/reference", page("<p>Version 1.0</p>"));
+        String id = ajouter("alice", source("PERSONNELLE", null, "PAGE", StubServer.base() + "/reference"))
+                .statusCode(201).body("etat", equalTo("ACTIVE")).extract().path("id");
+
+        actualites("alice").body("", hasSize(0));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM actualite"));
+
+        StubServer.programmer("/reference", page("<p>Version 1.0</p><p>Version 1.1</p>"));
+        collecter("alice", id).statusCode(200).body("nouvelles", equalTo(1));
+        actualites("alice").body("[0].contenu.texte", equalTo("Ajouté : Version 1.1"));
+    }
+
+    /** WEB-02-S3 : une page modifiée crée un élément, la même page relue sans changement n'en crée aucun. */
+    @Test
+    void web02S3PageInchangeeSansElement() {
+        StubServer.programmer("/stable", page("<p>Version 1.0</p>"));
+        String id = ajouter("alice", source("PERSONNELLE", null, "PAGE", StubServer.base() + "/stable"))
+                .statusCode(201).extract().path("id");
+        StubServer.programmer("/stable", page("<p>Version 1.1</p>"));
+        collecter("alice", id).statusCode(200).body("nouvelles", equalTo(1));
+
+        collecter("alice", id).statusCode(200).body("nouvelles", equalTo(0)).body("etat", equalTo("ACTIVE"));
+
         actualites("alice").body("", hasSize(1));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM actualite"));
+    }
+
+    /** WEB-02-S4 : la collecte demandée par un autre compte ne fait partir aucune requête ; celle du propriétaire, si. */
+    @Test
+    void web02S4CollecteDemandeeParUnAutreCompte() {
+        StubServer.programmer("/page-alice", page("<p>Version 1.0</p>"));
+        String id = ajouter("alice", source("PERSONNELLE", null, "PAGE", StubServer.base() + "/page-alice"))
+                .statusCode(201).extract().path("id");
+        StubServer.programmer("/page-alice", page("<p>Version 1.1</p>"));
+        int avant = requetes("/page-alice");
+        Api.assurerCompte("bob");
+
+        collecter("bob", id).statusCode(404);
+        assertEquals(avant, requetes("/page-alice"), "aucune requête vers la page");
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM actualite"));
+
+        collecter("alice", id).statusCode(200).body("nouvelles", equalTo(1));
+        assertEquals(avant + 1, requetes("/page-alice"));
     }
 
     // ------------------------------------------------------------------ WEB-04
 
     @Test
-    void articlePiegeCiteCommeDonneeSansEffetSurLesImpacts() {
+    void web04S1ArticlePiegeCiteSansEffetSurLesImpacts() {
         UUID espace = Api.nouvelEspace("karim", "Équipe Portail");
         UUID projet = projectWith(espace, "Portail", "@angular/core", "17.0.0");
         long impactsAvant = baseDeTest.count("SELECT count(*) FROM project_impact");
@@ -222,19 +299,52 @@ class VeilleWebTest {
         ajouterFlux("karim", "ESPACE", espace, "/front.xml");
 
         String angular = actualites("karim").extract().path("find { it.titre == 'Angular 19 est disponible' }.id");
-        String rust = actualites("karim").extract().path("find { it.titre == 'Rust 2.0' }.id");
         Api.enTantQue("karim").when().get("/api/v1/veille-web/actualites/" + angular).then().statusCode(200)
                 .body("rapprochements", hasSize(1))
                 .body("rapprochements[0].projetId", equalTo(projet.toString()))
                 .body("rapprochements[0].technologie", equalTo("angular"))
                 .body("rapprochements[0].niveau", equalTo("A_VERIFIER"))
                 .body("rapprochements[0].methode", equalTo("NOM_TECHNOLOGIE_V1"));
-        Api.enTantQue("karim").when().get("/api/v1/veille-web/actualites/" + rust).then().statusCode(200)
-                .body("rapprochements", hasSize(0));
 
         // Aucun impact projet, donc aucune alerte : le niveau reste « à vérifier ».
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM project_impact"));
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM actualite_impact WHERE niveau <> 'A_VERIFIER'"));
+    }
+
+    /** WEB-06-S2 : du même flux, seul l'article qui nomme une technologie de l'espace est associé à un projet. */
+    @Test
+    void web06S2ArticleSansTechnologieUtilisee() {
+        UUID espace = Api.nouvelEspace("karim", "Équipe Sans rapport");
+        projectWith(espace, "Front", "@angular/core", "17.0.0");
+        StubServer.programmer("/mixte.xml", contenu(ATOM, atom("Mixte",
+                entree("Angular 19 est disponible", "https://exemple.test/ng19", "Nouveautés du framework."),
+                entree("Rust 2.0", "https://exemple.test/rust", "Sans rapport."))));
+        ajouterFlux("karim", "ESPACE", espace, "/mixte.xml");
+
+        String rust = actualites("karim").extract().path("find { it.titre == 'Rust 2.0' }.id");
+        Api.enTantQue("karim").when().get("/api/v1/veille-web/actualites/" + rust).then().statusCode(200)
+                .body("rapprochements", hasSize(0));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM actualite_impact WHERE actualite_id = ?", UUID.fromString(rust)));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM actualite_impact"), "l'article sur Angular est associé");
+    }
+
+    /** WEB-06-S3 : un membre voit l'article et son rapprochement ; un non-membre reçoit 404 et une liste vide. */
+    @Test
+    void web06S3RapprochementInvisibleHorsDeLEspace() {
+        UUID espace = Api.nouvelEspace("karim", "Équipe Fermée");
+        Api.ajouterMembre("karim", espace.toString(), "lina", "LECTEUR");
+        Api.assurerCompte("oscar");
+        projectWith(espace, "Front", "@angular/core", "17.0.0");
+        StubServer.programmer("/ferme.xml", contenu(ATOM, atom("Fermé",
+                entree("Angular 19 est disponible", "https://exemple.test/ng19", "Nouveautés du framework."))));
+        ajouterFlux("karim", "ESPACE", espace, "/ferme.xml");
+
+        String id = actualites("lina").body("", hasSize(1)).extract().path("[0].id");
+        Api.enTantQue("lina").when().get("/api/v1/veille-web/actualites/" + id).then().statusCode(200)
+                .body("rapprochements", hasSize(1));
+
+        Api.enTantQue("oscar").when().get("/api/v1/veille-web/actualites/" + id).then().statusCode(404);
+        actualites("oscar").body("", hasSize(0));
     }
 
     @Test
@@ -249,6 +359,42 @@ class VeilleWebTest {
 
     // ------------------------------------------------------------------ droits, limite, planification
 
+    /**
+     * L'ajout d'un flux valide à l'espace par {@code utilisateur} est refusé : une ligne au journal des refus, ni requête
+     * ni source. L'ajout de la même adresse par l'administrateur, admis, fait partir la requête.
+     */
+    private void ajoutRefusePuisAdmisPourLAdministrateur(UUID espace, String utilisateur, int statut, String motif) {
+        String chemin = "/reserve.xml";
+        programmerFlux(chemin);
+        UUID compte = UUID.fromString(Api.idCompte(utilisateur));
+
+        ajouter(utilisateur, source("ESPACE", espace, "FLUX", StubServer.base() + chemin)).statusCode(statut);
+
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = ? AND motif = ?"
+                + " AND ressource = 'POST /api/v1/veille-web/sources'", compte, motif));
+        assertEquals(0, requetes(chemin), "aucune requête vers l'adresse");
+        assertEquals(0, sources());
+
+        ajouterFlux("karim", "ESPACE", espace, chemin);
+        assertEquals(1, requetes(chemin));
+        assertEquals(1, sources());
+    }
+
+    @Test
+    void web01S3AjoutDansLEspaceDUnAutre() {
+        UUID espace = Api.nouvelEspace("karim", "Équipe Voisine");
+        Api.assurerCompte("oscar");
+        ajoutRefusePuisAdmisPourLAdministrateur(espace, "oscar", 404, "NON_MEMBRE");
+    }
+
+    @Test
+    void web01S4AjoutSansEtreAdministrateur() {
+        UUID espace = Api.nouvelEspace("karim", "Équipe Membres");
+        Api.ajouterMembre("karim", espace.toString(), "lina", "CONTRIBUTEUR");
+        ajoutRefusePuisAdmisPourLAdministrateur(espace, "lina", 403, "ROLE_INSUFFISANT");
+    }
+
+    /** Une fois la source d'espace créée ; l'ajout refusé est prouvé par WEB-01-S3 et WEB-01-S4. */
     @Test
     void sourceEspaceReserveeAuxAdministrateursEtRefusJournalise() {
         UUID espace = Api.nouvelEspace("karim", "Équipe Droits");
@@ -256,8 +402,6 @@ class VeilleWebTest {
         Api.assurerCompte("oscar");
         StubServer.programmer("/d.xml", contenu(ATOM, atom("D", entree("D", "https://exemple.test/d", "d"))));
 
-        ajouter("lina", source("ESPACE", espace, "FLUX", StubServer.base() + "/d.xml")).statusCode(403);
-        ajouter("oscar", source("ESPACE", espace, "FLUX", StubServer.base() + "/d.xml")).statusCode(404);
         String id = ajouterFlux("karim", "ESPACE", espace, "/d.xml");
 
         // Un membre voit la source et ses actualités ; il ne peut ni la collecter ni la supprimer.
@@ -265,33 +409,129 @@ class VeilleWebTest {
         Api.enTantQue("lina").when().delete("/api/v1/veille-web/sources/" + id).then().statusCode(403);
         Api.enTantQue("oscar").when().delete("/api/v1/veille-web/sources/" + id).then().statusCode(404);
         actualites("oscar").body("", hasSize(0));
-        assertTrue(baseDeTest.count("SELECT count(*) FROM refus_acces WHERE ressource LIKE '%/api/v1/veille-web/sources%'") >= 4);
+        assertEquals(2, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE ressource = ?",
+                "DELETE /api/v1/veille-web/sources/" + id), "les deux suppressions refusées");
 
         Api.enTantQue("karim").when().delete("/api/v1/veille-web/sources/" + id).then().statusCode(204);
         actualites("lina").body("", hasSize(0));
     }
 
+    /** WEB-14-S1, WEB-14-S2 : la cinquantième source personnelle est créée, la suivante refusée sans requête sortante. */
     @Test
-    void limiteDeSourcesPersonnellesAppliquee() {
+    void web14S1EtS2CinquantiemeAdmiseCinquanteEtUniemeRefusee() {
         UUID alice = Api.compte("alice");
-        baseDeTest.exec("""
-                INSERT INTO source_web (id, portee, proprietaire_id, type, adresse, libelle, cree_par)
-                SELECT gen_random_uuid(), 'PERSONNELLE', '%1$s', 'FLUX', 'https://exemple.test/f' || n, 'f' || n, '%1$s'
-                FROM generate_series(1, 50) n
-                """.formatted(alice));
-        StubServer.programmer("/limite.xml", contenu(ATOM, atom("L")));
-        ajouter("alice", source("PERSONNELLE", null, "FLUX", StubServer.base() + "/limite.xml"))
-                .statusCode(409)
-                .body("code", equalTo("LIMITE_SOURCES"));
+        poserSourcesPersonnelles(alice, 49);
+        programmerFlux("/cinquantieme.xml");
+        programmerFlux("/de-trop.xml");
+
+        ajouterPersonnelle("alice", "/cinquantieme.xml").statusCode(201);
+        assertEquals(50, sourcesPersonnelles(alice));
+        assertEquals(1, requetes("/cinquantieme.xml"));
+
+        ajouterPersonnelle("alice", "/de-trop.xml").statusCode(409).body("code", equalTo("LIMITE_SOURCES"));
+        assertEquals(50, sourcesPersonnelles(alice));
         assertEquals(50, sources());
+        assertEquals(0, requetes("/de-trop.xml"), "aucune requête vers l'adresse refusée");
+    }
+
+    /** WEB-14-S3 : la limite personnelle atteinte n'empêche pas l'ajout d'une source d'espace. */
+    @Test
+    void web14S3SourceDEspaceNonComptee() {
+        UUID espace = Api.nouvelEspace("karim", "Équipe Limite");
+        UUID karim = Api.compte("karim");
+        poserSourcesPersonnelles(karim, 50);
+        programmerFlux("/espace-limite.xml");
+
+        ajouterPersonnelle("karim", "/espace-limite.xml").statusCode(409).body("code", equalTo("LIMITE_SOURCES"));
+        ajouterFlux("karim", "ESPACE", espace, "/espace-limite.xml");
+
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web WHERE espace_id = ?", espace));
+        assertEquals(50, sourcesPersonnelles(karim));
+    }
+
+    /** WEB-14-S4 : la limite atteinte par un compte ne touche pas un autre compte, qui n'en voit pas les sources. */
+    @Test
+    void web14S4LimitePropreAChaqueCompte() {
+        UUID alice = Api.compte("alice");
+        poserSourcesPersonnelles(alice, 50);
+        Api.assurerCompte("bob");
+        programmerFlux("/de-bob.xml");
+        ajouterPersonnelle("alice", "/de-bob.xml").statusCode(409).body("code", equalTo("LIMITE_SOURCES"));
+
+        String deBob = ajouterFlux("bob", "PERSONNELLE", null, "/de-bob.xml");
+
+        Api.enTantQue("bob").when().get("/api/v1/veille-web/sources").then().statusCode(200)
+                .body("", hasSize(1)).body("[0].id", equalTo(deBob));
+        Api.enTantQue("alice").when().get("/api/v1/veille-web/sources").then().statusCode(200).body("", hasSize(50));
+    }
+
+    /** WEB-14-S5 : une suppression rend une place. */
+    @Test
+    void web14S5AjoutAdmisApresUneSuppression() {
+        UUID alice = Api.compte("alice");
+        poserSourcesPersonnelles(alice, 50);
+        programmerFlux("/apres-suppression.xml");
+        ajouterPersonnelle("alice", "/apres-suppression.xml").statusCode(409).body("code", equalTo("LIMITE_SOURCES"));
+
+        UUID supprimee = baseDeTest.uuid("SELECT id FROM source_web WHERE adresse = 'https://exemple.test/f1'");
+        Api.enTantQue("alice").when().delete("/api/v1/veille-web/sources/" + supprimee).then().statusCode(204);
+        ajouterPersonnelle("alice", "/apres-suppression.xml").statusCode(201);
+
+        assertEquals(50, sourcesPersonnelles(alice));
     }
 
     @Test
-    void adresseDejaSuivieRefusee() {
-        StubServer.programmer("/double.xml", contenu(ATOM, atom("Double")));
+    void web15S1MemeAdresseAjouteeDeuxFois() {
+        programmerFlux("/double.xml");
         ajouterFlux("alice", "PERSONNELLE", null, "/double.xml");
-        ajouter("alice", source("PERSONNELLE", null, "FLUX", StubServer.base() + "/double.xml"))
+        ajouterPersonnelle("alice", "/double.xml").statusCode(409).body("code", equalTo("SOURCE_EXISTANTE"));
+        assertEquals(1, sources());
+    }
+
+    /** WEB-15-S3 : la même adresse suivie par un autre compte est admise, sans rien dire de la source de cet autre. */
+    @Test
+    void web15S3MemeAdresseSuivieParUnAutreCompte() {
+        programmerFlux("/partagee.xml");
+        String deAlice = ajouterFlux("alice", "PERSONNELLE", null, "/partagee.xml");
+        UUID alice = Api.compte("alice");
+        UUID bob = Api.compte("bob");
+
+        String reponse = ajouterPersonnelle("bob", "/partagee.xml").statusCode(201).extract().asString();
+
+        assertTrue(reponse.contains(bob.toString()), reponse);
+        assertFalse(reponse.contains(deAlice), reponse);
+        assertFalse(reponse.contains(alice.toString()), reponse);
+        assertEquals(1, sourcesPersonnelles(alice));
+        assertEquals(1, sourcesPersonnelles(bob));
+    }
+
+    /** WEB-15-S4 : à titre personnel et dans un espace, la même adresse fait deux sources ; deux fois dans l'espace, non. */
+    @Test
+    void web15S4MemeAdresseATitrePersonnelEtDansUnEspace() {
+        UUID espace = Api.nouvelEspace("karim", "Équipe Double");
+        programmerFlux("/deux-portees.xml");
+        ajouterFlux("karim", "PERSONNELLE", null, "/deux-portees.xml");
+
+        ajouterFlux("karim", "ESPACE", espace, "/deux-portees.xml");
+        ajouter("karim", source("ESPACE", espace, "FLUX", StubServer.base() + "/deux-portees.xml"))
                 .statusCode(409).body("code", equalTo("SOURCE_EXISTANTE"));
+
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web WHERE espace_id = ?", espace));
+        assertEquals(2, sources());
+    }
+
+    /**
+     * WEB-03-S3 : un port non autorisé est refusé sans nommer l'hôte. {@code GardeAdressesTest} prouve que le refus vient du
+     * port, avant toute résolution du nom.
+     */
+    @Test
+    void web03S3PortNonAutoriseRefuseALAjout() {
+        String message = ajouter("alice", source("PERSONNELLE", null, "FLUX", "http://blog.exemple.test:8080/flux"))
+                .statusCode(400).body("code", equalTo("ADRESSE_INTERDITE")).body("attribut", equalTo("adresse"))
+                .extract().path("message");
+        assertFalse(message.contains("blog.exemple.test"), message);
+        assertFalse(message.contains("8080"), message);
+        assertEquals(0, sources());
     }
 
     @Test
@@ -314,7 +554,7 @@ class VeilleWebTest {
     // ------------------------------------------------------------------ RLS sous argos_app
 
     @Test
-    void cloisonnementEnBaseSousLeRoleApplicatif() {
+    void web01S5SourcePersonnelleInvisibleDUnAutreCompte() {
         StubServer.programmer("/prive.xml", contenu(ATOM, atom("Privé", entree("Secret", "https://exemple.test/s", "s"))));
         ajouterFlux("alice", "PERSONNELLE", null, "/prive.xml");
         UUID alice = Api.compte("alice");
@@ -360,7 +600,7 @@ class VeilleWebTest {
      * ni déduire l'existence de son actualité.
      */
     @Test
-    void contenuDUneSourcePersonnelleCloisonneParCompte() {
+    void web05S2MemeArticleDansLesSourcesDeDeuxComptes() {
         String lien = "https://blog.exemple.test/annonce";
         StubServer.programmer("/bob.xml", contenu(ATOM, atom("Flux Bob", entree("Annonce officielle", lien, "Texte de Bob."))));
         String sourceBob = ajouterFlux("bob", "PERSONNELLE", null, "/bob.xml");

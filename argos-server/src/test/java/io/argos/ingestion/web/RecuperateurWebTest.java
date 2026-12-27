@@ -232,6 +232,54 @@ class RecuperateurWebTest {
         assertEquals(REDIRECTIONS_MAX + 1, boucle.destinations.size(), "requête initiale et 3 redirections au plus");
     }
 
+    /** Récupérateur aux bornes de redirections et de taille livrées ; échéance large, la durée étant éprouvée ailleurs. */
+    private static RecuperateurWeb recuperateurLivre(TransportSimule transport) {
+        return recuperateur(transport, new RecuperateurWeb.Bornes(DELAI_LARGE,
+                Integer.parseInt(ProprietesApplication.parDefaut("argos.veille-web.redirections-max")),
+                Long.parseLong(ProprietesApplication.parDefaut(CLE_TAILLE_MAX)), EN_TETES_MAX));
+    }
+
+    /** Transport dont l'adresse {@code /N} redirige vers {@code /N+1} jusqu'à {@code /redirections}, qui rend un flux. */
+    private static TransportSimule chaineDeRedirections(int redirections) {
+        return new TransportSimule(uri -> {
+            int rang = Integer.parseInt(uri.getPath().substring(1));
+            return rang < redirections ? redirection("https://autre.exemple.test/" + (rang + 1)) : succes("<feed/>");
+        });
+    }
+
+    /** WEB-03-S4 : à la valeur livrée, cinq redirections successives sont suivies. */
+    @Test
+    void web03S4CinqRedirectionsSuivies() {
+        TransportSimule cinq = chaineDeRedirections(5);
+
+        RecuperateurWeb.Contenu contenu = recuperateurLivre(cinq).recuperer("https://flux.exemple.test/0");
+
+        assertEquals(URI.create("https://autre.exemple.test/5"), contenu.adresseFinale());
+        assertArrayEquals("<feed/>".getBytes(StandardCharsets.UTF_8), contenu.octets());
+        assertEquals(6, cinq.destinations.size(), "requête initiale et cinq redirections");
+    }
+
+    /** WEB-03-S5 : à la valeur livrée, la sixième redirection n'est pas suivie ; jumeau de WEB-03-S4. */
+    @Test
+    void web03S5SixiemeRedirectionRefusee() {
+        TransportSimule six = chaineDeRedirections(6);
+
+        RecuperationRefusee refus = assertThrows(RecuperationRefusee.class,
+                () -> recuperateurLivre(six).recuperer("https://flux.exemple.test/0"));
+
+        assertEquals(Motif.TROP_DE_REDIRECTIONS, refus.motif());
+        assertEquals(6, six.destinations.size(), "requête initiale et cinq redirections");
+        assertFalse(six.requetes().contains(URI.create("https://autre.exemple.test/6")), "sixième redirection non suivie");
+    }
+
+    /** WEB-03-S6 : la valeur livrée du délai est de 10 s ; le refus est prouvé par les tests d'échéance de la classe. */
+    @Test
+    void web03S6DelaiLivreDeDixSecondes() throws NoSuchFieldException {
+        assertEquals("PT10S", ProprietesApplication.parDefaut("argos.veille-web.delai"));
+        assertEquals("PT10S", RecuperateurWeb.Bornes.Producteur.class.getDeclaredField("delai")
+                .getAnnotation(ConfigProperty.class).defaultValue());
+    }
+
     @Test
     void delaiEtTailleBornes() {
         TransportSimule lent = new TransportSimule(uri -> null);
@@ -253,19 +301,27 @@ class RecuperateurWebTest {
         assertEquals(EN_TETES_MAX, producteur.bornes().enTetesMax());
     }
 
-    /** WEB-03 : un flux de la taille de celui de quarkus.io passe sous la borne livrée, qui reste une borne. */
+    /** WEB-03 : un flux de la taille de celui de quarkus.io passe sous la borne livrée. */
     @Test
     void borneLivreeAccepteUnFluxVolumineux() {
-        long borne = Long.parseLong(ProprietesApplication.parDefaut(CLE_TAILLE_MAX));
-        // Échéance large : la taille est éprouvée ici, la durée par delaiEtTailleBornes.
-        RecuperateurWeb.Bornes bornes = new RecuperateurWeb.Bornes(DELAI_LARGE, REDIRECTIONS_MAX, borne, EN_TETES_MAX);
         TransportSimule volumineux = new TransportSimule(uri -> succes("x".repeat(FLUX_VOLUMINEUX_OCTETS)));
         assertEquals(FLUX_VOLUMINEUX_OCTETS,
-                recuperateur(volumineux, bornes).recuperer("https://flux.exemple.test/").octets().length);
+                recuperateurLivre(volumineux).recuperer("https://flux.exemple.test/").octets().length);
+    }
 
-        TransportSimule excessif = new TransportSimule(uri -> succes("x".repeat(Math.toIntExact(borne) + 1)));
+    /** WEB-10-S4 : un contenu de la taille maximale livrée, 8 388 608 octets, est rendu entier. */
+    @Test
+    void web10S4ContenuDeHuitMebioctetsExactsAccepte() {
+        TransportSimule exact = new TransportSimule(uri -> succes("x".repeat(Math.toIntExact(BORNE_LIVREE))));
+        assertEquals(BORNE_LIVREE, recuperateurLivre(exact).recuperer("https://flux.exemple.test/").octets().length);
+    }
+
+    /** WEB-10-S5 : un octet de plus que la taille maximale livrée, et le contenu est refusé. */
+    @Test
+    void web10S5ContenuDeHuitMebioctetsEtUnOctetRefuse() {
+        TransportSimule excessif = new TransportSimule(uri -> succes("x".repeat(Math.toIntExact(BORNE_LIVREE) + 1)));
         assertEquals(Motif.CONTENU_TROP_VOLUMINEUX, assertThrows(RecuperationRefusee.class,
-                () -> recuperateur(excessif, bornes).recuperer("https://flux.exemple.test/")).motif());
+                () -> recuperateurLivre(excessif).recuperer("https://flux.exemple.test/")).motif());
     }
 
     /** WEB-03 : la configuration livrée et la valeur par défaut du code portent la même borne de 8 Mio. */

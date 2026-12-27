@@ -51,6 +51,12 @@ public class InventoryQueries {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    /** Origine du dernier import réussi d'un dépôt. */
+    private static final String ORIGINE_DU_DEPOT = "SELECT origin FROM repository_inventory WHERE repository_id = ?";
+
+    /** Origine de la ligne de synthèse d'un projet. */
+    private static final String ORIGINE_DU_PROJET = "SELECT origin FROM inventory WHERE project_id = ?";
+
     /** Composant consultable. {@code transitive} : {@code null} si inconnu. */
     public record ComponentView(UUID id, String purl, String packageKey, String version, Boolean transitive) {
     }
@@ -393,8 +399,7 @@ public class InventoryQueries {
     /** Origine du dernier import réussi d'un dépôt (traitement technique), s'il existe. */
     @Transactional
     public Optional<String> originDepot(UUID repositoryId) {
-        return jdbc.unique("SELECT origin FROM repository_inventory WHERE repository_id = ?", Jdbc.parametres(repositoryId),
-                lignes -> lignes.getString(1));
+        return jdbc.unique(ORIGINE_DU_DEPOT, Jdbc.parametres(repositoryId), lignes -> lignes.getString(1));
     }
 
     /**
@@ -403,11 +408,16 @@ public class InventoryQueries {
      */
     @Transactional
     public Optional<String> originEmplacement(UUID projectId, UUID repositoryId) {
-        if (repositoryId != null) {
-            return originDepot(repositoryId);
-        }
-        return jdbc.unique("SELECT origin FROM inventory WHERE project_id = ?", Jdbc.parametres(projectId),
-                lignes -> lignes.getString(1));
+        return repositoryId == null
+                ? jdbc.unique(ORIGINE_DU_PROJET, Jdbc.parametres(projectId), lignes -> lignes.getString(1))
+                : originDepot(repositoryId);
+    }
+
+    /** Même lecture dans la transaction d'un import, qui tient le verrou du projet ({@link InventoryStore}). */
+    static Optional<String> originEmplacement(Connection connexion, UUID projectId, UUID repositoryId) {
+        return repositoryId == null
+                ? Jdbc.unique(connexion, ORIGINE_DU_PROJET, Jdbc.parametres(projectId), lignes -> lignes.getString(1))
+                : Jdbc.unique(connexion, ORIGINE_DU_DEPOT, Jdbc.parametres(repositoryId), lignes -> lignes.getString(1));
     }
 
     /** Projets dont la recorrélation est restée en attente (marqueur posé, INV-09-S4), traitement technique. */

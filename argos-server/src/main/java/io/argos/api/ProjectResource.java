@@ -10,7 +10,6 @@ import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
-import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -27,6 +26,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.resteasy.reactive.RestResponse;
 
 import io.argos.api.security.Access;
+import io.argos.commun.Introuvable;
 import io.argos.commun.Pagination;
 import io.argos.commun.securite.Caller;
 import io.argos.impact.ImpactQueries;
@@ -150,13 +150,13 @@ public class ProjectResource {
     public void detacher(@PathParam("projectId") UUID projectId, @PathParam("repositoryId") UUID repositoryId) {
         access.administrator(espaceDuProjet(projectId));
         if (!inventaire.detacherDepot(projectId, repositoryId)) {
-            throw new NotFoundException();
+            throw new Introuvable();
         }
     }
 
     /** Espace du projet ; 404 sans refus journalisé pour un projet inconnu, comme {@code Access.memberOfProject}. */
     private UUID espaceDuProjet(UUID projectId) {
         access.authenticated();
-        return inventories.espaceDe(projectId).orElseThrow(NotFoundException::new);
+        return inventories.espaceDe(projectId).orElseThrow(Introuvable::new);
     }
 }

@@ -35,7 +35,8 @@ import io.restassured.http.ContentType;
 /**
  * Serveur d'e-mails injoignable (ALR-06-S2, tâche 3.2) : le vrai client SMTP de Quarkus Mailer vise un
  * port local fermé. L'envoi est retenté avec un délai croissant puis marqué en échec ; l'alerte reste
- * consultable dans Argos.
+ * consultable dans Argos. Le profil règle la limite à trois tentatives ; la limite livrée, cinq (ALR-13), et les délais
+ * (ALR-14) sont prouvés par {@link TentativesEnvoiTest}.
  */
 @QuarkusTest
 @TestProfile(EchecSmtpTest.SmtpInjoignable.class)

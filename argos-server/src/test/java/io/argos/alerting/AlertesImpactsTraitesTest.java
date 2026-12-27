@@ -165,7 +165,7 @@ class AlertesImpactsTraitesTest {
     void alr07S1ImpactEcarteAvantLaRemiseAuPoste() {
         UUID projet = projet("app", recent(), LIB + "@1.2.0");
         regle("jules", "desktop", "immediate");
-        UUID signal = publier("GHSA-ALR7-1", "1.3.0");
+        publier("GHSA-ALR7-1", "1.3.0");
         assertEquals(1, alertes(null, "DESKTOP", "EN_ATTENTE"), "alerte en attente de remise au poste");
         UUID impact = baseDeTest.uuid("SELECT id FROM project_impact WHERE project_id = ?", projet);
 
@@ -174,17 +174,29 @@ class AlertesImpactsTraitesTest {
         assertEquals(1, alertes(null, "DESKTOP", "ANNULEE"));
         Api.enTantQue("jules").queryParam("canal", "DESKTOP").queryParam("etat", "EN_ATTENTE")
                 .when().get("/api/v1/alertes").then().statusCode(200).body("$", empty());
+    }
+
+    @Test
+    void alr07S4ImpactRouvert() {
+        UUID projet = projet("app", recent(), LIB + "@1.2.0");
+        regle("jules", "desktop", "immediate");
+        UUID signal = publier("GHSA-ALR7-ROUVERT", "1.3.0");
+        UUID alerte = baseDeTest.uuid("SELECT id FROM alerte WHERE canal = 'DESKTOP'");
+        UUID impact = baseDeTest.uuid("SELECT id FROM project_impact WHERE project_id = ?", projet);
+        transition("karim", impact, Map.of("vers", "ECARTE", "motif", "Bibliothèque non chargée en production"));
+        assertEquals(1, alertes(null, "DESKTOP", "ANNULEE"));
 
         // Rouvert par un contributeur puis recorrélé : l'impact redevient éligible (ALR-07, ALR-01).
         transition("karim", impact, Map.of("vers", "OUVERT"));
         engine.correlate(signal, Optional.empty());
         asynchrone.attendre();
-        assertEquals(1, alertes(null, "DESKTOP", "EN_ATTENTE"), "même alerte remise en attente (ALR-03)");
+        assertEquals(1, alertes(null, "DESKTOP", "EN_ATTENTE"), "alerte remise en attente");
+        assertEquals(alerte, baseDeTest.uuid("SELECT id FROM alerte WHERE etat = 'EN_ATTENTE'"), "même alerte (ALR-03)");
         assertEquals(1, alertes("IMMEDIATE", null, null));
     }
 
     @Test
-    void alr07S1RemiseDemandeePourUneAlerteAnnuleeLaLaisseAnnulee() {
+    void alr07S3RemiseConfirmeeApresLAnnulation() {
         UUID projet = projet("app", recent(), LIB + "@1.2.0");
         regle("jules", "desktop", "immediate");
         publier("GHSA-ALR7-REMISE", "1.3.0");

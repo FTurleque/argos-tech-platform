@@ -160,7 +160,7 @@ describe('fin de session, bandeau du poste qui a le focus', () => {
     verifierFocusSurTitre(wrapper, 'Connexion')
   })
 
-  test('ACC-09-S3 : une lecture refusée (401) mène le focus à « Se connecter » sur une vue publique', async () => {
+  test('ACC-09-S6 : une lecture refusée (401) mène le focus à « Se connecter » sur une vue publique', async () => {
     const { wrapper } = await ouvrirSurRetourDeCoupure()
     placerLeFocus(wrapper, VOIR_LES_ALERTES)
 

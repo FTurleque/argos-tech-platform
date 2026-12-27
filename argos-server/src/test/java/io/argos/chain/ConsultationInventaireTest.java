@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import jakarta.inject.Inject;
@@ -31,6 +32,7 @@ import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.response.ValidatableResponse;
 
 /**
  * Consultation de l'inventaire par projet (INV-06 ; décisions F1, F5 et G5 du porteur du projet, 2026-11-19) :
@@ -196,8 +198,6 @@ class ConsultationInventaireTest {
         importer(projet, 3);
         String chemin = "/api/v1/projects/" + projet + "/inventory/components";
 
-        Api.enTantQue("alice").queryParam("size", 0).when().get(chemin)
-                .then().statusCode(200).body("size", equalTo(1)).body("items", hasSize(1));
         Api.enTantQue("alice").queryParam("size", -5).when().get(chemin)
                 .then().statusCode(200).body("size", equalTo(1));
         Api.enTantQue("alice").queryParam("size", 100_000).when().get(chemin)
@@ -210,6 +210,38 @@ class ConsultationInventaireTest {
                 .then().statusCode(200).body("size", equalTo(InventoryQueries.MAX_PAGE_SIZE));
         Api.enTantQue("alice").queryParam("page", -3).queryParam("size", 0).when().get("/api/v1/projects")
                 .then().statusCode(200).body("page", equalTo(0)).body("size", equalTo(1));
+    }
+
+    /** Première page des composants d'un inventaire de 201 composants, un de plus que la borne haute. */
+    private ValidatableResponse premierePageDe201Composants(Map<String, ?> parametres) {
+        UUID projet = projects.create(espaceA, "api", null, null);
+        importer(projet, 201);
+        return Api.enTantQue("alice").queryParams(parametres).when().get("/api/v1/projects/" + projet + "/inventory/components")
+                .then().statusCode(200).body("page", equalTo(0)).body("total", equalTo(201));
+    }
+
+    /** INV-06-S5 : une taille de 200, la borne haute, est appliquée telle quelle. */
+    @Test
+    void inv06S5TailleDePageALaBorneHaute() {
+        premierePageDe201Composants(Map.of("size", 200)).body("size", equalTo(200)).body("items", hasSize(200));
+    }
+
+    /** INV-06-S6 : une taille de 201 est ramenée à 200, sans erreur, et le total reste celui de l'inventaire. */
+    @Test
+    void inv06S6TailleDePageAuDelaDeLaBorneHaute() {
+        premierePageDe201Composants(Map.of("size", 201)).body("size", equalTo(200)).body("items", hasSize(200));
+    }
+
+    /** INV-06-S7 : une taille de 0 est ramenée à 1, sans erreur. */
+    @Test
+    void inv06S7TailleDePageSousLaBorneBasse() {
+        premierePageDe201Composants(Map.of("size", 0)).body("size", equalTo(1)).body("items", hasSize(1));
+    }
+
+    /** INV-06-S8 : sans taille demandée, la page compte 50 composants. */
+    @Test
+    void inv06S8TailleDePageNonPrecisee() {
+        premierePageDe201Composants(Map.of()).body("size", equalTo(50)).body("items", hasSize(50));
     }
 
     @Test

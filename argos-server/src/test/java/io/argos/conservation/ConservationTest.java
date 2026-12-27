@@ -92,7 +92,7 @@ class ConservationTest {
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_appel"));
     }
 
-    /** ENT-17 : une réponse de MusicBrainz lue avant la limite (30 jours) est purgée, une récente est conservée. */
+    /** ENT-25 : une réponse de MusicBrainz lue avant la limite (30 jours) est purgée, une récente est conservée. */
     @Test
     void cacheMusicBrainz() {
         for (int jours : new int[] {TRES_ANCIEN_JOURS, RECENT_JOURS}) {

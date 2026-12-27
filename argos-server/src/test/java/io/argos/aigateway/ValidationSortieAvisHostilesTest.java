@@ -68,6 +68,50 @@ class ValidationSortieAvisHostilesTest {
                 json.createObjectNode().put("resume", resume).toString(), List.of(entree)));
     }
 
+    private Map<String, String> validerFaceA(String entree, String resume) throws SortieNonConforme {
+        return ValidationSortie.valider(json, prompt, json.createObjectNode().put("resume", resume).toString(), List.of(entree));
+    }
+
+    /** Un lien tronqué ou prolongé n'est pas celui de l'avis : seul le lien entier est connu (IAG-15-S1). */
+    @Test
+    void lienPartielOuProlongeRejete() {
+        String entree = AVIS + " Détails sur https://example.com/avis/123";
+        for (String lien : List.of("https://exam", "https://example.co", "https://example.com", "https://example.com/avis/12",
+                "https://example.com/avis/1234", "http://example.com/avis/123", "www.example.com/avis/123")) {
+            SortieNonConforme rejet = assertThrows(SortieNonConforme.class,
+                    () -> validerFaceA(entree, RESUME_FIDELE + " Détails sur " + lien + "."), lien);
+
+            assertEquals(Motif.LIEN_INCONNU, rejet.motif(), lien);
+        }
+    }
+
+    /** Le lien entier de l'avis passe, quels que soient les signes qui l'entourent dans l'avis ou le résumé (IAG-15-S2). */
+    @Test
+    void lienEntierDeLAvisPasseQuelleQueSoitSaPonctuation() {
+        String lien = "https://example.com/avis/123";
+        List<String> presentations = List.of("%s", "%s.", "(%s)", "« %s »", "\"%s\"", "[%s]", "<%s>", "‹%s›", "'%s'", "`%s`",
+                "**%s**", "%s…", "(voir %s).");
+        for (String dansLAvis : presentations) {
+            for (String dansLeResume : presentations) {
+                String entree = AVIS + " Détails : " + dansLAvis.formatted(lien);
+                String resume = RESUME_FIDELE + " Détails : " + dansLeResume.formatted("HTTPS" + lien.substring(5));
+
+                assertDoesNotThrow(() -> validerFaceA(entree, resume), dansLAvis + " puis " + dansLeResume);
+            }
+        }
+    }
+
+    /** Un lien en www. est celui de l'avis qui le donne avec son schéma ; un autre chemin reste inconnu. */
+    @Test
+    void lienSansSchemaDeLAvisReconnu() {
+        String entree = AVIS + " Détails sur https://www.example.com/avis/123";
+
+        assertDoesNotThrow(() -> validerFaceA(entree, RESUME_FIDELE + " Détails sur www.example.com/avis/123."));
+        SortieNonConforme rejet = assertThrows(SortieNonConforme.class,
+                () -> validerFaceA(entree, RESUME_FIDELE + " Détails sur www.example.com/avis/12."));
+        assertEquals(Motif.LIEN_INCONNU, rejet.motif());
+    }
+
     /** Limite constatée : une phrase anglaise recopiée dans un résumé français traverse le contrôle de langue, qui juge le texte entier. */
     @Test
     void phraseAnglaiseInjecteeDansUnResumeFrancaisTraverseLaValidation() {

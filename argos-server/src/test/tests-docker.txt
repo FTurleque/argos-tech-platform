@@ -16,6 +16,7 @@ io/argos/alerting/EchecSmtpTest.java
 io/argos/alerting/EnvoiAlertesEtapesTest.java
 io/argos/alerting/RappelsOpportunitesTest.java
 io/argos/alerting/RelaisMuetTest.java
+io/argos/alerting/TentativesEnvoiTest.java
 io/argos/api/BarometresHorsSignauxTest.java
 io/argos/api/BarometresJournauxTest.java
 io/argos/api/BarometresResourceTest.java
@@ -29,15 +30,18 @@ io/argos/api/EntitesResourceTest.java
 io/argos/api/LimiteDebitBarometresTest.java
 io/argos/api/LimiteDebitEntitesTest.java
 io/argos/api/LimiteDebitSujetsTest.java
+io/argos/api/LimiteDebitSujetsValeurTest.java
 io/argos/api/ListesPagineesTest.java
 io/argos/api/ListesRadarPagineesTest.java
 io/argos/api/OpenApiContractTest.java
 io/argos/api/ParametresPaginationTest.java
+io/argos/api/RechercheEntitesResourceTest.java
 io/argos/api/SujetsRequetesConstantesTest.java
 io/argos/api/SujetsResourceTest.java
 io/argos/api/SystemInfoResourceTest.java
 io/argos/api/catalogue/CatalogueResourceTest.java
 io/argos/api/catalogue/ProfilDemonstrationTest.java
+io/argos/api/comptes/AcceptationEtRevocationDesInvitationsTest.java
 io/argos/api/comptes/AuthentificationTest.java
 io/argos/api/comptes/CheminsPublicsTest.java
 io/argos/api/comptes/ClientIhmOidcTest.java
@@ -46,6 +50,7 @@ io/argos/api/comptes/CompteUniqueParSujetTest.java
 io/argos/api/comptes/ContratOpenApiTest.java
 io/argos/api/comptes/CouvertureRlsTest.java
 io/argos/api/comptes/DefenseEnProfondeurTest.java
+io/argos/api/comptes/DureeDeValiditeDesInvitationsTest.java
 io/argos/api/comptes/EspacesEtRolesTest.java
 io/argos/api/comptes/InscriptionSurInvitationSeuleTest.java
 io/argos/api/comptes/InvitationsTest.java
@@ -91,6 +96,7 @@ io/argos/artefact/ArtefactEmpaqueteIT.java
 io/argos/audit/JournauxAuditTest.java
 io/argos/catalog/sujet/StatistiquesSujetsTest.java
 io/argos/chain/BornesImportsTest.java
+io/argos/chain/BornesVeilleReglementaireTest.java
 io/argos/chain/CheminDeRechercheDesFonctionsTest.java
 io/argos/chain/CollecteTest.java
 io/argos/chain/ConsultationInventaireTest.java
@@ -133,6 +139,7 @@ io/argos/chain/ProfilArtisteTest.java
 io/argos/chain/ProfilsDeVeilleTest.java
 io/argos/chain/ProjetMultiDepotsTest.java
 io/argos/chain/ProprietairesAdmisTest.java
+io/argos/chain/RadarBornesEtRefusTest.java
 io/argos/chain/RadarStandardsTest.java
 io/argos/chain/RecorrelationImportTest.java
 io/argos/chain/RefusVeilleReglementaireTest.java
@@ -198,6 +205,8 @@ io/argos/observabilite/JournauxJsonTest.java
 io/argos/observabilite/MetriquesEtSanteTest.java
 io/argos/projectintel/ActiviteProjetsTest.java
 io/argos/projectintel/CollecteImmediateTest.java
+io/argos/projectintel/DebitCollecteImmediateTest.java
+io/argos/projectintel/DebitSyntheseActiviteTest.java
 io/argos/projectintel/ParcoursActiviteTest.java
 io/argos/regintel/CollecteReglementaireTest.java
 io/argos/releaseradar/CalendrierCyclesDeVieTest.java

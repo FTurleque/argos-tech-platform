@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -42,6 +41,10 @@ public class InventoryService {
 
     /** Motif du refus d'un import manuel de manifestes sur un inventaire issu d'une SBOM (INV-04). */
     public static final String MOTIF_SBOM_EN_PLACE = "l'inventaire provient d'une SBOM : les manifestes ne servent que de repli";
+
+    /** Inventaire issu d'une SBOM conservé : le dépôt n'en offre pas de nouvelle et ses manifestes ne la remplacent pas (INV-04). */
+    private static final ImportResult SBOM_CONSERVEE =
+            new ImportResult(StatutImport.KEPT, "SBOM", 0, 0, "aucune nouvelle SBOM disponible");
 
     /**
      * Issue d'un import : IMPORTED, REJECTED, KEPT (inventaire conservé, SBOM absente ou document inchangé), NONE
@@ -127,31 +130,39 @@ public class InventoryService {
 
     /**
      * Import manuel d'un inventaire de repli à partir de manifestes (chemin → contenu), même cible que la SBOM. Sur un
-     * inventaire issu d'une SBOM (INV-04) ou au-delà du plafond de composants (INV-17), l'import entier est refusé
-     * ({@code REJECTED}) et l'inventaire en place conservé.
+     * inventaire issu d'une SBOM (INV-04, INV-13-S11) ou au-delà du plafond de composants (INV-17), l'import entier est
+     * refusé ({@code REJECTED}), l'échec enregistré et l'inventaire en place conservé. L'origine est lue avant l'analyse,
+     * pour ne pas analyser en vain, puis relue sous le verrou du projet, qui décide.
      */
     public ImportResult importManifests(UUID projectId, Map<String, byte[]> manifests) {
         requireProject(projectId);
         UUID cible = depotPrincipal(projectId);
+        String sourceRef = String.join(",", manifests.keySet());
         if (queries.originEmplacement(projectId, cible).filter("SBOM"::equals).isPresent()) {
-            store.recordFailure(projectId, cible, MOTIF_SBOM_EN_PLACE, String.join(",", manifests.keySet()));
-            LOG.infof("manifestes refusés pour le projet %s : %s", projectId, MOTIF_SBOM_EN_PLACE);
-            return new ImportResult(StatutImport.REJECTED, null, 0, 0, MOTIF_SBOM_EN_PLACE);
+            return refuserManifestes(projectId, cible, MOTIF_SBOM_EN_PLACE, sourceRef);
         }
         Optional<ParsedInventory> parsed;
         try {
             parsed = parseManifests(projectId, cible, manifests);
         } catch (PlafondDepasse plafond) {
-            store.recordFailure(projectId, cible, plafond.getMessage(), String.join(",", manifests.keySet()));
-            LOG.infof("manifestes refusés pour le projet %s : %s", projectId, plafond.getMessage());
-            return new ImportResult(StatutImport.REJECTED, null, 0, 0, plafond.getMessage());
+            return refuserManifestes(projectId, cible, plafond.getMessage(), sourceRef);
         }
         if (parsed.isEmpty()) {
             return new ImportResult(StatutImport.NONE, null, 0, 0, "aucun manifeste lisible");
         }
-        store.replace(projectId, new InventoryStore.Remplacement(cible, "MANIFEST", parsed.get(),
-                String.join(",", manifests.keySet()), EmpreinteDocument.manifestes(manifests), false));
+        InventoryStore.Issue issue = store.replace(projectId, new InventoryStore.Remplacement(cible, "MANIFEST", parsed.get(),
+                sourceRef, EmpreinteDocument.manifestes(manifests), false));
+        if (issue == InventoryStore.Issue.SBOM_EN_PLACE) {
+            return refuserManifestes(projectId, cible, MOTIF_SBOM_EN_PLACE, sourceRef);
+        }
         return new ImportResult(StatutImport.IMPORTED, "MANIFEST", parsed.get().components().size(), 0, null);
+    }
+
+    /** Refus de l'import manuel de manifestes entier : échec enregistré, inventaire en place conservé. */
+    private ImportResult refuserManifestes(UUID projectId, UUID cible, String motif, String sourceRef) {
+        store.recordFailure(projectId, cible, motif, sourceRef);
+        LOG.infof("manifestes refusés pour le projet %s : %s", projectId, motif);
+        return new ImportResult(StatutImport.REJECTED, null, 0, 0, motif);
     }
 
     /** Importe chaque dépôt du projet (INV-07, INV-10) ; voir {@link #importerProjet(UUID, Map)}. */
@@ -185,16 +196,31 @@ public class InventoryService {
             lecture.remplacement().ifPresent(remplacements::add);
             resultats.add(new ResultatDepot(depot.id(), ref.provider(), ref.repository(), lecture.result()));
         }
-        Set<UUID> conserves = store.remplacer(projectId, remplacements);
-        return new ImportProjet(projectId, resultats.stream().map(resultat -> conserves.contains(resultat.repositoryId())
-                ? new ResultatDepot(resultat.repositoryId(), resultat.provider(), resultat.repository(),
-                        new ImportResult(StatutImport.KEPT, resultat.result().origin(), 0, 0, MOTIF_DOCUMENT_INCHANGE))
-                : resultat).toList());
+        List<InventoryStore.Issue> issues = store.remplacer(projectId, remplacements);
+        Map<UUID, InventoryStore.Issue> parDepot = new HashMap<>();
+        for (int rang = 0; rang < issues.size(); rang++) {
+            parDepot.put(remplacements.get(rang).repositoryId(), issues.get(rang));
+        }
+        return new ImportProjet(projectId, resultats.stream().map(resultat -> new ResultatDepot(resultat.repositoryId(),
+                resultat.provider(), resultat.repository(),
+                apresEcriture(resultat.result(), parDepot.getOrDefault(resultat.repositoryId(), InventoryStore.Issue.ECRIT))))
+                .toList());
+    }
+
+    /** Résultat d'un dépôt après l'écriture : la lecture vaut import, sauf si l'inventaire en place a été conservé. */
+    private static ImportResult apresEcriture(ImportResult lecture, InventoryStore.Issue issue) {
+        return switch (issue) {
+            case ECRIT -> lecture;
+            case INCHANGE -> new ImportResult(StatutImport.KEPT, lecture.origin(), 0, 0, MOTIF_DOCUMENT_INCHANGE);
+            case SBOM_EN_PLACE -> SBOM_CONSERVEE;
+        };
     }
 
     /**
-     * Détache un dépôt du projet et reconstitue l'inventaire (INV-10-S3) ; aucune API ne l'expose ([PROPOSITION]
-     * P-7).
+     * Détache un dépôt du projet et reconstitue l'inventaire (INV-10-S3), à la demande d'un administrateur de l'espace
+     * par {@code DELETE /api/v1/projects/{projectId}/repositories/{repositoryId}} (INV-12).
+     *
+     * @return {@code false} si le projet ne porte pas ce dépôt : rien n'est modifié (INV-12-S7)
      */
     public boolean detacherDepot(UUID projectId, UUID repositoryId) {
         requireProject(projectId);
@@ -213,7 +239,7 @@ public class InventoryService {
                 return lireSbom(projectId, depot.id(), sourceRef, sbom.get());
             }
             if (queries.originDepot(depot.id()).filter("SBOM"::equals).isPresent()) {
-                return InventaireLu.sans(new ImportResult(StatutImport.KEPT, "SBOM", 0, 0, "aucune nouvelle SBOM disponible"));
+                return InventaireLu.sans(SBOM_CONSERVEE);
             }
             return lireManifestes(projectId, depot, lecture);
         } catch (PlafondDepasse plafond) {

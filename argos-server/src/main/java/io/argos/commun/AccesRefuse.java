@@ -6,7 +6,7 @@ public class AccesRefuse extends RuntimeException {
     private final MotifRefus motif;
 
     public AccesRefuse(MotifRefus motif) {
-        super(motif == MotifRefus.NON_MEMBRE ? "Ressource introuvable." : "Action interdite pour votre rôle.");
+        super(motif == MotifRefus.NON_MEMBRE ? Introuvable.MESSAGE_NEUTRE : "Action interdite pour votre rôle.");
         this.motif = motif;
     }
 

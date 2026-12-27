@@ -38,6 +38,16 @@ class DeduplicationTest {
                 Deduplication.normaliser("https://exemple.test/a?page=3"));
     }
 
+    /** WEB-15-S2 : casse du schéma et de l'hôte, port par défaut et fragment n'entrent pas dans l'adresse d'une source. */
+    @Test
+    void web15S2PortParDefautRetireDeLaFormeCanonique() {
+        assertEquals("http://blog.exemple.test/flux.xml",
+                SourcesWeb.normaliser("HTTP://BLOG.EXEMPLE.TEST:80/flux.xml#haut"));
+        assertEquals("https://blog.exemple.test/flux.xml", SourcesWeb.normaliser("https://blog.exemple.test:443/flux.xml"));
+        assertEquals("https://blog.exemple.test:80/flux.xml", SourcesWeb.normaliser("https://blog.exemple.test:80/flux.xml"),
+                "un port qui n'est pas celui du schéma est gardé");
+    }
+
     @Test
     void articleSansLienIdentifieParSonIdentifiantPuisParSonContenu() {
         assertEquals(Deduplication.article(element("urn:1", "Titre A", null, "Texte A")),

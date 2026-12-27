@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
 import java.sql.SQLException;
@@ -26,6 +27,7 @@ import io.argos.releaseradar.CyclesDeVie;
 import io.argos.signal.SignalQueries;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.JournalCapture;
 import io.argos.testsupport.RadarFixtures;
 import io.argos.testsupport.RadarFixtures.Cycle;
 import io.argos.testsupport.StubServer;
@@ -131,9 +133,9 @@ class CalculStatistiquesSujetsTest {
         assertEquals(0, lire().get("avis").elements30j(), "publié le 2026-01-01, modifié le 2026-03-01");
     }
 
-    /** Un échec d'accès aux données est journalisé : les valeurs précédentes et leur date restent. */
+    /** SUJ-06-S6 : un échec d'accès aux données est journalisé ; les valeurs précédentes et leur date restent. */
     @Test
-    void unEchecGardeLesValeursPrecedentes() {
+    void suj06S6RecalculEnEchec() {
         try (Substitution catalogue = catalogue()) {
             calcul.calculer(JOUR_DE_L_AVIS);
             StatistiquesSujets enPanne = new StatistiquesSujets() {
@@ -142,8 +144,10 @@ class CalculStatistiquesSujetsTest {
                     throw new ErreurBase("base injoignable", new SQLException("panne simulée"));
                 }
             };
-            try (Substitution panne = Substitution.remplacer(calcul, "statistiques", enPanne)) {
+            try (Substitution panne = Substitution.remplacer(calcul, "statistiques", enPanne);
+                    JournalCapture journal = JournalCapture.demarrer()) {
                 calcul.planifiee();
+                assertTrue(journal.contient("recalcul des statistiques des sujets en échec"), journal.texte());
             }
         }
 

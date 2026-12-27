@@ -51,6 +51,12 @@ class PlafondsLectureTest {
         return "{\"bomFormat\": \"CycloneDX\", \"specVersion\": \"1.6\", \"components\": [" + composants(nombre) + "]}";
     }
 
+    /** SBOM conforme d'un composant dont le JSON est imbriqué sur ce nombre de niveaux, objet racine compris. */
+    private static String bomImbriquee(int niveaux) {
+        return "{\"bomFormat\": \"CycloneDX\", \"specVersion\": \"1.6\", \"components\": [" + composants(1) + "], \"extension\": "
+                + "[".repeat(niveaux - 1) + "]".repeat(niveaux - 1) + "}";
+    }
+
     /** INV-17-S1 : une SBOM au-delà du plafond est refusée, le motif cite le plafond. */
     @Test
     void inv17S1SbomAuDelaDuPlafondDeComposants() {
@@ -69,22 +75,34 @@ class PlafondsLectureTest {
         assertThrows(PlafondDepasse.class, () -> CycloneDxParser.parse(octets(imbriques), TAILLE_MAX, PLAFONDS));
     }
 
-    /** INV-17-S5 : un document exactement au plafond est lu. */
+    /** INV-18-S5 : un document exactement au plafond est lu, avec tous ses composants. */
     @Test
-    void inv17S5DocumentAuPlafond() {
+    void inv18S5DocumentAuPlafondLu() {
         ParsedInventory inventaire = CycloneDxParser.parse(octets(bom(COMPOSANTS_MAX)), TAILLE_MAX, PLAFONDS);
         assertEquals(COMPOSANTS_MAX, inventaire.components().size());
     }
 
-    /** INV-17-S3 : une imbrication au-delà du plafond est refusée par le lecteur JSON, motif citant le plafond. */
+    /** INV-17-S3 : un niveau de plus que le plafond est refusé par le lecteur JSON, motif citant le plafond. */
     @Test
     void inv17S3ImbricationExcessive() {
-        String profond = "[".repeat(PROFONDEUR_MAX + 1) + "]".repeat(PROFONDEUR_MAX + 1);
+        String profond = "[".repeat(PROFONDEUR_MAX) + "]".repeat(PROFONDEUR_MAX);
         String document = "{\"bomFormat\": \"CycloneDX\", \"specVersion\": \"1.6\", \"extension\": " + profond + "}";
 
         PlafondDepasse refus = assertThrows(PlafondDepasse.class,
                 () -> CycloneDxParser.parse(octets(document), TAILLE_MAX, PLAFONDS));
         assertTrue(refus.getMessage().contains("plus de 8 niveaux (plafond argos.inventory.profondeur-max)"), refus.getMessage());
+    }
+
+    /** INV-17-S6 : une SBOM conforme imbriquée sur le plafond exactement, objet racine compris, est lue ; pas au-delà. */
+    @Test
+    void inv17S6ImbricationAuPlafond() {
+        verifierBorneDImbrication(PLAFONDS, PROFONDEUR_MAX);
+        verifierBorneDImbrication(PlafondsLecture.PAR_DEFAUT, 64);
+    }
+
+    private static void verifierBorneDImbrication(PlafondsLecture plafonds, int niveaux) {
+        assertEquals(1, CycloneDxParser.parse(octets(bomImbriquee(niveaux)), TAILLE_MAX, plafonds).components().size());
+        assertThrows(PlafondDepasse.class, () -> CycloneDxParser.parse(octets(bomImbriquee(niveaux + 1)), TAILLE_MAX, plafonds));
     }
 
     /** Une autre borne du lecteur JSON que l'imbrication (un nombre démesuré) n'est pas annoncée comme une imbrication. */

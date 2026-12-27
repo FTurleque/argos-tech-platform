@@ -8,7 +8,7 @@
 | Changements archivés | [`2026-11-18-rechercher-et-filtrer`](/openspec/changes/archive/2026-11-18-rechercher-et-filtrer/proposal.md) |
 | Changements archivés, suite | [`durcir-autorisations-et-debits`](/openspec/changes/archive/2026-11-25-durcir-autorisations-et-debits/proposal.md) (RCH-06) |
 | Changement du sprint 10 | [`2026-11-27-accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/proposal.md) (RCH-07) — archivé |
-| Changement en cours, revue des specs | [`ecrire-ordre-des-resultats-de-recherche`](/openspec/changes/ecrire-ordre-des-resultats-de-recherche/proposal.md) (RCH-01 modifiée) |
+| Changement archivé du 2026-12-27 | [`ecrire-ordre-des-resultats-de-recherche`](/openspec/changes/archive/2026-12-27-ecrire-ordre-des-resultats-de-recherche/proposal.md) (RCH-01 modifiée) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `signal`, `impact-engine`, `API & Security`, `workspace`, `mcp-server`, IHM — couche contenu |
 
@@ -56,7 +56,7 @@ Utilisateur authentifié par un jeton OIDC valide ; la recherche est déclenché
 
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
-| Recherche plein texte PostgreSQL dans le titre, le résumé ou le contenu, analysée par les configurations `french`, `english` et `simple` (identifiants d'avis, noms de projets) ; tri par pertinence (`ts_rank`), puis du plus récent au plus ancien ; liste vide accompagnée du message « Aucun élément ne correspond à votre recherche. » | RCH-01 | DATA-0054 ; Q-1 | [EXISTANT] — `api/recherche/RechercheVeilleTest#rch01S1MotTrouve`, `rch01RechercheBilingue`, `rch01S2AucunResultat` |
+| Recherche plein texte PostgreSQL dans le titre, le résumé ou le contenu, analysée par les configurations `french`, `english` et `simple` (identifiants d'avis, noms de projets) ; tri par pertinence (`ts_rank`), puis du plus récent au plus ancien, puis par identifiant ; liste vide accompagnée du message « Aucun élément ne correspond à votre recherche. » | RCH-01 | DATA-0054 ; Q-1 | [EXISTANT] — `api/recherche/RechercheVeilleTest#rch01S1MotTrouve`, `rch01RechercheBilingue`, `rch01S2AucunResultat`, `rch01S3PertinenceEgalePlusRecentDAbord`, `rch01PertinenceEtDateEgalesParIdentifiant` |
 | Filtres combinés par ET, valeurs d'un même filtre par OU : projet (impact ou rapprochement visible), technologie (mot du texte, écosystème ou paquet affecté, technologie rapprochée), type, gravité minimale (exclut les éléments sans gravité), horizon (éléments des N derniers jours), profil (types relevant des catégories de sources du profil) | RCH-02 | maquette « Fil de veille » ; PRF-02 | [EXISTANT] — `api/recherche/RechercheVeilleTest#rch02S1FiltresCombines` |
 | Un élément, un impact, un rapprochement ou un nom de projet d'un espace dont l'utilisateur n'est pas membre n'est jamais renvoyé ni ne fait correspondre un élément ; un projet d'un autre espace en filtre est refusé (404) et le refus journalisé | RCH-03 | ACC-04 ; risque R-17 | [EXISTANT] — `api/recherche/RechercheVeilleTest#rch03S1MotPresentDansUnAutreEspace`, `rch03CloisonnementSousArgosApp`, `mcp/RechercheMcpTest` |
 | Les projets filtrés sont contrôlés avant la lecture de `page` et `taille` : un projet inconnu et un projet d'un autre espace reçoivent la même réponse 404 (« Ressource introuvable. »), même avec un paramètre de pagination non entier ou hors bornes ; seul le second refus est journalisé | RCH-03 | [DÉCISION — porteur du projet, 2026-11-19 ; H5] (formaliser-chaine-securite-poc, design.md D7, révision H) | [EXISTANT] — `api/ParametresPaginationTest#rechercheControleLesProjetsAvantLaPagination` |
@@ -100,7 +100,7 @@ flowchart LR
     A["Mots et filtres<br/>validés par l'API"] --> B["Éléments visibles :<br/>espaces lisibles du compte,<br/>signaux publics"]
     B --> C["Correspondance<br/>plein texte (index GIN)"]
     C --> D["Filtres projet, technologie,<br/>type, gravité, horizon, profil"]
-    D --> E["Tri par pertinence<br/>puis date, page"]
+    D --> E["Tri par pertinence, date<br/>puis identifiant, page"]
     E --> F["Relecture sous RLS<br/>et projets visibles"]
 ```
 
@@ -222,14 +222,14 @@ Une vue ne conserve que des critères, jamais de résultats : son rappel rejoue 
 
 ## Critères d'acceptation
 
-Scénarios RCH-01-S1 à RCH-05-S1 du changement ; QS-13 (recherche). Scénarios RCH-06-S1 à RCH-06-S3 (`api/recherche/LimiteDebitRechercheVeilleTest`, `api/recherche/LimiteRechercheTest`) et RCH-07-S1, RCH-07-S2 (`api/recherche/RechercheBorneeTest`) de la [spec de référence](/openspec/specs/recherche-veille/spec.md) ; RCH-08-S1 à S3 de la même spec ; [delta de `refondre-navigation-et-pages`](/openspec/changes/archive/2026-12-12-refondre-navigation-et-pages/specs/recherche-veille/spec.md).
+Scénarios RCH-01-S1 à RCH-05-S1 de `rechercher-et-filtrer` ; RCH-01-S3 (`api/recherche/RechercheVeilleTest#rch01S3PertinenceEgalePlusRecentDAbord`) ; QS-13 (recherche). Scénarios RCH-06-S1 à RCH-06-S3 (`api/recherche/LimiteDebitRechercheVeilleTest`, `api/recherche/LimiteRechercheTest`) et RCH-07-S1, RCH-07-S2 (`api/recherche/RechercheBorneeTest`) de la [spec de référence](/openspec/specs/recherche-veille/spec.md) ; RCH-08-S1 à S3 de la même spec ; [delta de `refondre-navigation-et-pages`](/openspec/changes/archive/2026-12-12-refondre-navigation-et-pages/specs/recherche-veille/spec.md).
 
 ## Interprétations introduites par un changement
 
 - Vues strictement personnelles, sans partage (RCH-04) : à faire valider.
 - `search_signals` ne restitue que les signaux de sécurité : les actualités web restent hors du serveur MCP tant que leurs champs n'ont pas été réexaminés au regard de MCP-05 [EXISTANT — `OutilsSecurite#criteres`, `mcp/RechercheMcpTest`].
 - [PROPOSITION — `refondre-navigation-et-pages` (archivé)] La section « Sujets à suivre » cherche dans la catégorie par défaut du catalogue (« Développement », seul onglet de `ONGLETS_SUJETS`) et montre 6 sujets au plus, avec un lien vers « Gérer ma veille » au-delà : ni la catégorie ni le nombre ne figurent dans RCH-08.
-- `search_signals` combine tous ses critères par ET et trie par pertinence puis par date de publication (à défaut de modification), comme l'API REST ; `technologies`, `packages` et `sources` ne se combinent pas par OU [EXISTANT — `argos-server/src/main/resources/db/migration/V28__recherche_bornee.sql`, `RechercheVeille` (`ORDER BY rang DESC, date_ref DESC NULLS LAST, id`)].
+- `search_signals` combine tous ses critères par ET et trie par pertinence, puis par date de publication (à défaut de modification), puis par identifiant, comme l'API REST ; `technologies`, `packages` et `sources` ne se combinent pas par OU [EXISTANT — `argos-server/src/main/resources/db/migration/V28__recherche_bornee.sql`, `RechercheVeille` (`ORDER BY rang DESC, date_ref DESC NULLS LAST, id`)].
 
 ## Écarts constatés
 
@@ -248,7 +248,7 @@ Scénarios RCH-01-S1 à RCH-05-S1 du changement ; QS-13 (recherche). Scénarios 
 
 | Exigence | Scénarios | Conception / diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| RCH-01 | RCH-01-S1, RCH-01-S2 | Composants, DF-RCH-1, Écran de recherche | 1.1, 1.3, 5.1, 5.2 | `api/recherche/RechercheVeilleTest`, `mcp/RechercheMcpTest`, `argos-ui/tests/recherche.test.mjs` |
+| RCH-01 | RCH-01-S1 à RCH-01-S3 | Composants, DF-RCH-1, Écran de recherche | 1.1, 1.3, 5.1, 5.2 | `api/recherche/RechercheVeilleTest` (S3 : `rch01S3PertinenceEgalePlusRecentDAbord` ; départage par identifiant : `rch01PertinenceEtDateEgalesParIdentifiant`), `mcp/RechercheMcpTest`, `argos-ui/tests/recherche.test.mjs` |
 | RCH-02 | RCH-02-S1 | Composants, DF-RCH-1, Écran de recherche | 1.2, 5.2 | `api/recherche/RechercheVeilleTest#rch02S1FiltresCombines`, `argos-ui/tests/recherche.test.mjs` |
 | RCH-03 | RCH-03-S1 | Sécurité et isolation | 1.1, 1.3 | `api/recherche/RechercheVeilleTest#rch03S1MotPresentDansUnAutreEspace`, `rch03CloisonnementSousArgosApp`, `mcp/RechercheMcpTest#rch03MotPresentDansUnAutreEspace` |
 | RCH-04 | RCH-04-S1, RCH-04-S2 | Composants, Écran de recherche | 2.1, 5.3, 4.2 | `api/recherche/RechercheVeilleTest#rch04S1VueRappelee`, `rch04S2VueDUnAutreUtilisateur`, `argos-ui/tests/recherche.test.mjs`, E2E `e2e/tests/recherche.spec.ts` (portail) et `e2e/desktop/recherche.spec.ts` (vue enregistrée sur le portail, rappelée dans le client desktop) |

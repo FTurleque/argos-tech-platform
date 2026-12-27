@@ -1,11 +1,11 @@
 package io.argos.testsupport;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Properties;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -13,10 +13,12 @@ import java.util.regex.Pattern;
 /**
  * Lecture de {@code application.properties} sans démarrer Quarkus : valeur brute d'une propriété et valeur par défaut
  * d'une expression {@code ${VARIABLE:defaut}}, celle qu'obtient le serveur quand la variable d'environnement est absente.
+ * Le fichier se lit dans les sources : un profil de test Quarkus, évalué sous un autre chargeur de classes, trouverait
+ * sinon le fichier du même nom d'une dépendance.
  */
 public final class ProprietesApplication {
 
-    private static final String RESSOURCE = "application.properties";
+    private static final Path RESSOURCE = Path.of("src", "main", "resources", "application.properties");
 
     /** Expression entière {@code ${VARIABLE:defaut}} ; le groupe 1 est la valeur par défaut. */
     private static final Pattern EXPRESSION = Pattern.compile("^\\$\\{[A-Za-z0-9_.]+:(.*)\\}$");
@@ -27,14 +29,9 @@ public final class ProprietesApplication {
     }
 
     private static Properties charger() {
-        try (InputStream flux = Thread.currentThread().getContextClassLoader().getResourceAsStream(RESSOURCE)) {
-            if (flux == null) {
-                throw new IllegalStateException(RESSOURCE + " introuvable dans le chemin de classes");
-            }
+        try (Reader lecteur = Files.newBufferedReader(RESSOURCE, StandardCharsets.UTF_8)) {
             Properties proprietes = new Properties();
-            try (Reader lecteur = new InputStreamReader(flux, StandardCharsets.UTF_8)) {
-                proprietes.load(lecteur);
-            }
+            proprietes.load(lecteur);
             return proprietes;
         } catch (IOException erreur) {
             throw new UncheckedIOException(erreur);

@@ -10,7 +10,6 @@ import java.util.stream.Collectors;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
-import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -28,6 +27,7 @@ import io.argos.impact.EtatImpact;
 import io.argos.impact.ImpactQueries;
 import io.argos.impact.TraitementImpacts;
 import io.argos.commun.DonneeInvalide;
+import io.argos.commun.Introuvable;
 import io.argos.commun.RegleViolee;
 
 /**
@@ -106,7 +106,7 @@ public class ImpactResource {
             throw access.forbidden();
         }
         if (atteint.isEmpty()) {
-            throw new NotFoundException();
+            throw new Introuvable();
         }
         return avecTransitions(caller, visible(caller, id));
     }
@@ -129,7 +129,7 @@ public class ImpactResource {
         if (impacts.espaceDe(id).isPresent()) {
             throw access.outOfScope();
         }
-        throw new NotFoundException();
+        throw new Introuvable();
     }
 
     /** Transitions que l'appelant peut demander : aucune pour un lecteur. */

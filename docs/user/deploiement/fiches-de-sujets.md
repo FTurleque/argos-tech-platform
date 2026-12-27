@@ -81,7 +81,7 @@ Corriger les critères, la description ou la règle suit les mêmes étapes que 
 
 1. Retirer l'identifiant de `argos.catalogue.sujets.fiches`, ou l'ajouter à `argos.catalogue.sujets.retires` (ligne commentée sous `fiches`, identifiants séparés par des virgules) ; le fichier peut rester dans le dépôt.
 2. Mettre à jour l'instance. `compose.yaml` ne transmet pas `argos.catalogue.sujets.retires` au conteneur : le retrait passe par une nouvelle image (Q-13).
-3. Effet : le sujet n'est plus listé, ne se suit plus (404) et ne retient plus aucun élément. Les abonnements des personnes qui le suivaient sont conservés, inertes : `GET /api/v1/subscriptions` les signale par `sujetsRetires`. La page « Abonnements » de l'IHM ne les signale pas encore (Q-12) ; les personnes concernées les suppriment depuis cette page.
+3. Effet : le sujet n'est plus listé, ne se suit plus (404) et ne retient plus aucun élément. Les abonnements des personnes qui le suivaient sont conservés, inertes : `GET /api/v1/subscriptions` les signale par `sujetsRetires`. La page « Mes abonnements » nomme le sujet retiré sur la ligne de l'abonnement ; les personnes concernées le suppriment depuis cette page.
 4. Les indicateurs d'un sujet retiré disparaissent au recalcul suivant. Un sujet retiré peut être publié de nouveau par la même fiche : les abonnements inertes reprennent effet.
 
 Retirer un sujet ne supprime aucune donnée de la base : les abonnements sont ceux des utilisateurs et ne sont jamais purgés par une publication.

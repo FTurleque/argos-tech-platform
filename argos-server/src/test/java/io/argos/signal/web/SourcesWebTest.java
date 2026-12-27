@@ -6,8 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.Test;
 
 import io.argos.ingestion.web.RecuperationRefusee;
+import io.argos.testsupport.ProprietesApplication;
 
-/** Forme canonique des adresses de veille web (WEB-01) : casse, port par défaut et fragment normalisés. */
+/**
+ * Forme canonique des adresses de veille web (WEB-01) : casse, port par défaut et fragment normalisés ; valeurs livrées
+ * des bornes de collecte.
+ */
 class SourcesWebTest {
 
     @Test
@@ -21,5 +25,13 @@ class SourcesWebTest {
                 () -> SourcesWeb.normaliser("http://user:secret@exemple.test/")).motif());
         assertEquals(RecuperationRefusee.Motif.ADRESSE_INVALIDE, assertThrows(RecuperationRefusee.class,
                 () -> SourcesWeb.normaliser("ftp://exemple.test/")).motif());
+    }
+
+    /** WEB-19, WEB-20, WEB-21 : bornes livrées dans {@code application.properties}, jouées par {@code CollecteWebTest}. */
+    @Test
+    void bornesLivreesDUnPassageEtDUnFlux() {
+        assertEquals("200", ProprietesApplication.parDefaut("argos.veille-web.sources-par-passage"));
+        assertEquals("PT4M", ProprietesApplication.parDefaut("argos.veille-web.duree-max-passage"));
+        assertEquals("100", ProprietesApplication.parDefaut("argos.veille-web.elements-max"));
     }
 }

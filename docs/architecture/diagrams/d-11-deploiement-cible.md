@@ -2,11 +2,12 @@
 
 Vue de déploiement de la cible retenue par [GEN-0026](../adr/GEN-0026-hebergement-synology.md) (Accepté, cible), au niveau des conteneurs réellement décrits par [`compose.yaml`](/compose.yaml) et des réglages de [`application.properties`](/argos-server/src/main/resources/application.properties). Elle détaille D-10 (arc42 [§7.3](../arc42/07-vue-deploiement.md#73-serveur-synology-gen-0026)) ; l'hébergement en ligne d'arc42 §7.4 n'a pas de diagramme tant qu'aucune décision ne le décrit.
 
-Trois vues, une par question :
+Quatre vues, une par question :
 
 - [D-11.1](#d-111--accès-et-conteneurs) : par où entre une requête, et quels conteneurs tournent ;
 - [D-11.2](#d-112--flux-sortants) : ce que le serveur appelle à l'extérieur ;
-- [D-11.3](#d-113--volumes-sauvegarde-et-restauration) : où vivent les données, et comment elles se sauvegardent.
+- [D-11.3](#d-113--volumes-sauvegarde-et-restauration) : où vivent les données, et comment elles se sauvegardent ;
+- [D-11.4](#d-114--adresses-de-heimdall-vues-du-conteneur) : par quelles adresses le conteneur `argos` joint HEIMDALL.
 
 ## D-11.1 — Accès et conteneurs
 
@@ -65,7 +66,7 @@ flowchart LR
 
     EXT["«Software System»<br/>Sources publiques"]
     FORGES["«Software System»<br/>GitLab et GitHub"]
-    HEIMDALL["«Software System»<br/>HEIMDALL<br/>PROPOSITION, facultatif"]
+    HEIMDALL["«Software System»<br/>HEIMDALL, facultatif"]
     MODELES["«Software System»<br/>Registre de modèles Ollama"]
     VERSIONS["«Software System»<br/>GitHub Releases"]
 
@@ -98,6 +99,35 @@ flowchart TB
 
 Les traits pleins (1 à 3) sont la sauvegarde, par `scripts/sauvegarder-base.sh`. Les pointillés (A à C) sont la restauration, par `scripts/restaurer-base.sh`. Chaque exécution écrit, par base, une archive `sql.gz.age` et sa somme SHA-256, en 0600 dans un dossier en 0700 ; 14 sont conservées par base.
 
+## D-11.4 — Adresses de HEIMDALL vues du conteneur
+
+```mermaid
+flowchart TB
+    subgraph HOTE["«node» Hôte Docker"]
+        subgraph CMA["«node» Projet compose « argos »"]
+            ARGOS["«Container»<br/>argos"]
+            OLL["«Container»<br/>ollama"]
+        end
+        subgraph CMH["«node» Projet compose de HEIMDALL"]
+            HSERV["«Software System»<br/>HEIMDALL, service heimdall"]
+        end
+        HHOTE["«Software System»<br/>HEIMDALL sur l'hôte,<br/>boucle locale"]
+    end
+
+    ARGOS -->|HTTP, réseau ia| OLL
+    ARGOS -.->|"cible : http://heimdall:8085"| HSERV
+    ARGOS -.->|"cible : http://host.docker.internal:8085"| HHOTE
+```
+
+Le trait plein est en place : `compose.yaml` relie `argos` et `ollama` par le réseau interne `ia`. Les pointillés sont la cible, une adresse ou l'autre selon l'endroit où tourne HEIMDALL. Le serveur admet déjà ces deux adresses en clair, à condition que l'hôte soit déclaré (IAG-13, [DF-IAG-9](../../specifications/passerelle-ia.md#df-iag-9--à-quelles-conditions-le-serveur-démarre-t-il-avec-heimdall-actif-)) ; en revanche, `compose.yaml` ne rattache `argos` à aucun réseau de HEIMDALL et ne déclare pas l'alias `host.docker.internal`. Ce raccordement dépend de l'installation ; sa recette est la tâche 2.4 de [`recetter-deploiement-nas-et-postes`](/openspec/changes/recetter-deploiement-nas-et-postes/tasks.md).
+
+| Adresse (`ARGOS_IA_HEIMDALL_URL`) | Hôte à déclarer (`ARGOS_IA_HEIMDALL_HOTES_HTTP`) | Où va le jeton | État |
+|---|---|---|---|
+| `http://127.0.0.1:8085` (défaut) | aucun | le conteneur `argos` lui-même, où HEIMDALL n'écoute pas | en place, sans usage en conteneur |
+| `http://heimdall:8085` | `heimdall` | service du réseau partagé, en clair | cible : réseau à rattacher |
+| `http://host.docker.internal:8085` | `host.docker.internal` | hôte Docker, en clair | cible : alias à fournir |
+| adresse en `https` | aucun | hôte de l'adresse, chiffré | admise par le serveur, non déployée |
+
 ## Lecture
 
 | Élément | Fait observé | Source |
@@ -107,7 +137,7 @@ Les traits pleins (1 à 3) sont la sauvegarde, par `scripts/sauvegarder-base.sh`
 | Comptes de base | superutilisateur d'administration (initialisation, sauvegarde, restauration) ; propriétaire de la base `argos` (migrations) ; rôle de connexion d'Argos, ni propriétaire ni BYPASSRLS ; compte `keycloak` propriétaire de sa seule base ; mots de passe obligatoires | [SEC-0055](../adr/SEC-0055-isolation-des-donnees-roles-rbac-et-rls.md) (Accepté), [`initialiser-bases.sh`](/deploiement/postgres/initialiser-bases.sh) |
 | Exploitation | contrôle de santé sur chaque service (hors l'outil `age`), journaux bornés (trois fichiers de 10 Mio) ; plafonds cumulés de 4,75 Gio avec les deux profils ; pools d'Argos et de Keycloak (10 chacun) sous `max_connections` (40) ; chaque conteneur en lecture seule, `cap_drop: [ALL]` sans réajout, `no-new-privileges` (`argos` : EXP-12 ; `postgres`, `keycloak`, `ollama` : EXP-16) ; toute variable lue en production transmise au conteneur | `compose.yaml`, fiche [`exploitation-plateforme`](../../specifications/exploitation-plateforme.md) (EXP-07 à EXP-12, EXP-16) |
 | Sources facultatives | TMDB, MusicBrainz et France Travail ne sont appelés que si leur accès est réglé : jeton de lecture, contact de l'exploitant, adresses et identifiants OAuth2 | `compose.yaml`, [`synology-et-pc.md`](/docs/user/deploiement/synology-et-pc.md), D-12 (B13 à B15) |
-| HEIMDALL | [PROPOSITION] passerelle IA hors du projet compose `argos`, pour trois résumés seulement ; désactivée par défaut (`ARGOS_IA_HEIMDALL_ACTIVE`), adresse et jeton porteur configurés | [BE-0052](../adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md) (Proposé), `compose.yaml` |
+| HEIMDALL | [EXIGENCE] passerelle IA hors du projet compose `argos`, pour trois résumés seulement ; désactivée par défaut (`ARGOS_IA_HEIMDALL_ACTIVE`), adresse et jeton porteur configurés ; adresses depuis le conteneur en D-11.4 | [BE-0052](../adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md) (Accepté), `compose.yaml` |
 | Volumes | `argos-pgdata` (base), `argos-ollama` (modèle), `argos-sync` (archives OSV de l'amorçage, hors du `/tmp` en mémoire d'`argos`) | `compose.yaml`, arc42 [§7.3](../arc42/07-vue-deploiement.md#73-serveur-synology-gen-0026) |
 | Exposition | ports d'Argos, de Keycloak et de PostgreSQL liés à `127.0.0.1` ; le réseau local et le VPN joignent Argos et Keycloak par le reverse proxy en HTTPS, sous deux noms ; `ARGOS_BIND=0.0.0.0` ne sert qu'au contrôle de la page HTTP de la recette R-7 ; Ollama ne publie aucun port | `compose.yaml`, [`synology-et-pc.md`](/docs/user/deploiement/synology-et-pc.md) |
 | Accès distant | VPN Server de DSM par défaut ; nom de domaine en HTTPS par le reverse proxy de DSM | [`synology-et-pc.md`](/docs/user/deploiement/synology-et-pc.md) |

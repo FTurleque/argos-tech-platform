@@ -36,10 +36,13 @@ import io.argos.aigateway.ProductionResumes;
 import io.argos.aigateway.RegistrePrompts;
 import io.argos.aigateway.ResumesConserves;
 import io.argos.testsupport.Api;
+import io.argos.testsupport.FilRetenu;
 import io.argos.testsupport.JeuRecherche;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.TestDb;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
@@ -82,12 +85,22 @@ class ResumesVeilleTest {
     @ConfigProperty(name = "argos.ia.fuseau")
     ZoneId fuseau;
 
+    @Inject
+    MeterRegistry metriques;
+
+    @ConfigProperty(name = "argos.ia.resumes.file")
+    int tailleFile;
+
     private UUID source;
 
     @BeforeEach
     void preparer() {
         baseDeTest.reset();
         StubServer.reset();
+        // TestDb.reset() conserve les préférences : sans ce retrait, le contenu choisi par un test vaudrait pour le suivant.
+        for (String utilisateur : List.of("lina", "ines")) {
+            baseDeTest.exec("DELETE FROM workspace_preference_utilisateur WHERE compte_id = ?", Api.compte(utilisateur));
+        }
         source = jeu.sourcePersonnelle(Api.compte("lina"));
     }
 
@@ -210,6 +223,39 @@ class ResumesVeilleTest {
 
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE issue = 'INDISPONIBLE'"));
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM ia_resume"));
+    }
+
+    /**
+     * IAG-06-S6 : file de production pleine, la page part avec les faits sans résumé, la demande est comptée FILE_PLEINE
+     * sans requête ni ligne au journal ; la consultation suivante redemande le résumé, qui est produit.
+     */
+    @Test
+    void iag06S6FilePleineFaitsAffichesPuisResumeRedemande() {
+        jeu.actualite(source, "Quarkus 3.40", "Le texte de la source.", null, JOUR);
+        contenu("lina", "FAITS_ET_RESUME");
+        StubServer.programmer(CHAT, resumeProduit());
+        Counter filePleine = metriques.counter("argos.ia.resumes", "nature", NatureResume.ACTUALITE.name(), "issue",
+                "FILE_PLEINE");
+        double avant = filePleine.count();
+        try (FilRetenu retenu = FilRetenu.retenir(executeur, ATTENTE_MAX)) {
+            for (int rang = 0; rang < tailleFile; rang++) {
+                assertTrue(executeur.lancer(() -> { }), "place " + rang + " de la file");
+            }
+
+            Api.enTantQue("lina").when().get(ACTUALITES).then().statusCode(200)
+                    .body("items[0].faits.extrait", equalTo("Le texte de la source."))
+                    .body("items[0].resume", nullValue());
+
+            assertEquals(avant + 1, filePleine.count());
+        }
+        attendreLaFin();
+        assertTrue(StubServer.received(CHAT).isEmpty(), "aucune requête au modèle");
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM ia_appel"), "aucune ligne au journal des appels");
+
+        Api.enTantQue("lina").when().get(ACTUALITES).then().statusCode(200).body("items[0].resume", nullValue());
+        attendreLaFin();
+        Api.enTantQue("lina").when().get(ACTUALITES).then().statusCode(200).body("items[0].resume", equalTo(RESUME));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE issue = 'PRODUIT'"));
     }
 
     /** Le résumé d'une actualité n'est lu que par un compte qui voit l'actualité (RLS alignée sur l'élément). */

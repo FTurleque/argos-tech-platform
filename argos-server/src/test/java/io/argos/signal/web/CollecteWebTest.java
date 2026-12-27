@@ -44,6 +44,7 @@ import io.quarkus.arc.ClientProxy;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
 import io.argos.ingestion.web.LecteurPage;
 import io.argos.observabilite.BilanPassage;
 import io.argos.testsupport.DataSourceEnPanne;
@@ -267,35 +268,79 @@ class CollecteWebTest {
 
     // ------------------------------------------------------------------ bornes d'un passage
 
-    @Test
-    void passageBorneEnNombreEtEnDuree() {
-        for (int indice = 0; indice < 3; indice++) {
-            StubServer.programmer("/borne" + indice, new Stub(200, page("B" + indice), Map.of("Content-Type", HTML)));
-            rendreEchue(ajouterPage("alice", "/borne" + indice));
-        }
-        CollecteWeb instance = ClientProxy.unwrap(collecte);
-        int sourcesParPassage = instance.sourcesParPassage;
-        Duration dureeMax = instance.dureeMaxPassage;
-        Clock horloge = instance.horloge;
-        try {
-            instance.sourcesParPassage = 2;
-            assertEquals(2, collecterMaintenant().resultats().size(), "au plus sources-par-passage sources");
+    /** Trois pages d'alice, {@code /borne-0} à {@code /borne-2}, dont aucune n'est encore échue. */
+    private static List<UUID> troisPages() {
+        return IntStream.range(0, 3).mapToObj(rang -> {
+            StubServer.programmer("/borne-" + rang, new Stub(200, page("B" + rang), Map.of("Content-Type", HTML)));
+            return ajouterPage("alice", "/borne-" + rang);
+        }).toList();
+    }
 
-            instance.sourcesParPassage = 200;
-            instance.dureeMaxPassage = Duration.ofMinutes(4);
-            // Chaque lecture de l'horloge avance de 3 minutes : la deuxième source dépasserait la durée.
-            instance.horloge = new HorlogeQuiAvance(Instant.parse("2026-11-24T08:00:00Z"), Duration.ofMinutes(3));
-            baseDeTest.exec("UPDATE source_web SET prochaine_collecte_le = now() - interval '1 minute'");
-            // L'instant de début est la première lecture de cette horloge.
-            assertEquals(1, collecte.collecterSourcesEchues(instance.horloge.instant()).resultats().size(),
-                    "aucune source commencée après la durée maximale");
-            assertEquals(2, baseDeTest.count("SELECT count(*) FROM source_web WHERE prochaine_collecte_le <= now()"),
-                    "sources restantes toujours échues, reprises au passage suivant");
-        } finally {
-            instance.sourcesParPassage = sourcesParPassage;
-            instance.dureeMaxPassage = dureeMax;
-            instance.horloge = horloge;
+    /** Rend échues les sources, la première depuis le plus longtemps. */
+    private void rendreEchuesDansLOrdre(List<UUID> sources) {
+        for (int rang = 0; rang < sources.size(); rang++) {
+            baseDeTest.exec("UPDATE source_web SET prochaine_collecte_le = now() - ? * interval '1 minute' WHERE id = ?",
+                    sources.size() - rang, sources.get(rang));
         }
+    }
+
+    private static List<UUID> collectees(BilanPassage<CollecteWeb.Rapport> bilan) {
+        return bilan.resultats().stream().map(CollecteWeb.Rapport::sourceId).toList();
+    }
+
+    /**
+     * WEB-19-S1, WEB-19-S2, avec une borne réduite à deux sources : deux sources échues sont toutes collectées ; de trois,
+     * les deux plus anciennes le sont, et la dernière reste échue, inchangée, jusqu'au passage suivant.
+     */
+    @Test
+    void web19S1EtS2NombreDeSourcesDUnPassage() {
+        assertEquals(200, ClientProxy.unwrap(collecte).sourcesParPassage);
+        List<UUID> sources = troisPages();
+        List<UUID> deuxPremieres = sources.subList(0, 2);
+        UUID derniere = sources.get(2);
+        try (Substitution borne = Substitution.remplacer(collecte, "sourcesParPassage", 2)) {
+            rendreEchuesDansLOrdre(deuxPremieres);
+            assertEquals(deuxPremieres, collectees(collecterMaintenant()), "autant de sources échues que la borne");
+
+            rendreEchuesDansLOrdre(sources);
+            String etatAvant = EcheanceDesSources.etat(baseDeTest, derniere);
+            int requetesAvant = StubServer.received("/borne-2").size();
+            assertEquals(deuxPremieres, collectees(collecterMaintenant()), "au plus sources-par-passage sources");
+            assertEquals(etatAvant, EcheanceDesSources.etat(baseDeTest, derniere), "source toujours échue, état inchangé");
+            assertEquals(requetesAvant, StubServer.received("/borne-2").size());
+
+            assertEquals(List.of(derniere), collectees(collecterMaintenant()), "reprise au passage suivant");
+            assertEquals(requetesAvant + 1, StubServer.received("/borne-2").size());
+        }
+    }
+
+    /**
+     * WEB-20-S1, WEB-20-S2, à la durée livrée : la source atteinte 3 min 59 s après le début du passage est collectée ;
+     * celle atteinte à 4 min exactes ne l'est pas, et reste échue, inchangée, comme la suivante, jusqu'au passage suivant.
+     */
+    @Test
+    void web20S1EtS2DureeDUnPassage() {
+        assertEquals(Duration.ofMinutes(4), ClientProxy.unwrap(collecte).dureeMaxPassage);
+        List<UUID> sources = troisPages();
+        List<UUID> restantes = sources.subList(1, 3);
+        rendreEchuesDansLOrdre(sources);
+        List<String> etatsAvant = restantes.stream().map(id -> EcheanceDesSources.etat(baseDeTest, id)).toList();
+        int collecteeAvant = StubServer.received("/borne-0").size();
+        int restantesAvant = StubServer.received("/borne-1").size() + StubServer.received("/borne-2").size();
+        Instant debut = Instant.parse("2026-11-24T08:00:00Z");
+
+        // Le passage lit l'horloge avant chaque source : 3 min 59 s à la première, 4 min à la deuxième.
+        try (Substitution horloge = Substitution.remplacer(collecte, "horloge",
+                new HorlogeQuiAvance(debut.plus(Duration.ofMinutes(4)).minusSeconds(1), Duration.ofSeconds(1)))) {
+            assertEquals(sources.subList(0, 1), collectees(collecte.collecterSourcesEchues(debut)),
+                    "aucune source commencée à la durée maximale");
+        }
+
+        assertEquals(collecteeAvant + 1, StubServer.received("/borne-0").size());
+        assertEquals(restantesAvant, StubServer.received("/borne-1").size() + StubServer.received("/borne-2").size(),
+                "aucune requête vers les sources non commencées");
+        assertEquals(etatsAvant, restantes.stream().map(id -> EcheanceDesSources.etat(baseDeTest, id)).toList());
+        assertEquals(restantes, collectees(collecterMaintenant()), "reprises au passage suivant");
     }
 
     /** La fin d'un passage se calcule depuis l'instant de début reçu, non depuis la lecture de l'horloge. */
@@ -350,18 +395,149 @@ class CollecteWebTest {
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM actualite"));
     }
 
-    /** R-19 : un flux de trop d'éléments est refusé à l'ajout, sans source créée. */
-    @Test
-    void fluxDeTropDElementsRefuseALAjout() {
-        String items = "<item><title>a</title></item>".repeat(10_001);
-        StubServer.programmer("/geant", new Stub(200, "<rss version=\"2.0\"><channel><title>t</title>" + items + "</channel></rss>",
-                Map.of("Content-Type", "application/rss+xml")));
+    // ------------------------------------------------------------------ bornes d'un flux (WEB-17, WEB-18, WEB-21)
 
-        Api.enTantQue("alice").contentType(ContentType.JSON)
-                .body(Map.of("portee", "PERSONNELLE", "type", "FLUX", "adresse", StubServer.base() + "/geant"))
-                .when().post("/api/v1/veille-web/sources").then().statusCode(400).body("code", equalTo("FLUX_TROP_LONG"));
+    private static Stub rss(String elements) {
+        return new Stub(200, "<rss version=\"2.0\"><channel><title>t</title>" + elements + "</channel></rss>",
+                Map.of("Content-Type", "application/rss+xml"));
+    }
 
+    /** Flux de {@code nombre} éléments identiques, qui font une seule actualité. */
+    private static Stub fluxLong(int nombre) {
+        return rss("<item><title>a</title></item>".repeat(nombre));
+    }
+
+    /** Flux d'un élément dont le balisage le plus profond est au niveau {@code profondeur} : l'élément est au niveau 3. */
+    private static Stub fluxProfond(int profondeur) {
+        return rss("<item><title>a</title>" + "<a>".repeat(profondeur - 3) + "</a>".repeat(profondeur - 3) + "</item>");
+    }
+
+    /** Flux de {@code nombre} articles distincts, « {@code serie} 1 » le premier. */
+    private static Stub fluxDArticles(String serie, int nombre) {
+        return rss(IntStream.rangeClosed(1, nombre)
+                .mapToObj(rang -> "<item><title>" + serie + " " + rang + "</title><link>https://blog.exemple.test/" + serie + "/"
+                        + rang + "</link></item>")
+                .collect(Collectors.joining()));
+    }
+
+    private static ValidatableResponse ajouterFlux(String chemin, Stub flux) {
+        StubServer.programmer(chemin, flux);
+        return Api.enTantQue("alice").contentType(ContentType.JSON)
+                .body(Map.of("portee", "PERSONNELLE", "type", "FLUX", "adresse", StubServer.base() + chemin))
+                .when().post("/api/v1/veille-web/sources").then();
+    }
+
+    private long actualites() {
+        return baseDeTest.count("SELECT count(*) FROM actualite");
+    }
+
+    private long actualitesDeTitre(String titre) {
+        return baseDeTest.count("SELECT count(*) FROM actualite WHERE titre = ?", titre);
+    }
+
+    /** Le flux {@code refuse} ne crée aucune source ; {@code admis}, à la même adresse et à la borne exacte, en crée une. */
+    private void refuseALAjoutPuisAdmisALaBorne(Stub refuse, String motif, Stub admis) {
+        ajouterFlux("/borne-flux", refuse).statusCode(400).body("code", equalTo(motif));
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM source_web"));
+
+        ajouterFlux("/borne-flux", admis).statusCode(201).body("etat", equalTo("ACTIVE"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web"));
+    }
+
+    /** Une source {@code ACTIVE} d'un article reçoit {@code reponse} à sa collecte : elle passe EN_ERREUR, sans actualité. */
+    private void collecteRefusee(Stub reponse, String motif) {
+        UUID id = UUID.fromString(ajouterFlux("/collecte-refusee", fluxDArticles("Avant", 1)).statusCode(201)
+                .body("etat", equalTo("ACTIVE")).extract().path("id"));
+        assertEquals(1, actualites());
+        StubServer.programmer("/collecte-refusee", reponse);
+
+        CollecteWeb.Rapport rapport = collecte.collecter(id);
+
+        assertEquals("EN_ERREUR", rapport.etat());
+        assertTrue(rapport.erreur().startsWith(motif + " : "), rapport.erreur());
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web WHERE id = ? AND etat = 'EN_ERREUR'"
+                + " AND derniere_erreur = ?", id, rapport.erreur()));
+        assertEquals(1, actualites(), "aucune actualité de plus");
+    }
+
+    /** WEB-17-S1, WEB-17-S2, R-19 : un flux de trop d'éléments est refusé à l'ajout, sans source créée. */
+    @Test
+    void web17S2FluxTropLongRefuseALAjout() {
+        refuseALAjoutPuisAdmisALaBorne(fluxLong(10_001), "FLUX_TROP_LONG", fluxLong(10_000));
+    }
+
+    @Test
+    void web17S3FluxTropLongALaCollecte() {
+        collecteRefusee(fluxLong(10_001), "FLUX_TROP_LONG");
+    }
+
+    /** WEB-18-S1, WEB-18-S2, R-19 : un flux trop profond est refusé à l'ajout, sans source créée. */
+    @Test
+    void web18S2FluxTropProfondRefuseALAjout() {
+        refuseALAjoutPuisAdmisALaBorne(fluxProfond(513), "FLUX_TROP_PROFOND", fluxProfond(512));
+    }
+
+    @Test
+    void web18S3FluxTropProfondALaCollecte() {
+        collecteRefusee(fluxProfond(513), "FLUX_TROP_PROFOND");
+    }
+
+    /** WEB-03-S5 : la source passe EN_ERREUR après cinq redirections suivies, la sixième ne l'étant pas. */
+    @Test
+    void web03S5SixiemeRedirectionALaCollecte() {
+        for (int rang = 1; rang <= 5; rang++) {
+            StubServer.programmer("/saut-" + rang, new Stub(302, "", Map.of("Location", StubServer.base() + "/saut-" + (rang + 1))));
+        }
+        StubServer.programmer("/saut-6", fluxDArticles("Jamais", 1));
+
+        collecteRefusee(new Stub(302, "", Map.of("Location", StubServer.base() + "/saut-1")), "TROP_DE_REDIRECTIONS");
+
+        assertEquals(1, StubServer.received("/saut-5").size(), "cinquième redirection suivie");
+        assertEquals(0, StubServer.received("/saut-6").size(), "sixième redirection non suivie");
+    }
+
+    /** WEB-03-S6 : un serveur qui se tait passe la source EN_ERREUR à l'échéance, réduite à une seconde par le test. */
+    @Test
+    void web03S6ServeurMuetALaCollecte() {
+        collecteRefusee(Stub.muet("<rss version=\"2.0\">"), "DELAI_DEPASSE");
+    }
+
+    /** WEB-21-S1 : à la valeur livrée, un flux de 100 articles est enregistré en entier. */
+    @Test
+    void web21S1FluxDeCentElementsTousEnregistres() {
+        assertEquals(100, ClientProxy.unwrap(collecte).elementsMax);
+
+        ajouterFlux("/cent", fluxDArticles("Annonce", 100)).statusCode(201).body("etat", equalTo("ACTIVE"));
+
+        assertEquals(100, actualites());
+        assertEquals(1, actualitesDeTitre("Annonce 100"));
+    }
+
+    /** WEB-21-S2 : d'un flux de 101 articles, le cent unième n'est pas enregistré, et la source est créée. */
+    @Test
+    void web21S2FluxDeCentUnElementsCentEnregistres() {
+        ajouterFlux("/cent-un", fluxDArticles("Annonce", 101)).statusCode(201).body("etat", equalTo("ACTIVE"));
+
+        assertEquals(100, actualites());
+        assertEquals(1, actualitesDeTitre("Annonce 1"));
+        assertEquals(1, actualitesDeTitre("Annonce 100"));
+        assertEquals(0, actualitesDeTitre("Annonce 101"));
+    }
+
+    /** WEB-21-S3 : même borne à la collecte d'une source dont le flux compte 101 articles nouveaux. */
+    @Test
+    void web21S3FluxDeCentUnElementsALaCollecte() {
+        UUID id = UUID.fromString(ajouterFlux("/grossi", fluxDArticles("Avant", 1)).statusCode(201).extract().path("id"));
+        StubServer.programmer("/grossi", fluxDArticles("Nouvelle", 101));
+
+        CollecteWeb.Rapport rapport = collecte.collecter(id);
+
+        assertEquals("ACTIVE", rapport.etat());
+        assertEquals(100, rapport.nouvelles());
+        assertEquals(101, actualites(), "l'article d'avant et cent nouveaux");
+        assertEquals(1, actualitesDeTitre("Nouvelle 100"));
+        assertEquals(0, actualitesDeTitre("Nouvelle 101"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web WHERE id = ? AND etat = 'ACTIVE'", id));
     }
 
     // ------------------------------------------------------------------ frontière d'erreur d'une source (arc42 §8.5)
@@ -438,9 +614,12 @@ class CollecteWebTest {
 
     // ------------------------------------------------------------------ forme canonique des adresses
 
-    /** Une même adresse écrite autrement (casse, fragment) ne contourne pas l'unicité. */
+    /**
+     * WEB-15-S2 : une même adresse écrite autrement (casse, fragment) ne contourne pas l'unicité ; le port par défaut est
+     * éprouvé par {@code DeduplicationTest}, le serveur simulé n'écoutant pas sur le port 80.
+     */
     @Test
-    void uniciteSurLAdresseCanonique() {
+    void web15S2MemeAdresseEcriteAutrement() {
         StubServer.programmer("/unique.xml", new Stub(200, """
                 <?xml version="1.0" encoding="utf-8"?>
                 <feed xmlns="http://www.w3.org/2005/Atom"><title>U</title><id>urn:u</id><updated>2026-11-15T10:00:00Z</updated></feed>

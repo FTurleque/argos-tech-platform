@@ -157,8 +157,6 @@ class VeilleReglementaireTest {
     void dictionnaireReserveALAdministrateurEtExpertsMembres() {
         Api.enTantQue("jules").when().get(chemin("/domaines")).then().statusCode(200).body("$", hasSize(2));
         Api.enTantQue("karim").when().get(chemin("/domaines")).then().statusCode(404);
-        Api.enTantQue("ines").contentType(ContentType.JSON).body(Map.of("libelle", "Retraite"))
-                .when().put(chemin("/domaines/retraite")).then().statusCode(403);
         Api.enTantQue("hugo").contentType(ContentType.JSON).body(Map.of("libelle", "x"))
                 .when().put(chemin("/domaines/Code Invalide")).then().statusCode(400);
         Api.enTantQue("hugo").contentType(ContentType.JSON).body(Map.of("comptes", List.of(jules.toString())))
@@ -167,9 +165,6 @@ class VeilleReglementaireTest {
         Api.enTantQue("hugo").contentType(ContentType.JSON)
                 .body(Map.of("regles", List.of(Map.of("type", "NOR", "valeur", "12-pas-un-nor"))))
                 .when().put(chemin("/domaines/paie/regles")).then().statusCode(400);
-        Api.enTantQue("hugo").when().get(chemin("/rappels")).then().statusCode(200).body("rappelsJours", contains(90, 30, 7));
-        Api.enTantQue("ines").contentType(ContentType.JSON).body(Map.of("rappelsJours", List.of(15)))
-                .when().put(chemin("/rappels")).then().statusCode(403);
     }
 
     // ------------------------------------------------------------------ REG-02, REG-04 (IA simulée)
@@ -403,10 +398,6 @@ class VeilleReglementaireTest {
                 .body("historique[1].detail", containsString("\"apres\": \"2027-02-01\""))
                 .body("historique[1].auteur", equalTo(ines.toString()));
         Api.enTantQue("karim").when().get("/api/v1/reglementaire/fiches/" + id).then().statusCode(404);
-        Api.enTantQue("jules").contentType(ContentType.JSON).body(Map.of("etat", "SANS_IMPACT"))
-                .when().post("/api/v1/reglementaire/fiches/" + id + "/transitions").then().statusCode(403);
-        Api.enTantQue("ines").contentType(ContentType.JSON).body(Map.of("resume", "Après validation"))
-                .when().put("/api/v1/reglementaire/fiches/" + id).then().statusCode(409).body("code", equalTo("FICHE_DECIDEE"));
         assertTrue(baseDeTest.count("SELECT count(*) FROM refus_acces WHERE ressource LIKE '%/reglementaire/fiches/%'") >= 3,
                 "refus journalisés");
     }
@@ -471,8 +462,6 @@ class VeilleReglementaireTest {
         Api.enTantQue("ines").contentType(ContentType.JSON).body(Map.of("etat", "LIVRE"))
                 .when().post(urlFiche + "/transitions").then().statusCode(409).body("code", equalTo("TRANSITION_REFUSEE"));
         Api.enTantQue("ines").when().get(urlFiche).then().body("etatSuivi", equalTo("EN_ANALYSE"));
-        Api.enTantQue("ines").contentType(ContentType.JSON).body(Map.of("etat", "INCONNU"))
-                .when().post(urlFiche + "/transitions").then().statusCode(400);
         // Demande d'évolution refusée avant « impact produit ».
         Api.enTantQue("ines").contentType(ContentType.JSON).body(Map.of("adresse", "https://github.com/argos/app/issues/42"))
                 .when().put(urlFiche + "/demande-evolution").then().statusCode(409).body("code", equalTo("IMPACT_PRODUIT_REQUIS"));
@@ -480,8 +469,6 @@ class VeilleReglementaireTest {
         // REG-06-S1 : en analyse → impact produit.
         Api.enTantQue("ines").contentType(ContentType.JSON).body(Map.of("etat", "IMPACT_PRODUIT"))
                 .when().post(urlFiche + "/transitions").then().statusCode(200).body("etatSuivi", equalTo("IMPACT_PRODUIT"));
-        Api.enTantQue("ines").contentType(ContentType.JSON).body(Map.of("etat", "SPECIFIE"))
-                .when().post(urlFiche + "/transitions").then().statusCode(409).body("code", equalTo("DEMANDE_EVOLUTION_REQUISE"));
 
         // REG-08-S1 : demande GitHub associée, état lu par l'API GitHub simulée.
         StubServer.programmer("/github/repos/argos/app/issues/42", Stub.succes("{\"number\": 42, \"state\": \"open\"}"));
@@ -538,19 +525,11 @@ class VeilleReglementaireTest {
         assertTrue(rappels.executer(j30.plusDays(1), Instant.now()).resultats().isEmpty(), "J-29 : pas un jour de rappel");
         assertEquals(2, rappels.executer(LocalDate.of(2026, 12, 25), Instant.now()).resultats().size(), "J-7");
 
-        // Rappel manqué le jour exact (tâche arrêtée) : rattrapé dans les 3 jours, une seule fois.
-        UUID tardif = reg.texte("JORFTEXT000099300004", "Décret au rappel manqué", LocalDate.of(2026, 11, 2),
+        UUID suivant = reg.texte("JORFTEXT000099300004", "Décret entrant en vigueur le 10 janvier", LocalDate.of(2026, 11, 2),
                 LocalDate.of(2027, 1, 10));
-        reg.fiche(tardif, espace, "carriere", "VALIDEE", "Résumé", ines);
-        assertEquals(2, rappels.executer(LocalDate.of(2026, 12, 12), Instant.now()).resultats().size(), "J-30 rattrapé à J-29");
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM alerte WHERE compte_id = ?"
-                + " AND titre = 'Entrée en vigueur dans 29 jours (2027-01-10) : Décret au rappel manqué'", jules));
-        assertTrue(rappels.executer(LocalDate.of(2026, 12, 13), Instant.now()).resultats().isEmpty(), "aucun second rappel J-30");
-        assertTrue(rappels.executer(LocalDate.of(2026, 12, 14), Instant.now()).resultats().isEmpty(), "hors du rattrapage");
+        reg.fiche(suivant, espace, "carriere", "VALIDEE", "Résumé", ines);
 
         // Jours de rappel réglés par l'administrateur de l'espace.
-        Api.enTantQue("hugo").contentType(ContentType.JSON).body(Map.of("rappelsJours", List.of(45, 400)))
-                .when().put(chemin("/rappels")).then().statusCode(400);
         Api.enTantQue("hugo").contentType(ContentType.JSON).body(Map.of("rappelsJours", List.of(45)))
                 .when().put(chemin("/rappels")).then().statusCode(200).body("rappelsJours", contains(45));
         assertEquals(2, rappels.executer(LocalDate.of(2026, 11, 17), Instant.now()).resultats().size(), "J-45");

@@ -134,7 +134,7 @@ public class VuesEnregistrees {
     private RuntimeException refus(UUID id) {
         boolean existe = jdbc.unique("SELECT 1 FROM workspace_vue WHERE id = ?", Jdbc.parametres(id), resultat -> resultat.getInt(1))
                 .isPresent();
-        return existe ? new AccesRefuse(MotifRefus.NON_MEMBRE) : new Introuvable("Ressource introuvable.");
+        return existe ? new AccesRefuse(MotifRefus.NON_MEMBRE) : new Introuvable();
     }
 
     private static Vue vue(ResultSet resultat) throws SQLException {

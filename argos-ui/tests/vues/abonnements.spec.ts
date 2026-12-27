@@ -1,4 +1,4 @@
-// Vue « Abonnements » (ABO-13) : liste, état et actions (ABO-07, ABO-08), liste vide et lecture en échec.
+// Vue « Mes abonnements » (ABO-13) : liste, état et actions (ABO-07, ABO-08), liste vide et lecture en échec.
 import { describe, expect, test, vi as simulation } from 'vitest'
 import { appelsVers, attendre, erreurApi, monter, retenirReponse, simulerApi, texte, textes, type TableApi } from './support'
 import type { VueWrapper } from '@vue/test-utils'

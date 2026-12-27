@@ -80,6 +80,16 @@ describe('GererVeilleView, contenu des vignettes', () => {
     expect(kotlin.find('[data-champ="suiveurs"]').exists()).toBe(false)
   })
 
+  test('SUJ-06-S5 : un sujet jamais recalculé n’affiche aucune valeur et dit que son activité n’est pas encore calculée', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([PYTHON, sujet('docker', 'Docker', { elements30j: undefined })]) })
+    const { wrapper } = await monter('/abonner/veille')
+
+    const docker = wrapper.get(vignette('docker'))
+    expect(docker.get('[data-champ="activite"]').text()).toBe('Activité sur 30 jours : pas encore calculée')
+    expect(docker.find('[data-champ="suiveurs"]').exists()).toBe(false)
+    expect(wrapper.get(`${vignette('python')} [data-champ="suiveurs"]`).text()).toBe('41 personnes suivent')
+  })
+
   test('SUJ-05-S1 : un sujet inclus par l’équipe dit « Inclus » et n’a aucun bouton', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([DOCKER]) })
     const { wrapper } = await monter('/abonner/veille')

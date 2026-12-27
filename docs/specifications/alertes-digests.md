@@ -6,13 +6,13 @@
 | Spec de référence | [`/openspec/specs/alertes-digests/spec.md`](/openspec/specs/alertes-digests/spec.md) |
 | Changements archivés | [`2026-11-16-diffuser-alertes-et-digests`](/openspec/changes/archive/2026-11-16-diffuser-alertes-et-digests/proposal.md) ; [`durcir-autorisations-et-debits`](/openspec/changes/archive/2026-11-25-durcir-autorisations-et-debits/proposal.md) (ALR-08) ; [`2026-11-26-alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/proposal.md) (ALR-09) ; [`2026-11-20-automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/specs/alertes-digests/spec.md) (ALR-07) ; [`2026-11-27-accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/proposal.md) (ALR-10) |
 | Changement archivé du 2026-12-22 | [`limiter-alertes-aux-profils-actifs`](/openspec/changes/archive/2026-12-22-limiter-alertes-aux-profils-actifs/proposal.md) (ALR-11, ALR-12) |
-| Changement en cours | [`borner-envoi-et-liens-des-alertes`](/openspec/changes/borner-envoi-et-liens-des-alertes/proposal.md) (ALR-05, ALR-06, ALR-07 et ALR-09 modifiées, ALR-13 à ALR-15) |
+| Changement archivé du 2026-12-27 | [`borner-envoi-et-liens-des-alertes`](/openspec/changes/archive/2026-12-27-borner-envoi-et-liens-des-alertes/proposal.md) (ALR-05, ALR-06, ALR-07 et ALR-09 modifiées, ALR-13 à ALR-15) |
 | Statut de la capacité | livrée ; implémentation et tests dans `argos-server` |
 | Composants (arc42 §5) | `alerting`, `workspace`, `impact-engine` |
 
 ## Objectif
 
-[EXIGENCE — ALR-01 à ALR-12, `diffuser-alertes-et-digests` et changements suivants] Prévenir chaque utilisateur des éléments qui le concernent, immédiatement quand c'est grave et établi, sinon dans un résumé, sans bruit inutile.
+[EXIGENCE — ALR-01 à ALR-15, `diffuser-alertes-et-digests` et changements suivants] Prévenir chaque utilisateur des éléments qui le concernent, immédiatement quand c'est grave et établi, sinon dans un résumé, sans bruit inutile.
 
 ## Acteurs
 
@@ -71,10 +71,13 @@ Configuration par variables d'environnement (aucun secret versionné) :
 | Pas d'alerte immédiate sur un impact à vérifier ; l'élément reste dans le fil et entre dans le prochain résumé | ALR-02 | BE-0058 | [EXISTANT] |
 | Une alerte par signal, utilisateur et canal, qui cite tous les projets concernés ; un rejeu n'en crée pas d'autre | ALR-03 | porteur du projet, 2026-12-25 ; décision D2 | [EXISTANT] |
 | Résumés quotidien (08:00) et hebdomadaire (lundi 08:00), Europe/Paris, paramétrables ; aucun résumé sans élément nouveau | ALR-04 | ABO-02 (fréquence) ; [DÉCISION] du 2026-11-16 (Q-3) | [EXISTANT] |
-| Résumé IA demandé avec un délai borné ; alerte envoyée sans lui s'il est indisponible, refusé ou au-delà du plafond journalier de la passerelle (instance ou espace, IAG-03), avec mention dans le message | ALR-05 | baseline v2.3 §6 ; QS-10 ; [DÉCISION] du porteur, 2026-12-08 (plafond journalier) | [EXISTANT] — `io.argos.aigateway.QuotasIa` |
-| Diffusion par e-mail (relais SMTP du Synology) et vers le client desktop ; nouvelles tentatives bornées puis état « en échec » | ALR-06 | ARCH-0061 ; [DÉCISION] du 2026-11-16 (Q-1) | [EXISTANT] |
-| Aucune alerte immédiate ni mention dans un résumé pour un impact `écarté` ou `résolu` ; un impact rouvert redevient éligible ; un abonnement suspendu ne produit aucune notification (ABO-07) | ALR-07 | décisions J5 et J7 du porteur du projet, 2026-11-19 | [EXIGENCE] — ALR-07 ; changement [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/specs/alertes-digests/spec.md) |
-| Chaque lien d'une alerte, d'un résumé ou d'un rappel est l'adresse publique de la plateforme suivie d'un gabarit de l'historique « hash » de l'IHM vers une vue existante : `/#/signaux/{id}` (signal), `/#/espaces/{id}/radar` (radar de l'espace), `/#/profils/artiste/opportunites/{id}` (opportunité), `/#/espaces/{id}?partie=reglementaire&fiche={fiche}` (fiche réglementaire, REG-14) ; aucun lien ne vise un chemin que l'IHM ne sert pas | ALR-09 | AUD-ARC-22 ; ALR-06 ; décision D5 de `alimenter-inventaire-et-completer-ihm` (gabarits `LiensIhm`, historique « hash » de `argos-ui/src/router.ts`) ; l'adresse publique est une donnée d'instance (SEC-0057, Accepté) | [EXIGENCE] — ALR-09 ; [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/proposal.md) ; vérifiée par `alerting/LiensIhmTest`, `alerting/AlertesTest`, `argos-ui/tests/liens-alertes.test.mjs` |
+| Résumé IA demandé avec un délai borné ; alerte envoyée sans lui s'il est indisponible, refusé ou au-delà du plafond journalier de la passerelle (instance ou espace, IAG-03), avec mention dans le message | ALR-05 | baseline v2.3 §6 ; QS-10 ; [DÉCISION] du porteur, 2026-12-08 (plafond journalier) | [EXISTANT] — `io.argos.aigateway.QuotasIa` ; `alerting/AlertesTest` (`alr05S1…` à `alr05S3…`) |
+| Diffusion par e-mail (relais SMTP du Synology) et vers le client desktop ; un compte ne lit que ses alertes, celle d'un autre compte répond 404 et le refus est journalisé | ALR-06 | ARCH-0061 ; ACC-06 ; [DÉCISION] du 2026-11-16 (Q-1) | [EXISTANT] |
+| Cinq tentatives d'envoi par e-mail au plus pour tout message (alerte, résumé, rappel, annonce) ; à l'échec de la cinquième, le message passe `EN_ECHEC`, n'est plus retenté et reste consultable | ALR-13 | [DÉCISION] du porteur, 2026-12-24 (Q-9) | [EXIGENCE] — ALR-13 ; `alerting/TentativesEnvoiTest` (`alr13…`) |
+| Après un échec passager, aucune nouvelle tentative avant 1, 2, 4 puis 8 minutes selon le rang de l'échec, comptées depuis le passage de la tâche d'envoi | ALR-14 | [DÉCISION] du porteur, 2026-12-24 (Q-7) | [EXIGENCE] — ALR-14 ; `alerting/TentativesEnvoiTest` (`alr14…`) |
+| La confirmation de remise marque `ENVOYEE` une alerte du poste `EN_ATTENTE` ; dans tout autre état, l'alerte est rendue inchangée ; refus sans effet pour un autre canal (409, `CANAL_NON_DESKTOP`) ou un autre compte (404) | ALR-15 | [DÉCISION] du porteur, 2026-12-24 ; ALR-06 ; ACC-06 | [EXIGENCE] — ALR-15 ; `ConsultationAlertes#remettre` ; `alerting/AlertesTest` (`alr15…`) |
+| Aucune alerte immédiate ni mention dans un résumé pour un impact `écarté` ou `résolu` ; un impact rouvert redevient éligible et la même alerte repasse en attente ; une alerte annulée le reste quand le poste confirme sa remise ; un abonnement suspendu ne produit aucune notification (ABO-07) | ALR-07 | décisions J5 et J7 du porteur du projet, 2026-11-19 ; [DÉCISION] du porteur, 2026-12-24 (remise d'une alerte annulée) | [EXIGENCE] — ALR-07 ; changement [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/specs/alertes-digests/spec.md) |
+| Chaque lien d'une alerte, d'un résumé ou d'un rappel est l'adresse publique de la plateforme suivie d'un gabarit de l'historique « hash » de l'IHM vers une vue existante : `/#/signaux/{id}` (signal), `/#/espaces/{id}/radar` (radar de l'espace), `/#/profils/artiste/opportunites/{id}` (opportunité), `/#/espaces/{id}?partie=reglementaire&fiche={fiche}` (fiche réglementaire, REG-14) ; aucun lien ne vise un chemin que l'IHM ne sert pas | ALR-09 | AUD-ARC-22 ; ALR-06 ; REG-14 (fiche réglementaire) ; décision D5 de `alimenter-inventaire-et-completer-ihm` (gabarits `LiensIhm`, historique « hash » de `argos-ui/src/router.ts`) ; l'adresse publique est une donnée d'instance (SEC-0057, Accepté) | [EXIGENCE] — ALR-09 ; [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/proposal.md) ; vérifiée par `alerting/LiensIhmTest`, `alerting/AlertesTest`, `argos-ui/tests/liens-alertes.test.mjs` |
 | E-mail (alerte, résumé, rappel) seulement vers l'adresse que le fournisseur d'identité déclare vérifiée, enregistrée normalisée à la création du compte et tenue à jour à chaque connexion ; sans adresse vérifiée connue, aucun e-mail et l'élément reste visible dans Argos et sur le poste | ALR-08 | AUD-SEC-04 ; ALR-06 ; SEC-0057 (Accepté) ; décision du porteur, 2026-11-24 (comptes existants) | [EXIGENCE] — `durcir-autorisations-et-debits` (archivé) ; `alerting/AdresseVerifieeTest` |
 | L'évaluation des règles d'un signal lit en une transaction les membres des espaces touchés et leurs espaces, les impacts actifs du signal, leurs abonnements actifs, leurs profils actifs et leurs alertes immédiates existantes (lecture technique filtrée par appartenance : chaque destinataire ne voit que les impacts de ses espaces), puis écrit alertes et éléments de résumé par lot : un nombre de requêtes indépendant du nombre de membres et de canaux ; les alertes créées restent en attente et la tâche planifiée d'envoi les diffuse | ALR-10 | AUD-PER-04 ; décision du porteur du projet, 2026-11-26 | [EXIGENCE] — ALR-10 ; `2026-11-27-accelerer-requetes-chaudes` |
 | Aucune alerte immédiate ni élément de résumé au titre d'un abonnement `PERSONAL` dont le profil est inactif ; réactiver le profil les rétablit, sans rejouer la période ; un abonnement `TEAM` s'applique quel que soit le profil. Les profils sont ceux que l'API applique : enregistrés et publiés, sinon ceux par défaut | ALR-11 | ARCH-0060 (Accepté) ; ABO-14, ABO-15 ; [DÉCISION] du porteur, 2026-12-22 | [EXISTANT] — `AbonnementsDesProfils` ; `alerting/AlertesProfilsActifsTest` |
@@ -121,8 +124,8 @@ Seuls les impacts établis qui satisfont une règle immédiate déclenchent une 
 
 - **Question** : quels états un message (alerte, résumé, rappel ou annonce) traverse-t-il entre son enregistrement et sa diffusion, échecs et annulation compris ?
 - **Type** : UML états (stateDiagram-v2)
-- **Portée** : [EXISTANT] — colonne `alerte.etat` (migrations `V8__alertes_et_resumes.sql` et `V20__etat_traitement_impacts.sql`), `argos-server/src/main/java/io/argos/alerting/EnvoiAlertes.java`, `argos-server/src/main/java/io/argos/alerting/AlertesSansObjet.java`, `argos-server/src/main/java/io/argos/alerting/MoteurAlertes.java` (`creerImmediates`), `argos-server/src/main/java/io/argos/alerting/ConsultationAlertes.java` (`remettre`) ; `alerting/EchecSmtpTest`, `alerting/AlertesImpactsTraitesTest`, `alerting/AdresseVerifieeTest`
-- **Exigences** : ALR-03, ALR-06, ALR-07, ALR-08, ALR-10
+- **Portée** : [EXISTANT] — colonne `alerte.etat` (migrations `V8__alertes_et_resumes.sql` et `V20__etat_traitement_impacts.sql`), `argos-server/src/main/java/io/argos/alerting/EnvoiAlertes.java`, `argos-server/src/main/java/io/argos/alerting/AlertesSansObjet.java`, `argos-server/src/main/java/io/argos/alerting/MoteurAlertes.java` (`creerImmediates`), `argos-server/src/main/java/io/argos/alerting/ConsultationAlertes.java` (`remettre`) ; `alerting/TentativesEnvoiTest`, `alerting/EchecSmtpTest`, `alerting/AlertesTest`, `alerting/AlertesImpactsTraitesTest`, `alerting/AdresseVerifieeTest`
+- **Exigences** : ALR-03, ALR-06, ALR-07, ALR-08, ALR-10, ALR-13, ALR-14, ALR-15
 
 ```mermaid
 stateDiagram-v2
@@ -134,10 +137,13 @@ stateDiagram-v2
     [*] --> Attente: message enregistré
     Attente --> Envoyee: e-mail accepté par le relais
     Attente --> Envoyee: remise confirmée par le poste
-    Attente --> Attente: échec passager, tentative comptée
-    Attente --> Echec: échec définitif ou tentatives épuisées
+    Attente --> Attente: échec passager, tentatives 1 à 4
+    Attente --> Echec: cinquième tentative en échec
+    Attente --> Echec: échec définitif
     Attente --> Annulee: plus aucun impact actif visible
     Annulee --> Attente: impact de nouveau publié
+    Annulee --> Annulee: remise confirmée, sans effet
+    Envoyee --> Envoyee: remise confirmée, sans effet
     Envoyee --> [*]
     Echec --> [*]
 ```
@@ -146,13 +152,14 @@ stateDiagram-v2
 |---|---|---|
 | Enregistrement | toute alerte, tout résumé, tout rappel et toute annonce naît `EN_ATTENTE` ; la tâche `argos-envoi-alertes` le diffuse (ALR-10-S2) | `MoteurAlertes#creerImmediates`, `ResumesPeriodiques`, `RappelsRadar` |
 | E-mail accepté | réservation du message (`FOR UPDATE SKIP LOCKED`, bail de 5 minutes), envoi hors transaction, puis enregistrement | `EnvoiAlertes#tenter` |
-| Remise par le poste | aucun canal `DESKTOP` n'est implémenté côté serveur : le message attend `POST /api/v1/alertes/{id}/remise` | `CanalDiffusion`, `ConsultationAlertes#remettre` |
-| Échec passager | relais injoignable ou panne d'accès aux données : prochain essai après 1 minute, délai doublé, 30 minutes au plus | `EnvoiAlertes#delai`, `argos.alerting.envoi.delai-initial`, `delai-max` |
-| Échec définitif | adresse vérifiée absente (ALR-08), contenu illisible, ou cinquième tentative en échec (`argos.alerting.envoi.tentatives-max`) ; le message reste consultable (ALR-06-S2) | `CanalEmail#diffuser`, `EnvoiAlertes#tenter` |
+| Remise par le poste | aucun canal `DESKTOP` n'est implémenté côté serveur : le message attend `POST /api/v1/alertes/{id}/remise` ; seule une alerte `EN_ATTENTE` change d'état (ALR-15, DF-ALR-5) | `CanalDiffusion`, `ConsultationAlertes#remettre` |
+| Échec passager | relais injoignable ou panne d'accès aux données : prochain essai après 1, 2, 4 puis 8 minutes (ALR-14) | `EnvoiAlertes#delai`, `argos.alerting.envoi.delai-initial`, `delai-max` |
+| Cinquième tentative en échec | le message passe `EN_ECHEC` sans nouvelle échéance (`argos.alerting.envoi.tentatives-max`) et reste consultable (ALR-13, ALR-06-S2) | `EnvoiAlertes#tenter`, `alerting/TentativesEnvoiTest` |
+| Échec définitif | adresse vérifiée absente (ALR-08) ou contenu illisible : `EN_ECHEC` dès la première tentative ; le message reste consultable | `CanalEmail#diffuser`, `EnvoiAlertes#tenter` |
 | Annulation | alerte immédiate seulement : le destinataire voit des impacts du signal et aucun n'est `ouvert` ou `confirmé` ; contrôlée à l'événement `ImpactsTraites` et à chaque réservation (ALR-07-S1) | `AlertesSansObjet#annuler`, `AlertesSansObjet#annulerSiSansObjet` |
 | Rétablissement | la même ligne repasse `EN_ATTENTE`, tentatives à zéro ; une alerte dans un autre état n'est pas réécrite (ALR-03) | `MoteurAlertes#creerImmediates` |
 
-Un message `ENVOYEE` ou `EN_ECHEC` ne change plus d'état par l'envoi : un rejeu de l'évaluation ne recrée ni ne réécrit une alerte immédiate déjà enregistrée, la clé (signal, compte, canal) étant unique (ALR-03). `ANNULEE` ne concerne que les alertes immédiates ; un résumé dont tous les éléments ont perdu leur objet n'est pas créé (DF-ALR-3). La confirmation de remise écrit `ENVOYEE` sans lire l'état de départ : elle suppose que le poste ne confirme que les alertes qu'il a lues `EN_ATTENTE`.
+Un message `ENVOYEE` ou `EN_ECHEC` ne change plus d'état par l'envoi : un rejeu de l'évaluation ne recrée ni ne réécrit une alerte immédiate déjà enregistrée, la clé (signal, compte, canal) étant unique (ALR-03). `ANNULEE` ne concerne que les alertes immédiates ; un résumé dont tous les éléments ont perdu leur objet n'est pas créé (DF-ALR-3). La confirmation de remise n'écrit `ENVOYEE` que sur une alerte `EN_ATTENTE`, condition portée par la mise à jour elle-même : une alerte `ANNULEE` entre sa lecture par le poste et sa confirmation reste `ANNULEE`, sans date d'envoi (ALR-07-S3).
 
 ### DF-ALR-3 — Composition d'un résumé périodique
 
@@ -247,9 +254,54 @@ classDiagram
 
 `Message` est la table `alerte` et `ElementDeResume` la table `resume_element` ; `Compte` et `Signal` appartiennent aux modules `workspace` et `signal`. La contrainte `alerte_nature_ck` impose à chaque nature ses champs et interdit ceux des autres. Un élément de résumé est unique par compte, signal, fréquence et canal, et reste en attente tant qu'aucun résumé ne le reprend. `CanalEmail` est la seule implémentation de `CanalDiffusion` : un message `DESKTOP` n'est pas poussé par le serveur, le poste le lit et confirme sa remise.
 
+### DF-ALR-5 — Confirmation de remise par le poste
+
+- **Question** : que répond le serveur à une confirmation de remise, et quand la refuse-t-il ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] — `argos-server/src/main/java/io/argos/api/AlertesResource.java` (`remettre`), `argos-server/src/main/java/io/argos/alerting/ConsultationAlertes.java` (`remettre`) ; `alerting/AlertesTest`, `alerting/AlertesImpactsTraitesTest`
+- **Exigences** : ALR-06, ALR-07, ALR-15
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 150, "actorMargin": 60}}}%%
+sequenceDiagram
+    autonumber
+    participant Poste as Client desktop
+    participant Api as AlertesResource
+    participant Cons as Consultation Alertes
+    participant DB as PostgreSQL
+    Poste->>Api: POST .../{id}/remise
+    Api->>Cons: remettre
+    Cons->>DB: lire l'alerte (RLS)
+    alt inconnue ou d'autrui
+        Cons-->>Api: INTROUVABLE
+        Api-->>Poste: 404
+    else canal e-mail
+        Cons-->>Api: refus du canal
+        Api-->>Poste: 409, alerte inchangée
+    else alerte EN_ATTENTE
+        Cons->>DB: UPDATE etat ENVOYEE
+        Cons-->>Api: REMISE
+        Api-->>Poste: 200, alerte ENVOYEE
+    else autre état
+        Cons->>DB: UPDATE sans effet
+        Cons-->>Api: REMISE
+        Api-->>Poste: 200, état courant
+    end
+```
+
+| Cas | Réponse | Preuve |
+|---|---|---|
+| Alerte du poste `EN_ATTENTE` | 200, `ENVOYEE` et date d'envoi | `AlertesTest#alr15S1RemiseConfirmee` |
+| Seconde confirmation | 200, alerte inchangée, date de la première | `AlertesTest#alr15S2RemiseConfirmeeUneSecondeFois` |
+| Alerte `ANNULEE` | 200, alerte inchangée, sans date d'envoi | `AlertesImpactsTraitesTest#alr07S3RemiseConfirmeeApresLAnnulation` |
+| Alerte du canal e-mail | 409, `CANAL_NON_DESKTOP`, alerte inchangée | `AlertesTest#alr15S3AlerteDuCanalEmail` |
+| Alerte d'un autre compte | 404, refus journalisé, alerte inchangée | `AlertesTest#alr15S4AlerteDUnAutreCompte` |
+
+La réponse 200 relit l'alerte après la mise à jour : le poste reçoit l'état courant, sans code de réponse propre à l'alerte annulée. Une alerte inconnue répond 404 comme celle d'un autre compte, mais aucun refus n'est journalisé.
+
 ## Critères d'acceptation
 
-Scénarios ALR-01-S1 à ALR-06-S2 du changement ; QS-10 (résilience sans IA) ; ALR-09-S1 à ALR-09-S3 du changement [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/specs/alertes-digests/spec.md) [EXIGENCE] ; ALR-11-S1 à ALR-12-S2 du changement [`limiter-alertes-aux-profils-actifs`](/openspec/changes/archive/2026-12-22-limiter-alertes-aux-profils-actifs/specs/alertes-digests/spec.md) [EXIGENCE].
+Scénarios ALR-01-S1 à ALR-06-S2 du changement `diffuser-alertes-et-digests` ; QS-10 (résilience sans IA) ; ALR-09-S1 à ALR-09-S3 du changement [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/specs/alertes-digests/spec.md) [EXIGENCE] ; ALR-11-S1 à ALR-12-S2 du changement [`limiter-alertes-aux-profils-actifs`](/openspec/changes/archive/2026-12-22-limiter-alertes-aux-profils-actifs/specs/alertes-digests/spec.md) [EXIGENCE] ; ALR-05-S2, ALR-05-S3, ALR-06-S2 à ALR-06-S4, ALR-07-S3, ALR-07-S4, ALR-09-S4, ALR-09-S5 et ALR-13-S1 à ALR-15-S4 du changement [`borner-envoi-et-liens-des-alertes`](/openspec/changes/archive/2026-12-27-borner-envoi-et-liens-des-alertes/specs/alertes-digests/spec.md) [EXIGENCE].
 
 ## Interprétations introduites par un changement
 
@@ -263,7 +315,7 @@ Interprétations du changement `diffuser-alertes-et-digests` : la spec de réfé
 - canaux `EMAIL` et `DESKTOP` seulement ; tout autre canal d'abonnement (`IN_APP`, par exemple) ne déclenche aucune diffusion ;
 - le résumé IA porte sur le seul signal ; il est produit par la passerelle IA (`ResumeIaPasserelle`, capacité [`passerelle-ia`](passerelle-ia.md)) et vaut `INDISPONIBLE` si Ollama est injoignable ;
 - le lien vers l'élément vise `<ARGOS_PUBLIC_URL>/#/signaux/<id>`, la vue du signal de l'IHM (`SignalView`), affichée après connexion (ALR-09) ;
-- cinq tentatives au plus, délai initial d'une minute doublé à chaque échec, plafonné à 30 minutes ; une adresse e-mail absente est un échec définitif ;
+- une adresse e-mail absente est un échec définitif ;
 - chaque envoi dure au plus 10 s (`quarkus.mailer.timeout`, variable `ARGOS_SMTP_TIMEOUT`) ; toute erreur, y compris un contenu illisible ou un relais qui ne répond pas, compte comme une tentative ; aucun verrou n'est tenu pendant l'envoi ;
 - STARTTLS exigé par défaut (`ARGOS_SMTP_STARTTLS=REQUIRED`) : les identifiants SMTP ne circulent jamais en clair ; un avertissement est journalisé au démarrage en exploitation si `ARGOS_PUBLIC_URL` n'est pas défini ;
 - l'évaluation des règles est un observateur asynchrone de la publication des impacts (ARCH-0053, `MoteurAlertes#surImpacts`) : la corrélation n'attend ni le résumé IA, borné à 10 s (`argos.alerting.resume-ia.delai-max`), ni les envois d'e-mail ; les alertes créées restent en attente et la tâche planifiée d'envoi les diffuse ;
@@ -271,10 +323,11 @@ Interprétations du changement `diffuser-alertes-et-digests` : la spec de réfé
 
 ## Écarts constatés
 
+- Le délai entre deux tentatives est plafonné à 30 minutes (`argos.alerting.envoi.delai-max`), valeur que cinq tentatives n'atteignent jamais (8 minutes au plus) : simple réglage, sans exigence [DÉCISION] du porteur, 2026-12-24 (Q-8).
 - Le code de `argos-server` implémente les règles de cette fiche : module `io.argos.alerting` (`MoteurAlertes`, `RegleAlerte`, `ResumesPeriodiques`, `EnvoiAlertes`, `CanalEmail`, `ConsultationAlertes`), `io.argos.api.AlertesResource`, événement `io.argos.impact.ImpactsRecorded`, migration `V8__alertes_et_resumes.sql`.
-- L'IHM présente les alertes (`AlertesView`, `/#/alertes` et `/#/alertes/{id}`) et les vues visées par les liens des messages : signal (`SignalView`, `/#/signaux/{id}` : provenance, gravité, résumé de la source, paquets, historique, impacts dans les espaces de l'utilisateur), radar d'un espace (`RadarView`) et opportunité du profil artiste (page « Profils » : `ProfilView`, sections `profil/BlocArtiste.vue`). Les gabarits sont centralisés dans `io.argos.alerting.LiensIhm`, utilisé par `MoteurAlertes`, `RappelsRadar` et `RappelsOpportunites` ; `argos-ui/tests/liens-alertes.test.mjs` lit ces gabarits dans le source Java et échoue si l'un d'eux n'a pas de route dans `argos-ui/src/router.ts` (ALR-09-S3).
+- L'IHM présente les alertes (`AlertesView`, `/#/alertes` et `/#/alertes/{id}`) et les vues visées par les liens des messages : signal (`SignalView`, `/#/signaux/{id}` : provenance, gravité, résumé de la source, paquets, historique, impacts dans les espaces de l'utilisateur), radar d'un espace (`RadarView`) et opportunité du profil artiste (page « Profils » : `ProfilView`, sections `profil/BlocArtiste.vue`). Les gabarits sont centralisés dans `io.argos.alerting.LiensIhm`, utilisé par `MoteurAlertes`, `RappelsRadar`, `RappelsOpportunites` et `RappelsReglementaires` ; `argos-ui/tests/liens-alertes.test.mjs` lit ces gabarits dans le source Java et échoue si l'un d'eux n'a pas de route dans `argos-ui/src/router.ts` (ALR-09-S3).
 - Un lien sans le préfixe `/#/` (forme `<ARGOS_PUBLIC_URL>/signaux/<id>`) ne mène à aucune vue de l'IHM : les messages déjà remis sous cette forme gardent un lien mort (rupture visible d'ALR-09).
-- ALR-07 (`automatiser-chaine-veille`, volet C, 2026-11-19) : `MoteurAlertes` et `ResumesPeriodiques` ne relisent que les impacts `ouvert` et `confirmé` (`ImpactQueries#forSignals`). Une alerte immédiate encore en attente (e-mail en nouvelle tentative, alerte du poste pas encore remise) dont tous les impacts visibles du destinataire ont été écartés ou résolus passe `ANNULEE` (`AlertesSansObjet`, sur l'événement `ImpactsTraites`, et contrôle à la réservation dans `EnvoiAlertes`) ; elle n'est plus envoyée ni remise et reste consultable. Si l'impact repasse ouvert, la même ligne d'alerte est remise en attente (clé d'idempotence ALR-03 inchangée). L'état d'alerte `ANNULEE` est porté par la contrainte `alerte_etat_check` (migration V20) [EXISTANT — `V20__etat_traitement_impacts.sql`, `AlertesSansObjet`, `alerting/AlertesImpactsTraitesTest`] ; la spec ALR-07 [EXIGENCE] exige seulement qu'aucune alerte immédiate ne parte et qu'aucun résumé ne cite un impact écarté ou résolu, et ne nomme pas cet état (P-17 du changement).
+- ALR-07 (`automatiser-chaine-veille`, volet C, 2026-11-19) : `MoteurAlertes` et `ResumesPeriodiques` ne relisent que les impacts `ouvert` et `confirmé` (`ImpactQueries#forSignals`). Une alerte immédiate encore en attente (e-mail en nouvelle tentative, alerte du poste pas encore remise) dont tous les impacts visibles du destinataire ont été écartés ou résolus passe `ANNULEE` (`AlertesSansObjet`, sur l'événement `ImpactsTraites`, et contrôle à la réservation dans `EnvoiAlertes`) ; elle n'est plus envoyée ni remise et reste consultable. Si l'impact repasse ouvert, la même ligne d'alerte est remise en attente (clé d'idempotence ALR-03 inchangée). L'état d'alerte `ANNULEE` est porté par la contrainte `alerte_etat_check` (migration V20) [EXISTANT — `V20__etat_traitement_impacts.sql`, `AlertesSansObjet`, `alerting/AlertesImpactsTraitesTest`] ; la spec ALR-07 [EXIGENCE] exige qu'aucune alerte immédiate ne parte et qu'aucun résumé ne cite un impact écarté ou résolu ; ses scénarios ALR-07-S3 et ALR-07-S4 nomment l'état `ANNULEE`.
 - Une corrélation ne publie au moteur d'alertes que les impacts nouveaux, rouverts, dont le niveau change ou portés par une nouvelle version de l'avis : une recorrélation sans changement ne produit aucune alerte (un import planifié dont le document est inchangé ne remplace pas l'inventaire et ne lance aucune recorrélation, INV-14-S1), et la réactivation d'un abonnement ne rejoue pas les signaux corrélés pendant sa suspension (ABO-07-S2, J7). La sélection des impacts publiés est un fait observé [EXISTANT — `CorrelationDeterministe#aPublier`] ; l'absence de rejeu à la réactivation est [EXIGENCE] — ABO-07-S2 ; `chain/SubscriptionTest#abo07S1EtS2SuspensionPuisReactivationSansRejeu`, parcours `e2e/tests/chaine-automatisee.spec.ts` (PI-4 de `automatiser-chaine-veille`, intégration du 2026-11-19).
 
 ## Questions ouvertes
@@ -287,6 +340,10 @@ Interprétations du changement `diffuser-alertes-et-digests` : la spec de réfé
 | Q-4 | La cible « alerte en moins d'une heure » est-elle validée ? | non : cible qualité | Product Owner |
 | Q-5 | Les résumés doivent-ils reprendre les actualités de la veille web (ALR-04-S1 « résumé hebdomadaire de l'actualité ») ? | ouverte [QUESTION] : aujourd'hui seuls les éléments ayant un impact de sécurité sont diffusés [EXISTANT — `ResumesPeriodiques`, `alerting/ResumesPeriodiquesTest`] | Product Owner |
 | Q-6 | Le plafond au-delà duquel le résumé IA d'une alerte est omis (ALR-05-S1) est-il mensuel ou journalier (instance et espace, IAG-03 de `passerelle-ia`) ? | répondue le 2026-12-08 : journalier (instance et espace), comme IAG-03 de `passerelle-ia` ; le scénario ALR-05-S1 de la spec de référence le dit, le code l'applique (`io.argos.aigateway.QuotasIa`, état `PLAFOND_ATTEINT` de `ResumeIa`) [DÉCISION] | porteur du projet |
+| Q-7 | Les délais entre deux tentatives d'envoi (1, 2, 4 puis 8 minutes) sont-ils des exigences ? (Q-1 de `borner-envoi-et-liens-des-alertes`) | répondue le 2026-12-24 : oui, à leur valeur (ALR-14) [DÉCISION] | porteur du projet |
+| Q-8 | Le plafond de 30 minutes du délai (`argos.alerting.envoi.delai-max`) est-il à exiger ? (Q-2 du même changement) | répondue le 2026-12-24 : non, simple réglage [DÉCISION] | porteur du projet |
+| Q-9 | La limite de cinq tentatives vaut-elle pour tout e-mail ? (Q-3 du même changement) | répondue le 2026-12-24 : oui, alerte, résumé, rappel et annonce (ALR-13) [DÉCISION] | porteur du projet |
+| Q-10 | Quelles sources pour ALR-02 et ALR-03 ? (Q-4 du même changement) | répondue le 2026-12-25 : la décision du porteur de ce jour, qui confirme les deux exigences [DÉCISION] | porteur du projet |
 
 ## Traçabilité
 
@@ -296,13 +353,16 @@ Interprétations du changement `diffuser-alertes-et-digests` : la spec de réfé
 | ALR-02 | ALR-02-S1 | DC-1 | 2.2 | `alerting/AlertesTest#alr02S1CorrespondanceAVerifierSansAlerteEtVisibleDansLeFil` |
 | ALR-03 | ALR-03-S1 | DC-1 | 2.1, 2.3 | `alerting/AlertesTest#alr03S1SignalTouchantTroisProjetsUneSeuleAlerte`, `alerting/AlertesTest#cleDIdempotenceUniqueParSignalCompteEtCanal` |
 | ALR-04 | ALR-04-S1, ALR-04-S2 | DC-1 | 3.1 | `alerting/AlertesTest#alr04S1ResumeHebdomadaireAvecSources`, `alerting/AlertesTest#alr04S2RienDeNouveauAucunResume`, `alerting/ResumesPeriodiquesTest#horairesDesResumesConformesALaDecisionQ3` (signaux de sécurité ; Q-5) |
-| ALR-05 | ALR-05-S1 | DC-1 | 2.4 | `alerting/AlertesTest#alr05S1PlafondIaAtteintAlerteEnvoyeeSansResume`, `alerting/AlertesTest#qs10IaIndisponibleRefuseeOuTropLenteNeRetientPasLAlerte` |
-| ALR-06 | ALR-06-S1, ALR-06-S2 | DC-1 | 1.1, 3.2, 3.3 | `alerting/AlertesTest#alr01S1EtAlr06S1FailleCritiqueSurUnProjetSuiviEnvoyeeParEmail`, `alerting/EchecSmtpTest`, `alerting/RelaisMuetTest`, `alerting/AlertesTest#contratDuClientDesktopListeRemiseEtCloisonnement`, `alerting/AlertesTest#contratOpenApiDesAlertes`, `alerting/AlertesTest#rlsUnCompteNeVoitQueSesAlertes`, `alerting/AlertesTest#cloisonnementLesProjetsCitesSontCeuxDesEspacesDuDestinataire` |
-| ALR-07 | ALR-07-S1, ALR-07-S2 | `automatiser-chaine-veille` : D5, DC-5 | 3.4 (de ce changement) | `alerting/AlertesImpactsTraitesTest` — vérifié le 2026-11-19 (intégration) |
+| ALR-05 | ALR-05-S1 à ALR-05-S3 | DC-1 | 2.4 | `alerting/AlertesTest#alr05S1PlafondIaAtteintAlerteEnvoyeeSansResume`, `alerting/AlertesTest#alr05S2ResumeIaIndisponibleOuTropLent`, `alerting/AlertesTest#alr05S3ResumeIaRefuse`, `alerting/AlertesTest#qs10IaIndisponibleRefuseeOuTropLenteNeRetientPasLAlerte` |
+| ALR-06 | ALR-06-S1 à ALR-06-S4 | DC-1 ; DF-ALR-5 | 1.1, 3.2, 3.3 | `alerting/AlertesTest#alr01S1EtAlr06S1FailleCritiqueSurUnProjetSuiviEnvoyeeParEmail`, `alerting/EchecSmtpTest`, `alerting/RelaisMuetTest`, `alerting/AlertesTest#alr06S3AlerteMiseADispositionDuPoste`, `alerting/AlertesTest#alr06S4AlerteDUnAutreCompte`, `alerting/AlertesTest#contratOpenApiDesAlertes`, `alerting/AlertesTest#rlsUnCompteNeVoitQueSesAlertes`, `alerting/AlertesTest#cloisonnementLesProjetsCitesSontCeuxDesEspacesDuDestinataire` |
+| ALR-07 | ALR-07-S1 à ALR-07-S4 | `automatiser-chaine-veille` : D5, DC-5 ; DF-ALR-2, DF-ALR-5 | 3.4 (de ce changement) | `alerting/AlertesImpactsTraitesTest` (méthodes `alr07S1…` à `alr07S4…`) |
 | ALR-08 | ALR-08-S1 à ALR-08-S4 | `durcir-autorisations-et-debits` D2 | 2.1, 2.2 | `alerting/AdresseVerifieeTest` (adresse non vérifiée, vérifiée, modifiée, migration puis reconnexion) ; le nom de la méthode d'ALR-08-S4, `alr08S4CompteExistantAvantLaMigration`, diffère de l'intitulé du scénario et n'est pas renommé [DÉCISION — porteur du projet, 2026-12-08] |
-| ALR-09 | ALR-09-S1 à ALR-09-S3 | `alimenter-inventaire-et-completer-ihm` D5 | 4.1 à 4.3 | `alerting/LiensIhmTest` (`alr09S1LienDUnSignal`, `alr09S2LiensDuRadarEtDesOpportunites`), `alerting/AlertesTest`, `argos-ui/tests/liens-alertes.test.mjs` (ALR-09-S3), `argos-ui/tests/vues/signal.spec.ts` |
+| ALR-09 | ALR-09-S1 à ALR-09-S5 | `alimenter-inventaire-et-completer-ihm` D5 | 4.1 à 4.3 | `alerting/LiensIhmTest` (`alr09S1LienDUnSignal`, `alr09S2LiensDuRadarEtDesOpportunites`, `reg14S1LienDUneFicheReglementaire` pour ALR-09-S4, `alr09S5AdressePubliqueTermineeParUneBarreOblique`), `alerting/AlertesTest`, `argos-ui/tests/liens-alertes.test.mjs` (ALR-09-S3), `argos-ui/tests/vues/signal.spec.ts` |
 | ALR-10 | ALR-10-S1 à ALR-10-S3 | `2026-11-27-accelerer-requetes-chaudes` D4, D5, DC-2 | 3.1 | `chain/RequetesConstantesTest#alr09S1EvaluationEnNombreFixeDeRequetes` (S1 ; le nom de la méthode porte le préfixe `alr09`, sa Javadoc cite ALR-10-S1 : écart de nommage consigné) ; S2 : passage de `envoi.traiterEnAttente` dans l'outil `publier` d'`alerting/AlertesTest` et d'`alerting/AlertesImpactsTraitesTest` (aucune méthode ne porte S2 dans son nom) ; S3 : `alerting/AlertesTest#cloisonnementLesProjetsCitesSontCeuxDesEspacesDuDestinataire` |
 | ALR-11 | ALR-11-S1 à ALR-11-S5 | `limiter-alertes-aux-profils-actifs` D1, D2 ; DF-ALR-1 | 1.1, 1.2 | `alerting/AlertesProfilsActifsTest` (méthodes `alr11S1…` à `alr11S5…`) |
 | ALR-12 | ALR-12-S1, ALR-12-S2 | `limiter-alertes-aux-profils-actifs` D3 | 1.1, 1.2 | `alerting/AlertesProfilsActifsTest` (méthodes `alr12S1…`, `alr12S2…`) |
+| ALR-13 | ALR-13-S1 à ALR-13-S3 | `borner-envoi-et-liens-des-alertes` D1 ; DF-ALR-2 | 2.1 | `alerting/TentativesEnvoiTest` (méthodes `alr13S1…` à `alr13S3…`, `alr13LaLimiteVautPourChaqueNatureDeMessage`) |
+| ALR-14 | ALR-14-S1 à ALR-14-S3 | `borner-envoi-et-liens-des-alertes` D2 ; DF-ALR-2 | 2.2 | `alerting/TentativesEnvoiTest` (méthodes `alr14S1…` à `alr14S3…`) |
+| ALR-15 | ALR-15-S1 à ALR-15-S4 | `borner-envoi-et-liens-des-alertes` D4 ; DF-ALR-5 | 3.1, 3.2 | `alerting/AlertesTest` (méthodes `alr15S1…` à `alr15S4…`) |
 
 Tests : `argos-server/src/test/java/io/argos/alerting/`. Matrice détaillée : [`tasks.md`](/openspec/changes/archive/2026-11-16-diffuser-alertes-et-digests/tasks.md#matrice-de-traçabilité).

@@ -16,7 +16,7 @@ import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
 
 /**
- * Limite de débit par compte du catalogue des sujets (SUJ-02) : le limiteur compte une requête avant la validation de ses
+ * Limite de débit par compte du catalogue des sujets (SUJ-16) : le limiteur compte une requête avant la validation de ses
  * paramètres, une requête invalide consomme donc la limite et ne contourne pas le 429.
  */
 @QuarkusTest
@@ -44,21 +44,21 @@ class LimiteDebitSujetsTest {
         }
     }
 
-    /** Les requêtes à paramètre invalide comptent dans la limite : la suivante est refusée par un 429 avec son délai. */
+    /** SUJ-16-S4 : les requêtes à paramètre invalide comptent : la suivante est refusée par un 429 avec son délai. */
     @Test
-    void uneRequeteInvalideConsommeLaLimite() {
+    void suj16S4RequeteInvalideComptee() {
         for (int appel = 0; appel < LIMITE; appel++) {
             Api.enTantQue("jules").when().get("/api/v1/sujets?suivis=x").then().statusCode(400);
         }
 
         Api.enTantQue("jules").when().get("/api/v1/sujets?suivis=x").then().statusCode(429).header("Retry-After", "60")
                 .body("code", equalTo("LIMITE_DEBIT"));
-        Api.enTantQue("jules").when().get("/api/v1/sujets").then().statusCode(429);
+        Api.enTantQue("jules").when().get("/api/v1/sujets").then().statusCode(429).body("code", equalTo("LIMITE_DEBIT"));
     }
 
-    /** La limite est celle du compte : un autre compte n'est pas affecté. */
+    /** SUJ-16-S3 : la limite est celle du compte ; un autre compte est servi, le compte limité reste refusé. */
     @Test
-    void laLimiteEstCelleDuCompte() {
+    void suj16S3LimitePropreAuCompte() {
         for (int appel = 0; appel < LIMITE; appel++) {
             Api.enTantQue("ines").when().get("/api/v1/sujets?q=" + "x".repeat(SujetsResource.RECHERCHE_MAX + 1)).then()
                     .statusCode(400);
@@ -66,5 +66,6 @@ class LimiteDebitSujetsTest {
         Api.enTantQue("ines").when().get("/api/v1/sujets").then().statusCode(429);
 
         Api.enTantQue("alice").when().get("/api/v1/sujets").then().statusCode(200);
+        Api.enTantQue("ines").when().get("/api/v1/sujets").then().statusCode(429);
     }
 }

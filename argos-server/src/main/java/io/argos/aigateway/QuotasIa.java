@@ -23,14 +23,14 @@ import io.argos.horloge.LectureHeure;
  * Plafond journalier de l'instance (Q-1 : 1 000 appels), quota journalier par espace (Q-2 : 100
  * appels), quota journalier par compte pour les demandes explicites d'un utilisateur (20 appels) et
  * sous-budget des résumés de veille, part du quota d'espace réservée aux résumés produits en arrière-plan
- * (50 appels par espace, et par jour pour l'ensemble des éléments sans espace), paramétrables (IAG-03, IAG-06).
+ * (50 appels par espace, et par jour pour l'ensemble des éléments sans espace), paramétrables (IAG-03, IAG-06, IAG-18, IAG-19).
  * Le jour est celui du fuseau commun d'Argos ({@code argos.ia.fuseau}, par défaut celui des alertes).
  *
  * <p>Une réservation incrémente atomiquement, dans une seule transaction, le compteur de l'instance
  * et ceux de l'espace et du compte imputés, chacun seulement s'il est sous sa limite : deux demandes
  * simultanées ne peuvent pas dépasser une limite. Seuls les appels transmis au fournisseur sont
  * comptés : un refus de classification ne consomme rien, et une réservation est rendue
- * ({@link #liberer}) quand le fournisseur n'a pas pu être joint.
+ * ({@link #liberer}) quand Ollama n'a pas pu être joint ou que HEIMDALL refuse la demande avant l'inférence.
  */
 @ApplicationScoped
 public class QuotasIa {

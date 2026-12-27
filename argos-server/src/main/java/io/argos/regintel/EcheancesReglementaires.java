@@ -164,7 +164,10 @@ public class EcheancesReglementaires {
         return liste;
     }
 
-    /** De 1 à 10 jours distincts entre 0 et 365, triés du plus lointain au plus proche. */
+    /**
+     * Jours de rappel valides : de 1 à 10 valeurs entre 0 et 365, comptées avant le retrait des doublons, puis rendues
+     * sans doublon, de la plus lointaine à la plus proche.
+     */
     public static List<Integer> valider(List<Integer> jours) {
         if (jours == null || jours.isEmpty() || jours.size() > JOURS_RAPPEL_MAX) {
             throw new DonneeInvalide("DONNEE_INVALIDE", "Indiquez de 1 à 10 jours de rappel.", "rappelsJours");

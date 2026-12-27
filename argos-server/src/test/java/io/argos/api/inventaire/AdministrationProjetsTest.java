@@ -111,6 +111,26 @@ class AdministrationProjetsTest {
         Api.enTantQue("alice").when().delete(PROJETS + "/" + projet + "/repositories/" + second).then().statusCode(404);
     }
 
+    /** INV-12-S7 : un identifiant qu'aucun dépôt du projet ne porte est refusé, dépôt et inventaire restent en place. */
+    @Test
+    void inv12S7DetachementDUnDepotInconnu() {
+        UUID projet = UUID.fromString(creerPortail());
+        String sbom = Fixtures.cyclonedx("1.6", "2026-11-18T00:00:00Z", List.<String[]>of(new String[] {"left-pad",
+                "pkg:npm/left-pad@1.3.0"}), List.of("left-pad"));
+        assertEquals(StatutImport.IMPORTED, inventaire.importSbom(projet, sbom.getBytes(StandardCharsets.UTF_8), "ci").status());
+        UUID depot = baseDeTest.uuid("SELECT id FROM project_repository WHERE project_id = ?", projet);
+
+        Api.enTantQue("alice").when().delete(PROJETS + "/" + projet + "/repositories/" + UUID.randomUUID()).then().statusCode(404);
+
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM project_repository WHERE project_id = ? AND id = ?", projet, depot));
+        Api.enTantQue("alice").when().get(PROJETS + "/" + projet + "/inventory/components").then().statusCode(200)
+                .body("items.purl", contains("pkg:npm/left-pad@1.3.0"))
+                .body("items[0].repositories.id", contains(depot.toString()));
+
+        Api.enTantQue("alice").when().delete(PROJETS + "/" + projet + "/repositories/" + depot).then().statusCode(204);
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM project_repository WHERE project_id = ?", projet));
+    }
+
     @Test
     void inv12S4RoleInsuffisant() {
         Api.ajouterMembre("alice", espace.toString(), "hugo", "CONTRIBUTEUR");

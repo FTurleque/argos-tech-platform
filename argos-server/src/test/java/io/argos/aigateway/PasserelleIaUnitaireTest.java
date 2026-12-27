@@ -1,5 +1,6 @@
 package io.argos.aigateway;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -10,56 +11,42 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.ConnectException;
+import java.net.UnknownHostException;
 import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
 import java.nio.channels.UnresolvedAddressException;
-import java.util.ArrayList;
+import java.time.Duration;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
 
-import org.eclipse.microprofile.config.Config;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.alerting.ResumeIaPasserelle;
 import io.argos.audit.JournalAppelsIa;
+import io.argos.commun.http.LectureTropLongue;
 import io.argos.testsupport.JournalCapture;
 import io.argos.testsupport.Substitution;
 import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import io.smallrye.config.PropertiesConfigSource;
-import io.smallrye.config.SmallRyeConfigBuilder;
 
 /**
  * Passerelle IA hors du conteneur (changement {@code encadrer-appels-ia}, tâches 2.1 à 2.4) : ordre des contrôles,
  * refus, masquage, balisage des données, validation des sorties et trace de chaque demande, avec un fournisseur de
  * modèles, des quotas et un journal simulés en mémoire. Le format HTTP de l'API Ollama est vérifié par
- * {@code FournisseurOllamaTest} ; les compteurs de quotas, le registre des prompts en base et les droits du rôle
- * applicatif par {@code PasserelleIaTest}.
+ * {@code FournisseurOllamaTest} ; la trace des refus par {@code PasserelleIaRefusTest} ; les classes de données, les secrets
+ * et le masquage par {@code PasserelleIaDonneesTest} ; les compteurs de quotas, le registre des prompts en base et les
+ * droits du rôle applicatif par {@code PasserelleIaTest}.
  */
-class PasserelleIaUnitaireTest {
+class PasserelleIaUnitaireTest extends MontagePasserelleIa {
 
-    private static final String MODELE_PAR_DEFAUT = "qwen2.5:1.5b";
-    private static final String MODELE_FICHE = "qwen2.5:0.5b";
-    private static final int TAILLE_MAX_ENTREE = 8000;
-    private static final int JETONS_ENTREE = 42;
-    private static final int JETONS_SORTIE = 17;
+    private static final String PROPRIETE_BORNE = "argos.ia.jetons-sortie-max";
     private static final int LONGUEUR_EMPREINTE = 64;
     private static final int LONGUEUR_RESUME_TROP_LONG = 801;
     private static final int SORTIES_INVALIDES = 6;
-    private static final int PANNES_DU_FOURNISSEUR = 3;
-    private static final int ORDINAL_SOURCE = 100;
-    private static final int JETONS_SORTIE_MAX = 400;
-    private static final int JETONS_SORTIE_MAX_AVIS = 200;
+    private static final int PANNES_DU_FOURNISSEUR = 4;
     private static final int PROJETS_EN_TROP = 11;
-    private static final String COMPTEUR_REJETS = "argos.ia.sorties.rejetees";
     /** Repères placés dans les sorties et les entrées : aucun ne doit paraître au journal du serveur. */
     private static final String REPERE_SORTIE = "reperesortie";
     private static final String REPERE_ENTREE = "reperetitre";
@@ -67,131 +54,10 @@ class PasserelleIaUnitaireTest {
     /** Version des prompts de résumé renforcés pour le français et la fidélité (IAG-08). */
     private static final int VERSION_PROMPTS_RESUME = 4;
 
-    private FournisseurProgramme fournisseur;
-    private QuotasEnMemoire quotas;
-    private JournalEnMemoire journal;
-    private PasserelleIa passerelle;
-    private BornesSortieIa bornes;
-
-    @BeforeEach
-    void preparer() {
-        fournisseur = new FournisseurProgramme();
-        quotas = new QuotasEnMemoire();
-        journal = new JournalEnMemoire();
-        passerelle = new PasserelleIa();
-        passerelle.registre = new RegistrePrompts();
-        passerelle.quotas = quotas;
-        passerelle.fournisseur = fournisseur;
-        passerelle.journal = journal;
-        passerelle.json = new ObjectMapper();
-        passerelle.config = configuration(Map.of("argos.ia.modeles." + RegistrePrompts.FICHE_REGLEMENTAIRE, MODELE_FICHE));
-        bornes = new BornesSortieIa();
-        bornes.registre = passerelle.registre;
-        bornes.config = configuration(Map.of("argos.ia.jetons-sortie-max." + RegistrePrompts.RESUME_AVIS,
-                Integer.toString(JETONS_SORTIE_MAX_AVIS)));
-        bornes.jetonsSortieMaxParDefaut = JETONS_SORTIE_MAX;
-        passerelle.bornes = bornes;
-        passerelle.active = true;
-        passerelle.modeleParDefaut = MODELE_PAR_DEFAUT;
-        passerelle.tailleMaxEntree = TAILLE_MAX_ENTREE;
-        passerelle.metriques = new SimpleMeterRegistry();
-    }
-
-    private static Config configuration(Map<String, String> proprietes) {
-        return new SmallRyeConfigBuilder().withSources(new PropertiesConfigSource(proprietes, "essai", ORDINAL_SOURCE)).build();
-    }
-
-    /** Fournisseur de modèles simulé : requêtes reçues, sortie ou panne programmée. */
-    private static final class FournisseurProgramme implements FournisseurModele {
-
-        private final List<Requete> requetes = new ArrayList<>();
-        private String sortie;
-        private boolean coupeeALaBorne;
-        private IOException panne;
-
-        @Override
-        public String nom(String tache) {
-            return "OLLAMA";
-        }
-
-        @Override
-        public Reponse executer(Requete requete) throws IOException {
-            requetes.add(requete);
-            if (panne != null) {
-                throw panne;
-            }
-            return new Reponse(sortie, requete.modele(), JETONS_ENTREE, JETONS_SORTIE, BigDecimal.ZERO, coupeeALaBorne);
-        }
-    }
-
-    /** Quotas simulés : plafond de l'instance, espaces et comptes épuisés, réservations et restitutions comptées. */
-    private static final class QuotasEnMemoire extends QuotasIa {
-
-        private final Set<UUID> espacesEpuises = new HashSet<>();
-        private final Set<UUID> comptesEpuises = new HashSet<>();
-        private boolean instanceEpuisee;
-        private int reservations;
-        private int restitutions;
-
-        @Override
-        public boolean disponible(UUID espaceId) {
-            return !instanceEpuisee && (espaceId == null || !espacesEpuises.contains(espaceId));
-        }
-
-        @Override
-        Reservation reserver(UUID espaceId, UUID compteId, DemandeIa.SousBudget sousBudget) {
-            reservations++;
-            if (instanceEpuisee) {
-                return Reservation.PLAFOND_INSTANCE;
-            }
-            if (espaceId != null && espacesEpuises.contains(espaceId)) {
-                return Reservation.QUOTA_ESPACE;
-            }
-            if (compteId != null && comptesEpuises.contains(compteId)) {
-                return Reservation.QUOTA_COMPTE;
-            }
-            return Reservation.ACCORDEE;
-        }
-
-        @Override
-        void liberer(UUID espaceId, UUID compteId, DemandeIa.SousBudget sousBudget) {
-            restitutions++;
-        }
-    }
-
-    /** Journal des appels simulé : garde les entrées en mémoire. */
-    private static final class JournalEnMemoire extends JournalAppelsIa {
-
-        private final List<Entree> entrees = new ArrayList<>();
-
-        @Override
-        public void enregistrer(Entree entree) {
-            entrees.add(entree);
-        }
-
-        long issues(String issue) {
-            return entrees.stream().filter(entree -> entree.issue().equals(issue)).count();
-        }
-    }
-
-    private FournisseurModele.Requete derniereRequete() {
-        assertFalse(fournisseur.requetes.isEmpty(), "une requête doit avoir été transmise au fournisseur");
-        return fournisseur.requetes.get(fournisseur.requetes.size() - 1);
-    }
-
     private ResumeIaPasserelle resumeAlerte() {
         ResumeIaPasserelle resume = new ResumeIaPasserelle();
         Substitution.remplacer(resume, "passerelle", passerelle);
         return resume;
-    }
-
-    private static DemandeIa resume(UUID espace, EntreeIa... entrees) {
-        return new DemandeIa(RegistrePrompts.RESUME_ACTUALITE, espace, List.of(entrees), List.of("https://exemple.test/a"));
-    }
-
-    private static DemandeIa avis(String titre) {
-        return new DemandeIa(RegistrePrompts.RESUME_AVIS, null, List.of(EntreeIa.publique("titre", titre)),
-                List.of("https://osv.dev/"));
     }
 
     private static DemandeIa fiche(List<String> sources) {
@@ -257,19 +123,42 @@ class PasserelleIaUnitaireTest {
         assertEquals(JETONS_SORTIE_MAX_AVIS, derniereRequete().jetonsSortieMax());
     }
 
-    /** IAG-07-S1 : une borne nulle ou négative, globale ou d'une tâche, empêche le démarrage (Ollama la lirait « sans limite »). */
+    /** IAG-07-S3 : une borne d'un jeton, globale puis propre à une tâche, n'empêche pas le démarrage. */
     @Test
-    void iag07S1BorneNonPositiveRefuseeAuDemarrage() {
-        bornes.exigerBornesPositives();
-
-        bornes.jetonsSortieMaxParDefaut = 0;
-        IllegalStateException globale = assertThrows(IllegalStateException.class, bornes::exigerBornesPositives);
-        assertTrue(globale.getMessage().contains("argos.ia.jetons-sortie-max"), globale.getMessage());
+    void iag07S3BorneDUnJetonAdmise() {
+        bornes.jetonsSortieMaxParDefaut = 1;
+        assertDoesNotThrow(bornes::exigerBornesPositives);
+        assertEquals(1, bornes.jetonsSortieMax(RegistrePrompts.RESUME_ALERTE));
 
         bornes.jetonsSortieMaxParDefaut = JETONS_SORTIE_MAX;
-        bornes.config = configuration(Map.of("argos.ia.jetons-sortie-max." + RegistrePrompts.RESUME_ALERTE, "-1"));
-        IllegalStateException parTache = assertThrows(IllegalStateException.class, bornes::exigerBornesPositives);
-        assertTrue(parTache.getMessage().contains(RegistrePrompts.RESUME_ALERTE), parTache.getMessage());
+        bornes.config = configuration(Map.of(PROPRIETE_BORNE + "." + RegistrePrompts.RESUME_ALERTE, "1"));
+        assertDoesNotThrow(bornes::exigerBornesPositives);
+        assertEquals(1, bornes.jetonsSortieMax(RegistrePrompts.RESUME_ALERTE));
+    }
+
+    /**
+     * IAG-07-S4 : une borne nulle ou négative, globale ou d'une tâche, empêche le démarrage (Ollama la lirait « sans
+     * limite ») avec un message qui nomme la propriété et la tâche.
+     */
+    @Test
+    void iag07S4BorneNulleOuNegativeRefuseeAuDemarrage() {
+        bornes.exigerBornesPositives();
+        List<String> taches = passerelle.registre.tous().stream().map(PromptIa::tache).toList();
+
+        for (int borne : new int[] {0, -1}) {
+            bornes.jetonsSortieMaxParDefaut = borne;
+            bornes.config = configuration(Map.of());
+            String globale = assertThrows(IllegalStateException.class, bornes::exigerBornesPositives).getMessage();
+            assertTrue(globale.contains(PROPRIETE_BORNE), globale);
+            assertTrue(taches.stream().anyMatch(globale::contains), globale);
+
+            bornes.jetonsSortieMaxParDefaut = JETONS_SORTIE_MAX;
+            bornes.config = configuration(Map.of(PROPRIETE_BORNE + "." + RegistrePrompts.RESUME_ALERTE,
+                    Integer.toString(borne)));
+            String parTache = assertThrows(IllegalStateException.class, bornes::exigerBornesPositives).getMessage();
+            assertTrue(parTache.contains(PROPRIETE_BORNE), parTache);
+            assertTrue(parTache.contains(RegistrePrompts.RESUME_ALERTE), parTache);
+        }
     }
 
     /** IAG-07-S2 : une sortie coupée à la borne n'est plus du JSON conforme : rejetée, tracée avec ses jetons. */
@@ -286,20 +175,25 @@ class PasserelleIaUnitaireTest {
     }
 
     /**
-     * IAG-07-S2 : une sortie que le fournisseur signale arrêtée à la borne est rejetée même quand son JSON est complet
+     * IAG-07-S5 : une sortie que le fournisseur signale arrêtée à la borne est rejetée même quand son JSON est complet
      * et conforme ; la même sortie, sans ce signal, est diffusée.
      */
     @Test
-    void iag07S2SortieCoupeeALaBorneRejeteeMemeAvecUnJsonComplet() {
+    void iag07S5SortieCompleteArreteeALaBorneRejetee() {
         fournisseur.sortie = "{\"resume\": \"Le paquet glob permet de contourner l'option d'exclusion.\"}";
 
-        assertEquals(ReponseIa.Issue.PRODUIT, passerelle.demander(avis("glob CLI: Command injection")).issue());
+        ReponseIa entiere = passerelle.demander(avis("glob CLI: Command injection"));
+        assertEquals(ReponseIa.Issue.PRODUIT, entiere.issue());
+        assertEquals("Le paquet glob permet de contourner l'option d'exclusion.", entiere.champ("resume"));
+        assertEquals(JETONS_SORTIE_MAX_AVIS, derniereRequete().jetonsSortieMax(), "la demande porte sa borne");
 
         fournisseur.coupeeALaBorne = true;
         ReponseIa reponse = passerelle.demander(avis("glob CLI: Command injection"));
 
         assertEquals(ReponseIa.Issue.SORTIE_INVALIDE, reponse.issue());
         assertTrue(reponse.champs().isEmpty(), "aucun résumé coupé diffusé");
+        assertNull(reponse.mention());
+        assertEquals(2, journal.entrees.size(), "une ligne par demande");
         assertEquals(1, journal.issues("SORTIE_INVALIDE"));
         assertEquals(1.0, rejets(RegistrePrompts.RESUME_AVIS, "COUPEE_A_LA_BORNE"));
         assertEquals(1, journal.entrees.stream().filter(entree -> entree.issue().equals("SORTIE_INVALIDE")
@@ -459,9 +353,37 @@ class PasserelleIaUnitaireTest {
         }
     }
 
+    /**
+     * IAG-08-S4 à IAG-08-S8 : la passerelle applique les seuils de langue que {@code LangueSortieTest} fixe ; un texte
+     * rejeté l'est sous le motif LANGUE, un texte sous le seuil est rendu.
+     */
+    @Test
+    void iag08S4AS8SeuilsDeLangueAppliquesParLaPasserelle() {
+        List<String> refuses = List.of(LangueSortieTest.SIX_MOTS_SANS_MARQUE, LangueSortieTest.TROIS_ANGLAIS_DEUX_FRANCAIS);
+        for (String refuse : refuses) {
+            double avant = rejets(RegistrePrompts.RESUME_AVIS, "LANGUE");
+            fournisseur.sortie = "{\"resume\": \"" + refuse + "\"}";
+
+            assertEquals(ReponseIa.Issue.SORTIE_INVALIDE, passerelle.demander(avis("Avis")).issue(), refuse);
+            assertEquals(avant + 1, rejets(RegistrePrompts.RESUME_AVIS, "LANGUE"), refuse);
+        }
+        for (String admis : List.of(LangueSortieTest.CINQ_MOTS_SANS_MARQUE, LangueSortieTest.SIX_MOTS_UNE_MARQUE,
+                LangueSortieTest.TROIS_ANGLAIS_TROIS_FRANCAIS)) {
+            fournisseur.sortie = "{\"resume\": \"" + admis + "\"}";
+
+            assertEquals(admis, passerelle.demander(avis("Avis")).champ("resume"));
+        }
+        fournisseur.sortie = "{\"domaine\": [1], \"confiance\": [1], \"justification\": \"" + LangueSortieTest.DEUX_ANGLAIS
+                + "\"}";
+        assertTrue(passerelle.demander(new DemandeIa(RegistrePrompts.DOMAINE_REGLEMENTAIRE, null,
+                List.of(EntreeIa.publique("titre", "Avis"), EntreeIa.publique("domaines", "1. Fiscalité")), List.of()))
+                .produit(), "champ autre qu'un résumé, deux marqueurs anglais");
+        assertEquals(refuses.size(), journal.issues("SORTIE_INVALIDE"));
+    }
+
     // ------------------------------------------------------------------ 2.2 IAG-02, QS-09
 
-    /** IAG-02-S1, QS-09 : une entrée CONFIDENTIAL ou RESTRICTED est refusée sans envoi et le refus est journalisé. */
+    /** IAG-02-S1, QS-09 : une entrée CONFIDENTIAL est refusée sans envoi et le refus est journalisé. */
     @Test
     void iag02S1DonneeConfidentielleRefuseeSansEnvoiEtJournalisee() {
         fournisseur.sortie = "{\"resume\": \"ne doit pas être produit\"}";
@@ -469,14 +391,11 @@ class PasserelleIaUnitaireTest {
 
         ReponseIa reponse = passerelle.demander(resume(espace, EntreeIa.publique("titre", "Avis"),
                 new EntreeIa("texte", "Plan de remédiation interne", ClasseDonnee.CONFIDENTIAL)));
-        ReponseIa restreint = passerelle.demander(resume(espace,
-                new EntreeIa("texte", "Rapport d'audit", ClasseDonnee.RESTRICTED)));
 
         assertEquals(ReponseIa.Issue.REFUS_CLASSE, reponse.issue());
-        assertEquals(ReponseIa.Issue.REFUS_CLASSE, restreint.issue());
         assertTrue(reponse.champs().isEmpty());
         assertTrue(fournisseur.requetes.isEmpty(), "aucune donnée envoyée au fournisseur");
-        assertEquals(2, journal.entrees.stream().filter(entree -> entree.issue().equals("REFUS_CLASSE")
+        assertEquals(1, journal.entrees.stream().filter(entree -> entree.issue().equals("REFUS_CLASSE")
                 && espace.equals(entree.espaceId()) && entree.jetonsEntree() == 0).count());
         assertEquals(0, quotas.reservations, "un refus ne consomme aucun quota");
     }
@@ -516,27 +435,6 @@ class PasserelleIaUnitaireTest {
 
         assertSame(imprevue, assertThrows(IllegalArgumentException.class,
                 () -> passerelle.demander(resume(null, EntreeIa.publique("titre", "Quarkus 3.40 LTS")))));
-    }
-
-    /** Q-4 : un secret est refusé sans envoi ; une adresse électronique est masquée avant l'envoi. */
-    @Test
-    void secretsRefusesEtDonneesPersonnellesMasquees() {
-        fournisseur.sortie = "{\"resume\": \"Résumé.\"}";
-
-        ReponseIa secret = passerelle.demander(resume(null,
-                EntreeIa.publique("texte", "Configuration : token=ghp_abcdefghijklmnopqrstuvwxyz0123456789")));
-        assertEquals(ReponseIa.Issue.REFUS_DONNEE_SENSIBLE, secret.issue());
-        assertTrue(fournisseur.requetes.isEmpty(), "aucun secret envoyé au fournisseur");
-        assertEquals(1, journal.issues("REFUS_DONNEE_SENSIBLE"));
-
-        ReponseIa masque = passerelle.demander(resume(null,
-                EntreeIa.publique("texte", "Écrire à alice.martin@exemple.fr pour signaler la faille.")));
-        assertTrue(masque.produit());
-        String envoye = derniereRequete().message();
-        assertFalse(envoye.contains("alice.martin"), envoye);
-        assertTrue(envoye.contains("[courriel masqué]"), envoye);
-        assertEquals(1, journal.entrees.stream()
-                .filter(entree -> entree.issue().equals("PRODUIT") && entree.donneesMasquees() == 1).count());
     }
 
     /** R-11 : le contenu externe reste entre balises de données, sans pouvoir fermer sa balise ni entrer dans les consignes. */
@@ -590,9 +488,9 @@ class PasserelleIaUnitaireTest {
         assertTrue(passerelle.demander(resume(libre, EntreeIa.publique("titre", "Avis"))).produit());
     }
 
-    /** IAG-03 : le plafond de l'instance atteint refuse toute demande, sans appel. */
+    /** IAG-03-S3 : le plafond de l'instance atteint refuse toute demande, sans appel. */
     @Test
-    void plafondDeLInstanceAtteintRefuseToutAppel() {
+    void iag03S3PlafondDeLInstanceAtteintRefuseToutAppel() {
         fournisseur.sortie = "{\"resume\": \"Résumé.\"}";
         quotas.instanceEpuisee = true;
 
@@ -600,33 +498,37 @@ class PasserelleIaUnitaireTest {
         assertFalse(resumeAlerte().budgetDisponible());
         ReponseIa reponse = passerelle.demander(resume(null, EntreeIa.publique("titre", "Avis")));
         assertEquals(ReponseIa.Issue.PLAFOND_INSTANCE, reponse.issue());
+        assertEquals(ReponseIa.Issue.PLAFOND_INSTANCE,
+                passerelle.demander(resume(UUID.randomUUID(), EntreeIa.publique("titre", "Avis"))).issue(), "avec un espace");
         assertTrue(fournisseur.requetes.isEmpty());
+
+        quotas.instanceEpuisee = false;
+        assertTrue(passerelle.demander(resume(null, EntreeIa.publique("titre", "Avis"))).produit(), "servie sous le plafond");
+        assertEquals(1, fournisseur.requetes.size());
     }
 
-    /** IAG-03 : le quota épuisé du compte demandeur refuse sa demande sans appel ; un autre compte reste servi. */
+    /** IAG-18-S3 : le quota épuisé du compte demandeur refuse sa demande sans appel ; un autre compte reste servi. */
     @Test
-    void quotaDuCompteDemandeurEpuiseRefuseSansAppel() {
+    void iag18S3AutreCompteServiQuandUnCompteEstEpuise() {
         fournisseur.sortie = "{\"resume\": \"Résumé.\"}";
         UUID compte = UUID.randomUUID();
         quotas.comptesEpuises.add(compte);
 
-        ReponseIa reponse = passerelle.demander(new DemandeIa(RegistrePrompts.RESUME_ACTUALITE, null,
-                List.of(EntreeIa.publique("titre", "Avis")), List.of(), compte));
+        ReponseIa reponse = passerelle.demander(resumePourLeCompte(compte));
 
         assertEquals(ReponseIa.Issue.QUOTA_COMPTE, reponse.issue());
         assertTrue(reponse.plafondAtteint());
         assertTrue(fournisseur.requetes.isEmpty());
         assertEquals(1, journal.issues("QUOTA_COMPTE"));
-        assertTrue(passerelle.demander(new DemandeIa(RegistrePrompts.RESUME_ACTUALITE, null,
-                List.of(EntreeIa.publique("titre", "Avis")), List.of(), UUID.randomUUID())).produit(),
-                "un autre compte reste servi");
+        assertTrue(passerelle.demander(resumePourLeCompte(UUID.randomUUID())).produit(), "un autre compte reste servi");
+        assertEquals(1, fournisseur.requetes.size(), "l'appel de l'autre compte est transmis au fournisseur");
     }
 
     /** Un fournisseur injoignable, en erreur ou trop lent donne un refus INDISPONIBLE, sans exception vers l'appelant. */
     @Test
     void fournisseurIndisponibleOuTropLentDonneUnRefusSansException() {
         for (IOException panne : List.of(new IOException("Ollama a répondu 404"), new IOException("Ollama a répondu 500"),
-                new HttpTimeoutException("réponse trop lente"))) {
+                new HttpTimeoutException("réponse trop lente"), new LectureTropLongue(Duration.ofSeconds(1)))) {
             fournisseur.panne = panne;
             assertEquals(ReponseIa.Issue.INDISPONIBLE,
                     passerelle.demander(resume(null, EntreeIa.publique("titre", "Avis"))).issue(), panne.getMessage());
@@ -655,6 +557,21 @@ class PasserelleIaUnitaireTest {
         assertEquals(ReponseIa.Issue.INDISPONIBLE,
                 passerelle.demander(resume(UUID.randomUUID(), EntreeIa.publique("titre", "Avis"))).issue());
         assertEquals(1, quotas.restitutions);
+    }
+
+    /** Une panne déclarée comptée garde la réservation, même causée par une connexion impossible (HEIMDALL, BE-0052). */
+    @Test
+    void reservationGardeeApresUnePanneComptee() {
+        for (IOException cause : List.of(new ConnectException("refus"), new HttpConnectTimeoutException("délai de connexion"),
+                new IOException(new UnresolvedAddressException()), new UnknownHostException("heimdall"))) {
+            fournisseur.panne = new FournisseurModele.PanneComptee("aucune réponse de HEIMDALL", cause);
+
+            assertEquals(ReponseIa.Issue.INDISPONIBLE,
+                    passerelle.demander(resume(UUID.randomUUID(), EntreeIa.publique("titre", "Avis"))).issue());
+            assertEquals(PasserelleIa.EtatFournisseur.INJOIGNABLE, passerelle.etatFournisseur());
+        }
+
+        assertEquals(0, quotas.restitutions, "aucun refus antérieur à l'inférence : la réservation reste comptée");
     }
 
     /** Un refus du fournisseur antérieur à toute inférence rend la réservation et répond « indisponible » (T05). */
@@ -687,6 +604,22 @@ class PasserelleIaUnitaireTest {
         assertNull(reponse.mention());
         assertEquals(1, journal.entrees.stream().filter(entree -> entree.tache().equals(RegistrePrompts.FICHE_REGLEMENTAIRE)
                 && entree.issue().equals("SORTIE_INVALIDE") && entree.jetonsSortie() == JETONS_SORTIE).count());
+    }
+
+    /** IAG-04-S2 : une sortie qui porte le champ obligatoire du schéma est rendue à l'appelant et tracée PRODUIT. */
+    @Test
+    void iag04S2SortieConformeRendueEtTracee() {
+        fournisseur.sortie = "{\"resume\": \"Quarkus 3.40 est une version LTS.\"}";
+
+        ReponseIa reponse = passerelle.demander(resume(null, EntreeIa.publique("titre", "Quarkus 3.40 LTS")));
+
+        assertEquals(List.of("resume"), derniereRequete().schema().get("required"), "champ exigé par le schéma");
+        assertEquals(ReponseIa.Issue.PRODUIT, reponse.issue());
+        assertEquals(Map.of("resume", "Quarkus 3.40 est une version LTS."), reponse.champs());
+        assertEquals(1, journal.entrees.size());
+        assertEquals("PRODUIT", journal.entrees.get(0).issue());
+        assertEquals(RegistrePrompts.RESUME_ACTUALITE, journal.entrees.get(0).tache());
+        assertEquals(JETONS_SORTIE, journal.entrees.get(0).jetonsSortie());
     }
 
     /** QS-15 : toute sortie non conforme au schéma est rejetée ; une sortie conforme est réduite aux champs du schéma. */
@@ -744,11 +677,6 @@ class PasserelleIaUnitaireTest {
                         + " flaw is in the library and can be used by attackers.\"}", "LANGUE"),
                 new SortieARejeter(actualite, "{\"resume\": \"" + REPERE_SORTIE + " 漏洞\"}", "LANGUE"),
                 new SortieARejeter(actualite, "{\"resume\": \"" + TITRE_REPERE + "\"}", "COPIE_ENTREE"));
-    }
-
-    private double rejets(String tache, String motif) {
-        Counter compteur = passerelle.metriques.find(COMPTEUR_REJETS).tags("tache", tache, "motif", motif).counter();
-        return compteur == null ? 0 : compteur.count();
     }
 
     /** IAG-09-S1 : chaque sortie rejetée est comptée une fois, sous sa tâche et son motif ; une sortie conforme, jamais. */

@@ -179,9 +179,9 @@ class BornesImportsTest {
         assertEquals(1, composants(), "inventaire en place conservé");
     }
 
-    /** INV-17-S5 : un document exactement au plafond est importé. */
+    /** INV-18-S5 : un document exactement au plafond est importé, avec tous ses composants. */
     @Test
-    void inv17S5DocumentAuPlafond() {
+    void inv18S5DocumentAuPlafond() {
         contributeur("paul");
         importerSbom("paul", sbom(COMPOSANTS_MAX)).statusCode(200).body("status", equalTo("IMPORTED"))
                 .body("components", equalTo(COMPOSANTS_MAX));

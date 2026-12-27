@@ -17,7 +17,7 @@ La date est celle de l'acceptation, ou de la proposition pour un ADR proposé.
 | BE-0028 | [Collecter les flux RSS/Atom et les pages surveillées dans le serveur Argos](../adr/BE-0028-collecteur-veille-web-integre.md) | Accepté | 2026-11-18 |
 | BE-0029 | [Servir la passerelle IA par un modèle local Ollama](../adr/BE-0029-passerelle-ia-ollama-local.md) | Accepté | 2026-11-18 |
 | BE-0030 | [Veille réglementaire validée par l'expert métier, domaines propres à chaque espace et données ouvertes JORF](../adr/BE-0030-veille-reglementaire-expert-metier.md) | Accepté | 2026-11-18 |
-| BE-0052 | [Servir les trois résumés par HEIMDALL, fournisseur local facultatif](../adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md) | Proposé | 2026-12-15 |
+| BE-0052 | [Servir les trois résumés par HEIMDALL, fournisseur local facultatif](../adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md) | Accepté | 2026-12-27 |
 | BE-0058 | [Veille des vulnérabilités : modèle canonique, OSV, SBOM CycloneDX, corrélation déterministe](../adr/BE-0058-veille-des-vulnerabilites-modele-osv-sbom-correlation.md) | Accepté | 2026-12-19 |
 | DATA-0054 | [PostgreSQL : stockage principal, recherche plein texte, migrations Flyway](../adr/DATA-0054-postgresql-stockage-recherche-et-migrations.md) | Accepté | 2026-12-19 |
 | DATA-0056 | [Conservation des données journalisées et purge isolée par règle](../adr/DATA-0056-conservation-et-purge-des-donnees-journalisees.md) | Accepté | 2026-12-19 |

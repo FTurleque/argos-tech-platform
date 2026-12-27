@@ -1,4 +1,4 @@
-// Sortie de l'état connecté, refus de compte (ACC-08-S4, ACC-09-S3, ACC-09-S4) et réponses arrivées après la session :
+// Sortie de l'état connecté, refus de compte (ACC-08-S4, ACC-09-S3, S4, S6, S7) et réponses arrivées après la session :
 // l'application entière, avec son `RouterView` et la garde de `installerSession`, à travers `session.ts` et un
 // fournisseur simulé.
 // Premier import : le pont desktop doit exister avant le chargement des modules de l'IHM.
@@ -164,7 +164,7 @@ describe('session expirée', () => {
     verifierExpirationDecriteParLeTitre(wrapper)
   })
 
-  test('ACC-09-S3 : un 401 sur une vue publique la laisse affichée, sans déplacer le focus plus tard', async () => {
+  test('ACC-09-S6 : un 401 sur une vue publique la laisse affichée, sans déplacer le focus plus tard', async () => {
     const { wrapper, router } = await ouvrirApplication('/a-propos')
 
     await expirerLaSession()
@@ -180,7 +180,7 @@ describe('session expirée', () => {
 })
 
 describe('session expirée sur l’écran « aucun compte »', () => {
-  test('ACC-09-S3 : sur l’écran « aucun compte », la connexion s’ouvre sans vue de retour, son titre au focus', async () => {
+  test('ACC-09-S7 : sur l’écran « aucun compte », la connexion s’ouvre sans vue de retour, son titre au focus', async () => {
     const { wrapper, router } = await ouvrirSurRefusDeCompte()
     placerLeFocus(wrapper, 'main button')
 
@@ -245,7 +245,7 @@ const annonce = (wrapper: VueWrapper): string => wrapper.get('.session output').
 
 // « À propos » reste affichée à l'expiration : l'en-tête dit l'état, que l'écran de connexion dit lui-même.
 describe('session expirée sur une vue qui reste affichée', () => {
-  test('ACC-09-S3 : le focus placé ailleurs ne bouge pas, et l’en-tête annonce l’état', async () => {
+  test('ACC-09-S6 : le focus placé ailleurs ne bouge pas, et l’en-tête annonce l’état', async () => {
     const { wrapper } = await ouvrirApplication('/a-propos')
     // La zone d'annonce précède son message : les aides techniques n'annoncent que ce qui change dans une zone en place.
     const zone = wrapper.get('.session output').element
@@ -273,7 +273,7 @@ describe('session expirée sur une vue qui reste affichée', () => {
 
 describe('focus à l’expiration sur une vue qui reste affichée', () => {
   test.each(ELEMENTS_RETIRES)(
-    'ACC-09-S3 : le focus de $element, retiré, passe au lien « Se connecter », décrit par l’état',
+    'ACC-09-S6 : le focus de $element, retiré, passe au lien « Se connecter », décrit par l’état',
     async ({ selecteur, adminPlateforme, afficher }) => {
       simulerInstance({ ...LECTURES, 'GET /api/v1/moi': { corps: { ...COMPTE, adminPlateforme } } })
       const { wrapper } = await ouvrirApplication('/a-propos')
@@ -291,7 +291,7 @@ describe('focus à l’expiration sur une vue qui reste affichée', () => {
     },
   )
 
-  test('ACC-09-S3 : sans élément focalisé, l’expiration ne pose aucun focus', async () => {
+  test('ACC-09-S6 : sans élément focalisé, l’expiration ne pose aucun focus', async () => {
     await ouvrirApplication('/a-propos')
     expect(document.activeElement).toBe(document.body)
 

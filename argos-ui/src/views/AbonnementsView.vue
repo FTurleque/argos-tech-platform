@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// « Abonnements » (ABO-13) : abonnements de l'utilisateur avec leur état (actif ou suspendu), suspension,
+// « Mes abonnements » (ABO-13) : abonnements de l'utilisateur avec leur état (actif ou suspendu), suspension,
 // réactivation et suppression d'un abonnement personnel (ABO-07, ABO-08). La suppression, définitive, est confirmée
 // dans la page avant l'appel. Le serveur décide des droits et renvoie l'état affiché. Une action remplace ou retire
 // le bouton utilisé : le focus passe à celui qui lui succède, sinon au titre. Un abonnement à un sujet que le catalogue

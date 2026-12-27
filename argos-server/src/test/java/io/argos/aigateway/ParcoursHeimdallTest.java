@@ -4,6 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 
@@ -12,9 +16,11 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.argos.aigateway.heimdall.FournisseurHeimdall;
 import io.argos.testsupport.JournalCapture;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
+import io.argos.testsupport.Substitution;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
@@ -53,6 +59,9 @@ class ParcoursHeimdallTest {
     PasserelleIa passerelle;
 
     @Inject
+    FournisseurHeimdall heimdall;
+
+    @Inject
     TestDb baseDeTest;
 
     @BeforeEach
@@ -73,7 +82,7 @@ class ParcoursHeimdallTest {
         return baseDeTest.count("SELECT count(*) FROM ia_appel WHERE fournisseur = ? AND issue = ?", fournisseur, issue);
     }
 
-    /** Les trois tâches de résumé sont produites par HEIMDALL, avec le jeton porteur ; Ollama ne reçoit rien. */
+    /** Les trois tâches de résumé sont produites par HEIMDALL, qui reçoit message, schéma et jeton ; Ollama ne reçoit rien. */
     @Test
     void lesTroisResumesPassentParHeimdall() {
         StubServer.programmer(RESUMES, Stub.succes(REPONSE_HEIMDALL));
@@ -90,6 +99,8 @@ class ParcoursHeimdallTest {
         assertEquals(3, recues.size());
         assertTrue(recues.stream().allMatch(recue -> recue.headers().entrySet().stream().anyMatch(entete ->
                 entete.getKey().equalsIgnoreCase("Authorization") && entete.getValue().contains("Bearer " + JETON))));
+        assertTrue(recues.stream().allMatch(recue -> recue.body().contains(TITRE) && recue.body().contains("\"responseSchema\"")),
+                "chaque demande porte le message et le schéma de sa tâche");
         assertTrue(StubServer.received(CHAT).isEmpty(), "Ollama ne reçoit aucun des trois résumés");
         assertEquals(3, journal("HEIMDALL", "PRODUIT"));
         assertEquals(3, appelsInstance());
@@ -127,6 +138,51 @@ class ParcoursHeimdallTest {
             assertEquals(1, appelsInstance(), "issue inconnue : le quota reste compté, statut " + statut);
             assertEquals(1, journal("HEIMDALL", "INDISPONIBLE"));
         }
+    }
+
+    /** Une réponse 200 illisible ou sans objet output est une panne : absence, quota compté, une seule émission, aucun repli. */
+    @Test
+    void reponseIllisibleDonneUneAbsenceEtLeQuotaResteCompte() {
+        for (String corps : List.of("pas du JSON", "{\"output\":\"texte\"}")) {
+            StubServer.reset();
+            baseDeTest.reset();
+            StubServer.programmer(RESUMES, Stub.succes(corps));
+
+            ReponseIa reponse = passerelle.demander(demande(RegistrePrompts.RESUME_ALERTE));
+
+            assertEquals(ReponseIa.Issue.INDISPONIBLE, reponse.issue(), corps);
+            assertTrue(reponse.champs().isEmpty(), corps);
+            assertEquals(1, StubServer.received(RESUMES).size(), corps);
+            assertTrue(StubServer.received(CHAT).isEmpty(), corps);
+            assertEquals(1, appelsInstance(), corps);
+            assertEquals(1, journal("HEIMDALL", "INDISPONIBLE"), corps);
+        }
+    }
+
+    /**
+     * HEIMDALL injoignable (connexion refusée) : absence, quota compté car aucun refus antérieur à l'inférence n'a été
+     * prononcé (BE-0052, point 4), aucun repli ; le journal du serveur garde la cause, sans jeton ni texte. Le port est
+     * réservé sans écoute le temps du test : aucun autre processus ne peut y répondre.
+     */
+    @Test
+    void heimdallInjoignableDonneUneAbsenceEtLeQuotaResteCompte() throws Exception {
+        try (Socket portSansEcoute = new Socket()) {
+            portSansEcoute.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0));
+            URI adresse = URI.create("http://127.0.0.1:" + portSansEcoute.getLocalPort() + "/v1/summaries");
+            try (Substitution substitution = Substitution.remplacer(heimdall, "resumes", adresse);
+                    JournalCapture trace = JournalCapture.demarrer()) {
+                ReponseIa reponse = passerelle.demander(demande(RegistrePrompts.RESUME_AVIS));
+
+                assertEquals(ReponseIa.Issue.INDISPONIBLE, reponse.issue());
+                assertTrue(trace.contient("java.net.ConnectException"), trace.texte());
+                assertFalse(trace.contient(JETON), trace.texte());
+                assertFalse(trace.contient(TITRE), trace.texte());
+            }
+        }
+        assertEquals(PasserelleIa.EtatFournisseur.INJOIGNABLE, passerelle.etatFournisseur());
+        assertTrue(StubServer.received(CHAT).isEmpty(), "aucun repli sur Ollama");
+        assertEquals(1, journal("HEIMDALL", "INDISPONIBLE"));
+        assertEquals(1, appelsInstance(), "HEIMDALL n'a prononcé aucun refus : le quota reste compté");
     }
 
     /** Refus antérieurs à l'inférence (400, 401, 403, 413, 415, 422, 429) : absence, et le quota est rendu. */

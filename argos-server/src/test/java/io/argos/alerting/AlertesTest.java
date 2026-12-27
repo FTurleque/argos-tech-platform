@@ -453,6 +453,44 @@ class AlertesTest {
                 .anyMatch(message -> message.getText().contains("Résumé (produit par l'IA, à vérifier sur les sources)")));
     }
 
+    @Test
+    void alr05S2ResumeIaIndisponibleOuTropLent() {
+        projet(spaceA, "app", LIB + "@1.2.0");
+        regle("alice", "email", "immediate", HAUTE);
+
+        resumeIa.configure(SimulatedResumeIa.Mode.UNAVAILABLE);
+        publier("GHSA-PANNE", LIB, "CRITICAL");
+        resumeIa.configure(SimulatedResumeIa.Mode.SLOW);
+        publier("GHSA-LENT", LIB, "CRITICAL");
+
+        assertEquals("INDISPONIBLE", etatIa("GHSA-PANNE"));
+        assertEquals("INDISPONIBLE", etatIa("GHSA-LENT"));
+        assertEquals(2, alertes("IMMEDIATE", "EMAIL", "ENVOYEE"));
+        assertEmailSansResume("GHSA-PANNE");
+        assertEmailSansResume("GHSA-LENT");
+    }
+
+    @Test
+    void alr05S3ResumeIaRefuse() {
+        projet(spaceA, "app", LIB + "@1.2.0");
+        regle("alice", "email", "immediate", HAUTE);
+        resumeIa.configure(SimulatedResumeIa.Mode.REFUSED);
+
+        publier("GHSA-REFUS", LIB, "CRITICAL");
+
+        assertEquals("REFUSE", etatIa("GHSA-REFUS"));
+        assertEquals(1, alertes("IMMEDIATE", "EMAIL", "ENVOYEE"));
+        assertEmailSansResume("GHSA-REFUS");
+    }
+
+    /** L'avis a donné un seul e-mail à alice, qui dit que le résumé IA n'est pas disponible. */
+    private void assertEmailSansResume(String externe) {
+        List<String> corps = mailbox.getMailsSentTo("alice@argos.test").stream()
+                .filter(message -> message.getSubject().contains(externe)).map(Mail::getText).toList();
+        assertEquals(1, corps.size(), externe);
+        assertTrue(corps.get(0).contains("Résumé IA non disponible."), corps.get(0));
+    }
+
     private String etatIa(String externe) {
         return baseDeTest.string("SELECT a.etat_resume_ia FROM alerte a JOIN signal s ON s.id = a.signal_id"
                 + " WHERE s.external_id = ?", externe);
@@ -501,38 +539,78 @@ class AlertesTest {
 
     // ------------------------------------------------------------------ 3.3 contrat desktop
 
-    @Test
-    void contratDuClientDesktopListeRemiseEtCloisonnement() {
+    /** Émet une alerte immédiate d'alice au canal du poste ; rend son identifiant. */
+    private String alerteDuPoste() {
         projet(spaceA, "app", LIB + "@1.2.0");
         regle("alice", "desktop", "immediate", HAUTE);
         publier("GHSA-POSTE", LIB, "CRITICAL");
+        return baseDeTest.string("SELECT id FROM alerte WHERE canal = 'DESKTOP' AND etat = 'EN_ATTENTE'");
+    }
 
-        String id = Api.enTantQue("alice").queryParam("canal", "desktop").queryParam("etat", "EN_ATTENTE")
+    @Test
+    void alr06S3AlerteMiseADispositionDuPoste() {
+        String id = alerteDuPoste();
+
+        Api.enTantQue("alice").queryParam("canal", "desktop").queryParam("etat", "EN_ATTENTE")
                 .when().get("/api/v1/alertes")
                 .then().statusCode(200)
                 .body("$", hasSize(1))
+                .body("[0].id", equalTo(id))
                 .body("[0].nature", equalTo("IMMEDIATE"))
                 .body("[0].canal", equalTo("DESKTOP"))
                 .body("[0].titre", equalTo("Vulnérabilité de test GHSA-POSTE"))
                 .body("[0].gravite", equalTo("CRITICAL"))
+                .body("[0].contenu.elements[0].projets", hasSize(1))
                 .body("[0].contenu.elements[0].projets[0].nom", equalTo("app"))
                 .body("[0].contenu.elements[0].lien", containsString("/#/signaux/"))
-                .body("[0].contenu.etatResumeIa", equalTo("DISPONIBLE"))
-                .extract().path("[0].id");
+                .body("[0].contenu.etatResumeIa", equalTo("DISPONIBLE"));
         assertTrue(mailbox.getMailsSentTo("alice@argos.test").isEmpty(), "aucun e-mail pour une règle desktop");
+    }
 
-        // Une alerte d'un autre compte est introuvable et la tentative est journalisée.
-        long refus = baseDeTest.count("SELECT count(*) FROM refus_acces");
+    @Test
+    void alr06S4AlerteDUnAutreCompte() {
+        String id = alerteDuPoste();
         Api.compte("jules");
+        long refus = baseDeTest.count("SELECT count(*) FROM refus_acces");
+
         Api.enTantQue("jules").when().get("/api/v1/alertes/" + id).then().statusCode(404);
-        Api.enTantQue("jules").when().post("/api/v1/alertes/" + id + "/remise").then().statusCode(404);
-        assertEquals(refus + 2, baseDeTest.count("SELECT count(*) FROM refus_acces"));
+
+        assertEquals(refus + 1, baseDeTest.count("SELECT count(*) FROM refus_acces"), "refus journalisé (ACC-06)");
         Api.enTantQue("jules").when().get("/api/v1/alertes").then().statusCode(200).body("$", hasSize(0));
+        Api.enTantQue("alice").when().get("/api/v1/alertes/" + id).then().statusCode(200);
+    }
+
+    @Test
+    void alr15S1RemiseConfirmee() {
+        String id = alerteDuPoste();
 
         Api.enTantQue("alice").when().post("/api/v1/alertes/" + id + "/remise")
                 .then().statusCode(200).body("etat", equalTo("ENVOYEE")).body("envoyeLe", notNullValue());
+
         Api.enTantQue("alice").queryParam("canal", "DESKTOP").queryParam("etat", "EN_ATTENTE")
                 .when().get("/api/v1/alertes").then().statusCode(200).body("$", hasSize(0));
+    }
+
+    @Test
+    void alr15S2RemiseConfirmeeUneSecondeFois() {
+        String id = alerteDuPoste();
+        String premiereRemise = Api.enTantQue("alice").when().post("/api/v1/alertes/" + id + "/remise")
+                .then().statusCode(200).body("envoyeLe", notNullValue()).extract().path("envoyeLe");
+
+        Api.enTantQue("alice").when().post("/api/v1/alertes/" + id + "/remise")
+                .then().statusCode(200).body("etat", equalTo("ENVOYEE")).body("envoyeLe", equalTo(premiereRemise));
+    }
+
+    @Test
+    void alr15S4AlerteDUnAutreCompte() {
+        String id = alerteDuPoste();
+        Api.compte("jules");
+        long refus = baseDeTest.count("SELECT count(*) FROM refus_acces");
+
+        Api.enTantQue("jules").when().post("/api/v1/alertes/" + id + "/remise").then().statusCode(404);
+
+        assertEquals(refus + 1, baseDeTest.count("SELECT count(*) FROM refus_acces"), "refus journalisé (ACC-06)");
+        assertEquals("EN_ATTENTE", baseDeTest.string("SELECT etat FROM alerte WHERE id = ?::uuid", id));
     }
 
     @Test
@@ -550,13 +628,19 @@ class AlertesTest {
     }
 
     @Test
-    void remiseRefuseePourUneAlerteEmail() {
+    void alr15S3AlerteDuCanalEmail() {
         projet(spaceA, "app", LIB + "@1.2.0");
         regle("alice", "email", "immediate", HAUTE);
         publier("GHSA-MAIL", LIB, "CRITICAL");
         String id = baseDeTest.string("SELECT id FROM alerte");
+        // En attente d'une nouvelle tentative d'envoi : l'état qu'une remise acceptée à tort changerait.
+        baseDeTest.exec("UPDATE alerte SET etat = 'EN_ATTENTE', envoye_le = NULL");
+
         Api.enTantQue("alice").when().post("/api/v1/alertes/" + id + "/remise")
                 .then().statusCode(409).body("code", equalTo("CANAL_NON_DESKTOP"));
+
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM alerte WHERE etat = 'EN_ATTENTE' AND envoye_le IS NULL"),
+                "alerte inchangée");
     }
 
     // ------------------------------------------------------------------ RLS sous argos_app

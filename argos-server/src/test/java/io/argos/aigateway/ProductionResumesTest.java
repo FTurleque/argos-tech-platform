@@ -24,6 +24,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.aigateway.ProductionResumes.Declenchement;
 import io.argos.testsupport.Api;
+import io.argos.testsupport.FilRetenu;
 import io.argos.testsupport.HorlogeReglable;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
@@ -48,6 +49,8 @@ class ProductionResumesTest {
     private static final String CHAT = "/ollama/api/chat";
     private static final String RESUME = "Quarkus 3.40 corrige plusieurs défauts.";
     private static final Duration ATTENTE_MAX = Duration.ofSeconds(30);
+    /** Sous-budget journalier des résumés de veille ({@code argos.ia.resumes.quota-jour}). */
+    private static final int SOUS_BUDGET = 50;
     /** Demandes envoyées d'un coup : plus que la file du profil de test ({@code %test.argos.ia.resumes.file}) et son fil. */
     private static final int DEMANDES_AU_DELA_DE_LA_FILE = 40;
 
@@ -74,6 +77,9 @@ class ProductionResumesTest {
 
     @ConfigProperty(name = "argos.ia.fuseau")
     ZoneId fuseau;
+
+    @ConfigProperty(name = "argos.ia.resumes.file")
+    int tailleFile;
 
     @ConfigProperty(name = "argos.ia.resumes.nouvel-essai")
     Duration nouvelEssai;
@@ -180,9 +186,62 @@ class ProductionResumesTest {
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_resume WHERE resume = 'Résumé antérieur.'"));
     }
 
-    /** Sous-budget : les résumés de veille s'arrêtent à leur part du quota d'espace sans priver les autres tâches. */
+    private void quotaDuJour(String portee, int appels) {
+        baseDeTest.exec("INSERT INTO ia_quota_jour (jour, portee, appels) VALUES (?, ?, ?)", LocalDate.now(fuseau), portee, appels);
+    }
+
+    private long appelsDe(String portee) {
+        return baseDeTest.count("SELECT coalesce(sum(appels), 0) FROM ia_quota_jour WHERE portee = ?", portee);
+    }
+
+    /** IAG-19-S1 : à 49 résumés, le cinquantième de l'espace est produit ; le suivant est refusé, le compteur reste à 50. */
     @Test
-    void sousBudgetDesResumesDeVeilleNePriveAucuneAutreTache() {
+    void iag19S1CinquantiemeResumeDeLEspaceProduit() {
+        UUID espace = Api.nouvelEspace("alice", "Espace au sous-budget");
+        String portee = QuotasIa.porteeResumesVeille(espace);
+        quotaDuJour(portee, SOUS_BUDGET - 1);
+        StubServer.programmer(CHAT, resumeProduit());
+
+        production.demander(demande(UUID.randomUUID(), espace, "Texte."));
+        attendreLaFin();
+
+        assertEquals(1, StubServer.received(CHAT).size(), "le cinquantième appel est transmis");
+        assertEquals(1, resumesConserves());
+        assertEquals(SOUS_BUDGET, appelsDe(portee));
+
+        production.demander(demande(UUID.randomUUID(), espace, "Autre texte."));
+        attendreLaFin();
+
+        assertEquals(1, StubServer.received(CHAT).size(), "aucun appel au-delà du sous-budget");
+        assertEquals(1, resumesConserves());
+        assertEquals(SOUS_BUDGET, appelsDe(portee));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE issue = 'QUOTA_ESPACE' AND espace_id = ?", espace));
+    }
+
+    /** IAG-19-S4 : le sous-budget épuisé d'un espace ne retient pas le résumé d'un élément d'un autre espace. */
+    @Test
+    void iag19S4SousBudgetDUnAutreEspaceIntact() {
+        UUID epuise = Api.nouvelEspace("alice", "Espace épuisé");
+        UUID libre = Api.nouvelEspace("carla", "Espace libre");
+        quotaDuJour(QuotasIa.porteeResumesVeille(epuise), SOUS_BUDGET);
+        StubServer.programmer(CHAT, resumeProduit());
+
+        production.demander(demande(UUID.randomUUID(), epuise, "Texte."));
+        attendreLaFin();
+        assertTrue(StubServer.received(CHAT).isEmpty(), "le sous-budget du premier espace est bien épuisé");
+
+        production.demander(demande(UUID.randomUUID(), libre, "Texte."));
+        attendreLaFin();
+
+        assertEquals(1, StubServer.received(CHAT).size(), "l'appel de l'autre espace est transmis");
+        assertEquals(1, resumesConserves());
+        assertEquals(1, appelsDe(QuotasIa.porteeResumesVeille(libre)));
+        assertEquals(SOUS_BUDGET, appelsDe(QuotasIa.porteeResumesVeille(epuise)));
+    }
+
+    /** IAG-19-S2 : les résumés de veille s'arrêtent à leur part du quota d'espace sans priver les autres tâches. */
+    @Test
+    void iag19S2SousBudgetDesResumesDeVeilleNePriveAucuneAutreTache() {
         UUID espace = Api.nouvelEspace("alice", "Espace du sous-budget");
         baseDeTest.exec("INSERT INTO ia_quota_jour (jour, portee, appels) VALUES (?, ?, 50)", LocalDate.now(fuseau),
                 QuotasIa.porteeResumesVeille(espace));
@@ -216,9 +275,9 @@ class ProductionResumesTest {
         assertEquals(0, baseDeTest.count("SELECT appels FROM ia_quota_jour WHERE portee = 'INSTANCE'"));
     }
 
-    /** Sous-budget des éléments sans espace : une portée commune, refus rendu comme plafond de l'instance. */
+    /** IAG-19-S3 : sous-budget des éléments sans espace, une portée commune, refus rendu comme plafond de l'instance. */
     @Test
-    void sousBudgetDesElementsSansEspaceRefuseCommePlafondDeLInstance() {
+    void iag19S3SousBudgetDesElementsSansEspaceRefuseCommePlafondDeLInstance() {
         baseDeTest.exec("INSERT INTO ia_quota_jour (jour, portee, appels) VALUES (?, ?, 50)", LocalDate.now(fuseau),
                 QuotasIa.RESUMES_VEILLE_SANS_ESPACE);
         StubServer.programmer(CHAT, resumeProduit());
@@ -256,9 +315,9 @@ class ProductionResumesTest {
         assertEquals(1, resumesConserves(), "l'espace dont le sous-budget est libre obtient le résumé");
     }
 
-    /** IAG-06-S3 : IA désactivée, la demande est tracée dans le journal une fois par clé, sans appel ni quota. */
+    /** IAG-01-S4 : IA désactivée, la demande est tracée dans le journal une fois par clé, sans appel ni quota. */
     @Test
-    void iaDesactiveeTraceeUneFoisParCleDansLeJournal() {
+    void iag01S4ResumeDeVeilleDemandeIaDesactiveeTraceUneFois() {
         UUID element = UUID.randomUUID();
         try (Substitution substitution = Substitution.remplacer(passerelle, "active", false)) {
             assertEquals(Declenchement.INACTIVE, production.demander(demande(element, null, "Texte.")));
@@ -269,7 +328,8 @@ class ProductionResumesTest {
         }
 
         assertEquals(2, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE tache = 'resume-actualite'"
-                + " AND issue = 'DESACTIVEE'"), "une ligne par clé distincte, pas une par consultation");
+                + " AND issue = 'DESACTIVEE' AND jetons_entree = 0 AND jetons_sortie = 0 AND cout_eur = 0"),
+                "une ligne par clé distincte, pas une par consultation");
         assertTrue(StubServer.received(CHAT).isEmpty());
         assertEquals(0, resumesConserves());
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM ia_quota_jour"), "aucun quota consommé");
@@ -433,21 +493,45 @@ class ProductionResumesTest {
         }
     }
 
-    /** File d'attente pleine : la demande est refusée, jamais exécutée sur le fil appelant. */
+    /**
+     * IAG-06-S6 : file pleine, la demande est refusée sans être exécutée sur le fil appelant ; elle est comptée
+     * FILE_PLEINE, sans requête au modèle ni ligne au journal, et la même clé redemandée ensuite est produite.
+     */
     @Test
-    void filePleineRefuseSansBloquerLAppelant() {
-        StubServer.programmer(CHAT, Stub.retenue(200, resumeProduit().body(), Map.of()));
-        int refusees = 0;
-        for (int rang = 0; rang < DEMANDES_AU_DELA_DE_LA_FILE; rang++) {
-            if (production.demander(demande(UUID.randomUUID(), null, "Texte " + rang)) == Declenchement.FILE_PLEINE) {
-                refusees++;
-            }
-        }
-        assertTrue(refusees > 0, "la file bornée refuse au-delà de sa capacité");
-        attendreRequeteRecue();
+    void iag06S6FilePleineFaitsSeulsSansTrace() {
+        UUID refuse = UUID.randomUUID();
+        double avant = compteurFilePleine();
         StubServer.programmer(CHAT, resumeProduit());
-        StubServer.liberer();
+        try (FilRetenu retenu = FilRetenu.retenir(executeur, ATTENTE_MAX)) {
+            for (int rang = 0; rang < tailleFile; rang++) {
+                assertEquals(Declenchement.DEMANDEE, production.demander(demande(UUID.randomUUID(), null, "Texte " + rang)));
+            }
+
+            assertEquals(Declenchement.FILE_PLEINE, production.demander(demande(refuse, null, "Texte refusé.")));
+
+            assertEquals(avant + 1, compteurFilePleine());
+            assertTrue(StubServer.received(CHAT).isEmpty(), "rien n'est exécuté sur le fil appelant");
+            assertEquals(0, baseDeTest.count("SELECT count(*) FROM ia_appel"));
+        }
         attendreLaFin();
+
+        assertEquals(tailleFile, StubServer.received(CHAT).size(), "une requête par clé acceptée, aucune pour la clé refusée");
+        assertEquals(tailleFile, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE issue = 'PRODUIT'"));
+        assertEquals(tailleFile, baseDeTest.count("SELECT count(*) FROM ia_appel"), "aucune ligne pour la clé refusée");
+        assertEquals(0, resumesDe(refuse));
+
+        assertEquals(Declenchement.DEMANDEE, production.demander(demande(refuse, null, "Texte refusé.")),
+                "aucun report : la consultation suivante redemande le résumé");
+        attendreLaFin();
+        assertEquals(1, resumesDe(refuse));
+    }
+
+    private double compteurFilePleine() {
+        return metriques.counter("argos.ia.resumes", "nature", NatureResume.ACTUALITE.name(), "issue", "FILE_PLEINE").count();
+    }
+
+    private long resumesDe(UUID element) {
+        return baseDeTest.count("SELECT count(*) FROM ia_resume WHERE element_id = ?", element);
     }
 
     /** IAG-06-S3 : une trace refusée par la file pleine n'est pas perdue, la demande suivante de la clé la confie. */

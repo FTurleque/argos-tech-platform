@@ -93,6 +93,21 @@ class ActualitesParThemeTest {
                 .body("items[0].contenu.fiable", equalTo(false));
     }
 
+    /** PRF-23-S5 : l'article d'une source web porte sa source, sa date, son lien et ses faits ; le champ « motifs » est absent. */
+    @Test
+    void prf23S5ActualiteDUneSourceWebSansMotif() {
+        jeu.actualite(source, "Article web", "Texte de l'article", "https://exemple.test/article", JOUR);
+
+        Api.enTantQue("lina").when().get(ACTUALITES).then().statusCode(200)
+                .body("total", equalTo(1))
+                .body("items[0].titre", equalTo("Article web"))
+                .body("items[0].sources.libelle", contains("Flux de test"))
+                .body("items[0].publieLe", equalTo(JOUR.toString()))
+                .body("items[0].lien", equalTo("https://exemple.test/article"))
+                .body("items[0].faits.extrait", equalTo("Texte de l'article"))
+                .body("items[0].containsKey('motifs')", equalTo(false));
+    }
+
     /** PRF-20 : la pagination atteint chaque élément, sans doublon, avec le total exact. */
     @Test
     void prf20PagesDisjointesEtTotalExact() {
@@ -310,8 +325,8 @@ class ActualitesParThemeTest {
     }
 
     /**
-     * PRF-16-S3, S4 : un article, une sortie et leurs motifs ; les articles d'abord, puis les sorties. Chaque élément porte sa
-     * source et ses motifs ; la sortie porte l'attribution TMDB, l'article le média qui le rapporte.
+     * PRF-16-S3, S4, PRF-23-S4 : un article, une sortie et leurs motifs ; les articles d'abord, puis les sorties.
+     * Chaque élément porte sa source et ses motifs ; la sortie porte l'attribution TMDB, l'article le média qui le rapporte.
      */
     @Test
     void prf16S3S4ContenuDesSections() {
