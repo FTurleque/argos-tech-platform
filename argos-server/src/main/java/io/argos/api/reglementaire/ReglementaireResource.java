@@ -273,7 +273,7 @@ public class ReglementaireResource {
     public FicheAnalyse fiche(@PathParam("id") UUID id) {
         Caller caller = access.authenticated();
         return fiches.detail(caller.accountId(), id).orElseThrow(() -> fiches.espaceDe(id).isPresent()
-                ? access.outOfScope() : new Introuvable("Fiche introuvable."));
+                ? access.outOfScope() : new Introuvable("Ressource introuvable."));
     }
 
     @PUT

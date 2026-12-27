@@ -7,7 +7,7 @@
 | Changements archivés | [`2026-11-17-suivre-veille-reglementaire`](/openspec/changes/archive/2026-11-17-suivre-veille-reglementaire/proposal.md) |
 | Changements archivés, suite | [`durcir-autorisations-et-debits`](/openspec/changes/archive/2026-11-25-durcir-autorisations-et-debits/proposal.md) (REG-09) ; [`fiabiliser-ma-veille`](/openspec/changes/archive/2026-12-06-fiabiliser-ma-veille/proposal.md) (REG-11) |
 | Changement archivé du 2026-12-13 | [`completer-le-parametrage`](/openspec/changes/archive/2026-12-13-completer-le-parametrage/proposal.md) (REG-12 à REG-14) |
-| Changement en cours | [`borner-listes-et-refus-de-la-veille-reglementaire`](/openspec/changes/borner-listes-et-refus-de-la-veille-reglementaire/proposal.md) (REG-01, REG-05 à REG-07 et REG-11 modifiées, REG-15 à REG-20) |
+| Changement archivé du 2026-12-27 | [`borner-listes-et-refus-de-la-veille-reglementaire`](/openspec/changes/archive/2026-12-27-borner-listes-et-refus-de-la-veille-reglementaire/proposal.md) (REG-01, REG-04 à REG-07, REG-09 et REG-11 modifiées, REG-15 à REG-24) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `reg-intel`, `source-ingestion`, `catalog`, `ai-gateway`, `scm-connector`, `alerting` (arc42 §5.4.3) |
 | Décision | [BE-0030](../architecture/adr/BE-0030-veille-reglementaire-expert-metier.md) (Accepté), qui remplace ADR-0018 |
@@ -77,19 +77,27 @@ Domaines, règles et experts configurés dans l'espace (aucun dictionnaire type 
 
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
-| Collecte quotidienne sans doublon ; relecture des trois derniers jours (archives publiées après le passage de la collecte) ; reprise du jour manqué, source `DEGRADE` en cas d'échec ; jour abandonné après cinq échecs consécutifs de ses archives ou hors de la fenêtre de reprise de 31 jours, rejouable par l'administrateur plateforme ; le rejeu prépare les fiches manquantes | REG-01 | BE-0030 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `CollecteReglementaire`, `regintel/CollecteReglementaireTest` |
+| Collecte quotidienne sans doublon ; reprise du jour manqué, source `DEGRADE` en cas d'échec ; le rejeu d'un jour prépare les fiches manquantes | REG-01 | BE-0030 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `CollecteReglementaire`, `regintel/CollecteReglementaireTest` |
 | Qualification par les règles de l'espace ; proposition IA marquée avec sa confiance si aucune règle ne s'applique (natures `LOI`, `ORDONNANCE`, `DECRET`, `ARRETE`, 20 propositions au plus par espace et par collecte) | REG-02 | BE-0058, BE-0030 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `Qualification`, `PreparationFiches`, `regintel/QualificationEtDatesTest` |
 | Date de publication et date d'effet distinctes ; « date à confirmer » sans date extraite ; date proposée par l'IA affichée comme proposition | REG-03 | BE-0030 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `DatesTexte`, `regintel/QualificationEtDatesTest` |
-| Fiche préparée et marquée « produit par l'IA » et « en attente de validation » ; sans IA, préparée sans résumé | REG-04 | IAG-04, BE-0029 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `AnalyseIa`, `chain/VeilleReglementaireTest` |
-| Fiche visible des seuls experts de ses domaines avant validation ; corrections et décisions historisées | REG-05 | PRF-06 | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; RLS V16, `ExpertiseFiches`, `chain/VeilleReglementaireTest` |
-| Suivi nouveau → en analyse → sans impact / impact produit → spécifié → livré ; « spécifié » exige une demande d'évolution | REG-06 | BE-0030 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `CycleVie`, `regintel/QualificationEtDatesTest` |
-| Calendrier des fiches validées ; rappels J-90, J-30, J-7, réglables par espace ; un rappel manqué le jour exact part dans les trois jours suivants, une seule fois ; le lien du rappel ouvre la fiche de l'espace, le texte officiel figure parmi ses sources | REG-07, REG-14 | Q-2 ; décision du porteur, 2026-12-13 | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `EcheancesReglementaires`, `RappelsReglementaires`, `chain/VeilleReglementaireTest` |
+| Fiche préparée, « en attente de validation », avec la mention `produit par l'IA` tant que son résumé vient du modèle ; sans IA, préparée sans résumé | REG-04 | IAG-04, BE-0029 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `AnalyseIa`, `chain/VeilleReglementaireTest` |
+| Fiche visible des seuls experts de ses domaines avant validation ; corrections et décisions historisées ; une fiche décidée ne se corrige, ne se valide ni ne se rejette plus (409 `FICHE_DECIDEE`) | REG-05 | PRF-06 | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; RLS V16, `ExpertiseFiches`, `chain/VeilleReglementaireTest`, `chain/RefusVeilleReglementaireTest` |
+| Suivi nouveau → en analyse → sans impact / impact produit → spécifié → livré ; il commence à la validation de la fiche, et seul un expert le fait avancer | REG-06 | BE-0030 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `CycleVie`, `regintel/QualificationEtDatesTest` |
+| Calendrier des fiches validées ; rappels J-90, J-30 et J-7 par défaut, réglables par espace ; le lien du rappel ouvre la fiche de l'espace, le texte officiel figure parmi ses sources | REG-07, REG-14 | Q-2 ; décision du porteur, 2026-12-13 | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `EcheancesReglementaires`, `RappelsReglementaires`, `chain/VeilleReglementaireTest` |
 | Lien vers une demande d'évolution GitHub ou GitLab | REG-08 | Q-3 | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `DemandesEvolution`, `scm/DemandesEvolutionTest` |
-| La visibilité de la fiche, l'expertise de l'appelant et l'état « impact produit » sont contrôlés avant tout appel à la forge, dans une transaction terminée avant l'appel, puis de nouveau dans la transaction d'écriture ; un appelant non autorisé reçoit la réponse d'une fiche inexistante (non-membre) ou un refus pour rôle insuffisant, sans requête vers la forge ni consommation du quota du jeton du serveur | REG-09 | AUD-SEC-22 ; REG-08 ; ACC-03, ACC-04 | [EXIGENCE] — `durcir-autorisations-et-debits` (archivé) ; `chain/DemandeEvolutionControleeTest`, `api/comptes/MatriceRolesTest` |
+| La visibilité de la fiche, l'expertise de l'appelant et l'état, « impact produit » ou au-delà (« spécifié », « livré »), sont contrôlés avant tout appel à la forge, dans une transaction terminée avant l'appel, puis de nouveau dans la transaction d'écriture ; un appelant non autorisé reçoit la réponse d'une fiche inexistante (non-membre) ou un refus pour rôle insuffisant, sans requête vers la forge ni consommation du quota du jeton du serveur | REG-09 | AUD-SEC-22 ; REG-08 ; ACC-03, ACC-04 | [EXIGENCE] — `durcir-autorisations-et-debits` (archivé) ; `chain/DemandeEvolutionControleeTest`, `api/comptes/MatriceRolesTest` |
 | L'état d'une demande d'évolution est lu avec le jeton du serveur, comme l'inventaire : quand la forge en est dotée, le propriétaire du dépôt de la demande doit être admis par l'exploitant, sinon 400 `DEMANDE_NON_ADMISE` (attribut `adresse`, propriétaire nommé), fiche inchangée, aucune requête. Ce contrôle suit ceux de REG-09, si bien qu'un appelant non autorisé ne peut pas sonder la liste admise ; une forge sans jeton n'est pas restreinte | REG-10 | AUD-SEC-34 ; INV-15 ; décision Q-4 du porteur du projet, 2026-11-29 | [EXIGENCE] — [`restreindre-rattachement-depots`](/openspec/changes/archive/2026-12-07-restreindre-rattachement-depots/proposal.md) (archivé) ; `chain/ProprietairesAdmisTest` |
-| `GET /api/v1/reglementaire/calendrier` rend une page au format commun des listes (`page`, `size` : 50 par défaut, 200 au plus ; `{items, page, size, total}`), dans l'ordre des dates d'effet, de la référence du texte puis de l'identifiant de la fiche, avec dans `total` le nombre exact de fiches validées visibles de la période, compté par la base ; un paramètre de page non entier donne 400 `DONNEE_INVALIDE` | REG-11 | AUD-PER-37 ; ARCH-0059 ; rupture de forme acceptée : décision du porteur du projet, 2026-12-05 (Q-3) | [EXIGENCE] — [`fiabiliser-ma-veille`](/openspec/changes/archive/2026-12-06-fiabiliser-ma-veille/proposal.md) (archivé) ; `chain/VeilleReglementaireTest` |
-| `GET /api/v1/reglementaire/fiches` rend un tableau d'au plus `limite` fiches visibles (de 1 à 200, 50 par défaut ; hors bornes : 400 `DONNEE_INVALIDE`), de la publication la plus récente à la plus ancienne, et porte l'en-tête de réponse `Argos-Fiches-Restantes: true` quand d'autres fiches visibles de l'appelant répondent aux critères ; l'en-tête est absent sinon. Le reste se lit par une ligne de plus que `limite`, sous le contexte de l'appelant : une fiche invisible n'est ni restituée ni signalée. L'en-tête est exposé aux origines autorisées, dont `app://argos` (`quarkus.http.cors.exposed-headers`) | REG-21 | décision du porteur du projet, 2026-12-24 (principe) et 2026-12-25 (nom de l'en-tête) ; ARCH-0059 (Accepté), point 5 | [DÉCISION] — [`borner-listes-et-refus-de-la-veille-reglementaire`](/openspec/changes/borner-listes-et-refus-de-la-veille-reglementaire/proposal.md) ; `FichesEnBase.lister`, `ReglementaireResource.listerFiches`, `chain/RefusVeilleReglementaireTest` |
-| L'IHM annonce sous la liste des fiches que seules les plus récentes sont affichées et qu'un filtre montre les autres, quand la réponse porte le signalement de REG-21, et jamais sur le seul nombre de fiches reçues | REG-22 | décision du porteur du projet, 2026-12-24 ; REG-13 ; REG-21 | [DÉCISION] — [`borner-listes-et-refus-de-la-veille-reglementaire`](/openspec/changes/borner-listes-et-refus-de-la-veille-reglementaire/proposal.md) ; `argos-ui/src/api/reglementaire.ts` (`fetchFiches`), `argos-ui/src/views/espace/FichesReglementaires.vue`, `argos-ui/tests/vues/reglementaire.spec.ts` |
+| `GET /api/v1/reglementaire/calendrier` rend une page au format commun des listes (`page`, `size` : 50 par défaut, 200 au plus ; `{items, page, size, total}`), dans l'ordre des dates d'effet, de la référence du texte puis de l'identifiant de la fiche, avec dans `total` le nombre exact de fiches validées visibles de la période, compté par la base ; un paramètre de page non entier donne 400 `DONNEE_INVALIDE` ; l'espace d'un autre utilisateur donne 404 | REG-11 | AUD-PER-37 ; ARCH-0059 ; rupture de forme acceptée : décision du porteur du projet, 2026-12-05 (Q-3) | [EXIGENCE] — [`fiabiliser-ma-veille`](/openspec/changes/archive/2026-12-06-fiabiliser-ma-veille/proposal.md) (archivé) ; `chain/VeilleReglementaireTest`, `chain/RefusVeilleReglementaireTest` |
+| Le passage à « spécifié » exige une demande d'évolution associée, sinon 409 `DEMANDE_EVOLUTION_REQUISE`, état et historique inchangés | REG-15 | REG-06 ; REG-08 ; revue des spécifications du 2026-12-24 | [EXIGENCE] — [`borner-listes-et-refus-de-la-veille-reglementaire`](/openspec/changes/archive/2026-12-27-borner-listes-et-refus-de-la-veille-reglementaire/proposal.md) ; `CycleVie`, `chain/RefusVeilleReglementaireTest` |
+| 100 domaines au plus par espace ; au-delà, la création est refusée (400 `DONNEE_INVALIDE`, attribut `code`), le libellé d'un domaine existant reste modifiable | REG-16 | décision du porteur du projet, 2026-12-24 | [EXIGENCE] — [`borner-listes-et-refus-de-la-veille-reglementaire`](/openspec/changes/archive/2026-12-27-borner-listes-et-refus-de-la-veille-reglementaire/proposal.md) ; `DictionnaireMetier`, `chain/BornesVeilleReglementaireTest` |
+| 200 règles au plus par domaine ; au-delà, le remplacement est refusé (400 `DONNEE_INVALIDE`, attribut `regles`) et les règles en place sont conservées | REG-17 | décision du porteur du projet, 2026-12-24 | [EXIGENCE] — [`borner-listes-et-refus-de-la-veille-reglementaire`](/openspec/changes/archive/2026-12-27-borner-listes-et-refus-de-la-veille-reglementaire/proposal.md) ; `DictionnaireMetier`, `chain/BornesVeilleReglementaireTest` |
+| 50 experts au plus par domaine ; au-delà, la désignation est refusée (400 `DONNEE_INVALIDE`, attribut `comptes`) et les experts en place sont conservés | REG-18 | décision du porteur du projet, 2026-12-24 | [EXIGENCE] — [`borner-listes-et-refus-de-la-veille-reglementaire`](/openspec/changes/archive/2026-12-27-borner-listes-et-refus-de-la-veille-reglementaire/proposal.md) ; `DictionnaireMetier`, `chain/BornesVeilleReglementaireTest` |
+| De 1 à 10 jours de rappel par espace, chacun entre 0 et 365 ; sinon 400 `DONNEE_INVALIDE` (attribut `rappelsJours`) et les jours en place sont conservés | REG-19 | décision du porteur du projet, 2026-12-24 | [EXIGENCE] — [`borner-listes-et-refus-de-la-veille-reglementaire`](/openspec/changes/archive/2026-12-27-borner-listes-et-refus-de-la-veille-reglementaire/proposal.md) ; `EcheancesReglementaires`, `chain/BornesVeilleReglementaireTest` |
+| Un jour de collecte en échec est abandonné au cinquième échec consécutif de ses archives, ou dès qu'il précède la fenêtre de reprise de 31 jours, jour courant compris ; la collecte passe aux jours suivants et l'administrateur plateforme peut le rejouer | REG-20 | décision du porteur du projet, 2026-12-24 | [EXIGENCE] — [`borner-listes-et-refus-de-la-veille-reglementaire`](/openspec/changes/archive/2026-12-27-borner-listes-et-refus-de-la-veille-reglementaire/proposal.md) ; `CollecteReglementaire`, `regintel/CollecteReglementaireTest` |
+| `GET /api/v1/reglementaire/fiches` rend un tableau d'au plus `limite` fiches visibles (de 1 à 200, 50 par défaut ; hors bornes : 400 `DONNEE_INVALIDE`), de la publication la plus récente à la plus ancienne, et porte l'en-tête de réponse `Argos-Fiches-Restantes: true` quand d'autres fiches visibles de l'appelant répondent aux critères ; l'en-tête est absent sinon. Le reste se lit par une ligne de plus que `limite`, sous le contexte de l'appelant : une fiche invisible n'est ni restituée ni signalée. L'en-tête est exposé aux origines autorisées, dont `app://argos` (`quarkus.http.cors.exposed-headers`) | REG-21 | décision du porteur du projet, 2026-12-24 (principe) et 2026-12-25 (nom de l'en-tête) ; ARCH-0059 (Accepté), point 5 | [EXIGENCE] — [`borner-listes-et-refus-de-la-veille-reglementaire`](/openspec/changes/archive/2026-12-27-borner-listes-et-refus-de-la-veille-reglementaire/proposal.md) ; `FichesEnBase.lister`, `ReglementaireResource.listerFiches`, `chain/RefusVeilleReglementaireTest` |
+| L'IHM annonce sous la liste des fiches que seules les plus récentes sont affichées et qu'un filtre montre les autres, quand la réponse porte le signalement de REG-21, et jamais sur le seul nombre de fiches reçues | REG-22 | décision du porteur du projet, 2026-12-24 ; REG-13 ; REG-21 | [EXIGENCE] — [`borner-listes-et-refus-de-la-veille-reglementaire`](/openspec/changes/archive/2026-12-27-borner-listes-et-refus-de-la-veille-reglementaire/proposal.md) ; `argos-ui/src/api/reglementaire.ts` (`fetchFiches`), `argos-ui/src/views/espace/FichesReglementaires.vue`, `argos-ui/tests/vues/reglementaire.spec.ts` |
+| Chaque collecte relit les 3 derniers jours, jour courant compris, et ne télécharge que leurs archives non encore lues : une archive publiée après la collecte de son jour est lue tant que ce jour est l'un des trois | REG-23 | décision du porteur du projet, 2026-12-24 | [EXIGENCE] — [`borner-listes-et-refus-de-la-veille-reglementaire`](/openspec/changes/archive/2026-12-27-borner-listes-et-refus-de-la-veille-reglementaire/proposal.md) ; `CollecteReglementaire`, `regintel/CollecteReglementaireTest` |
+| Un rappel manqué le jour prévu part lors d'un passage de l'un des 2 jours suivants (3 jours, jour prévu compris), une seule fois ; au-delà, il ne part plus | REG-24 | décision du porteur du projet, 2026-12-24 | [EXIGENCE] — [`borner-listes-et-refus-de-la-veille-reglementaire`](/openspec/changes/archive/2026-12-27-borner-listes-et-refus-de-la-veille-reglementaire/proposal.md) ; `EcheancesReglementaires`, `chain/BornesVeilleReglementaireTest` |
 
 ## Droits d'accès et restrictions
 
@@ -97,7 +105,7 @@ Domaines, règles et experts configurés dans l'espace (aucun dictionnaire type 
 - Lecture, correction, validation, rejet, transitions et demande d'évolution d'une fiche en attente : experts d'un des domaines de la fiche, membres CONTRIBUTEUR ou ADMINISTRATEUR (fonction `argos_expert_fiche`). Seul un expert de la fiche lui rattache un domaine (politique `fiche_domaine_ajout`).
 - Une fiche validée ou rejetée ne change plus de contenu ni de décision sous `argos_app`, seul son suivi évolue ; une décision est attribuée au compte courant (déclencheur `fiche_reglementaire_garde`, migration V16).
 - Fiches validées et calendrier : tout membre de l'espace ; serveur MCP : fiches validées seulement (MCP-07).
-- Fiche hors périmètre : réponse 404 et refus journalisé, identique à celle d'une fiche inexistante ; action d'un non-expert sur une fiche visible : 403 journalisé. Pour la demande d'évolution, ces refus et le refus d'une fiche hors « impact produit » (409) précèdent tout appel à une forge (REG-09) ; viennent ensuite le contrôle du propriétaire du dépôt de la demande (400 `DEMANDE_NON_ADMISE`, REG-10), puis la seule requête vers la forge, avec le jeton du serveur s'il est configuré.
+- Fiche hors périmètre : réponse 404 `INTROUVABLE` et refus journalisé, réponse identique à celle d'une fiche inexistante, dont le refus n'est pas journalisé ; action d'un non-expert sur une fiche visible : 403 journalisé. Pour la demande d'évolution, ces refus et le refus d'une fiche avant « impact produit » (409) précèdent tout appel à une forge (REG-09) ; viennent ensuite le contrôle du propriétaire du dépôt de la demande (400 `DEMANDE_NON_ADMISE`, REG-10), puis la seule requête vers la forge, avec le jeton du serveur s'il est configuré.
 - Les profils n'accordent aucun droit (PRF-05) ; le profil `expert-metier` actif désigne seulement les destinataires des rappels.
 
 ## Effets de bord observables
@@ -156,7 +164,7 @@ sequenceDiagram
         Reg-->>Client: 404 (refus journalisé)
     else appelant non expert
         Reg-->>Client: 403 (refus journalisé)
-    else état différent de « impact produit »
+    else fiche non validée ou avant « impact produit »
         Reg-->>Client: 409 IMPACT_PRODUIT_REQUIS
     else forge dotée d'un jeton et propriétaire du dépôt non admis
         Reg-->>Client: 400 DEMANDE_NON_ADMISE, aucune requête
@@ -178,7 +186,7 @@ Les contrôles de la fiche (REG-09) puis du propriétaire du dépôt de la deman
 - **Question** : quels états une fiche traverse-t-elle, de sa préparation à la livraison, et quelles demandes sont refusées ?
 - **Type** : UML états (stateDiagram-v2)
 - **Portée** : [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/CycleVie.java` (`TRANSITIONS`, `apresValidation`), `argos-server/src/main/java/io/argos/regintel/ExpertiseFiches.java` (`valider`, `rejeter`, `transition`), contraintes `fiche_reglementaire_suivi_ck` et déclencheur `fiche_reglementaire_garde` de la migration `V16__veille_reglementaire.sql` ; `regintel/QualificationEtDatesTest`, `chain/VeilleReglementaireTest`
-- **Exigences** : REG-05, REG-06, REG-08
+- **Exigences** : REG-05, REG-06, REG-08, REG-15
 
 ```mermaid
 stateDiagram-v2
@@ -214,8 +222,8 @@ Deux colonnes portent l'état : `etat_validation` (en attente, validée, rejeté
 | toute action d'expertise | fiche visible, appelant non expert de ses domaines | 403, refus journalisé |
 | corriger, valider, rejeter | fiche déjà validée ou rejetée | 409 `FICHE_DECIDEE` |
 | valider | fiche sans résumé | 409 `RESUME_REQUIS` |
-| valider | fiche sans domaine | 409 `DOMAINE_REQUIS` |
 | rejeter | motif vide ou de plus de 500 caractères | 400 `DONNEE_INVALIDE` (`motif`) |
+| transition | état demandé inconnu, quelle que soit la fiche | 400 `ETAT_INCONNU` |
 | transition | fiche non validée, ou état d'arrivée hors de l'ordre | 409 `TRANSITION_REFUSEE` |
 | transition vers « spécifié » | aucune demande d'évolution associée | 409 `DEMANDE_EVOLUTION_REQUISE` |
 
@@ -226,7 +234,7 @@ La base refuse elle aussi, sous `argos_app`, de modifier le contenu ou la décis
 - **Question** : que devient un jour de publication dont la collecte échoue ?
 - **Type** : UML états (stateDiagram-v2)
 - **Portée** : [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/CollecteReglementaire.java` (`marquerEchec`, `aAbandonner`, `abandonnerHorsFenetre`, `rejouer`), table `reg_collecte_jour` de la migration `V16__veille_reglementaire.sql` ; `regintel/CollecteReglementaireTest`
-- **Exigences** : REG-01
+- **Exigences** : REG-01, REG-20, REG-23
 
 ```mermaid
 stateDiagram-v2
@@ -259,7 +267,7 @@ Un jour abandonné n'est plus repris par la tâche quotidienne. Chaque échec pl
 - **Question** : quels objets relient un texte officiel, sa fiche et les domaines d'un espace, et quels invariants les tiennent ?
 - **Type** : UML classes (modèle conceptuel, pas un schéma de base)
 - **Portée** : [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/FicheAnalyse.java`, `argos-server/src/main/java/io/argos/regintel/TexteOfficiel.java`, `argos-server/src/main/java/io/argos/catalog/dictionnaire/DictionnaireMetier.java` (`Domaine`, `Regle`, `Expert`), migration `V16__veille_reglementaire.sql` ; `chain/VeilleReglementaireTest`
-- **Exigences** : REG-01, REG-02, REG-04, REG-05, REG-08, REG-12
+- **Exigences** : REG-01, REG-02, REG-04, REG-05, REG-08, REG-12, REG-16, REG-17, REG-18
 
 ```mermaid
 classDiagram
@@ -324,17 +332,79 @@ classDiagram
 
 Les domaines, leurs règles et leurs experts appartiennent au module `catalog`, les textes et les fiches au module `regintel`. Le modèle physique est la vue D-13.5 de [`d-13-modele-physique.md`](../architecture/diagrams/d-13-modele-physique.md).
 
+### DF-REG-6 — Composants du signalement des fiches restantes
+
+- **Question** : quels composants portent le signalement des fiches restantes, de la base à l'écran ?
+- **Type** : flowchart (composants, stéréotypes C4)
+- **Portée** : [EXISTANT] — `FichesEnBase.lister`, `ReglementaireResource.listerFiches`, `argos-ui/src/api/client.ts` (`appelerApi`), `argos-ui/src/api/reglementaire.ts` (`fetchFiches`), `argos-ui/src/views/espace/FichesReglementaires.vue`
+- **Exigences** : REG-21, REG-22
+
+```mermaid
+flowchart TB
+    vue["«Component» argos-ui<br/>FichesReglementaires.vue"]
+    client["«Component» argos-ui<br/>api/reglementaire.ts, appelerApi"]
+    api["«Component» API & Security<br/>ReglementaireResource"]
+    reg["«Component» reg-intel<br/>FichesEnBase"]
+    db[("«database» PostgreSQL<br/>fiche_reglementaire sous RLS")]
+    vue -->|"liste des fiches"| client
+    client -->|"GET /fiches, limite"| api
+    api -->|"lister"| reg
+    reg -->|"lecture bornée"| db
+    reg -.->|"indicateur de reste"| api
+    api -.->|"en-tête de signalement"| client
+    client -.->|"fiches restantes"| vue
+```
+
+Traits pleins : les appels ; traits pointillés : le retour de l'indicateur de reste jusqu'à la vue. L'IHM ne connaît que le contrat REST. Le client desktop embarque `argos-ui` et suit le même chemin depuis l'origine `app://argos` : il lit l'en-tête parce que le serveur l'expose à cette origine (`quarkus.http.cors.exposed-headers`).
+
+### DF-REG-7 — Liste des fiches et signalement des fiches restantes
+
+- **Question** : comment la liste des fiches signale-t-elle qu'il en reste, et quand refuse-t-elle ?
+- **Type** : diagramme de séquence
+- **Portée** : [EXISTANT] — `ReglementaireResource.listerFiches`, `FichesEnBase.lister` ; `chain/RefusVeilleReglementaireTest`, `argos-ui/tests/vues/reglementaire.spec.ts`
+- **Exigences** : REG-21, REG-22
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    autonumber
+    participant Ihm as argos-ui (vue des fiches)
+    participant Api as API & Security (ReglementaireResource)
+    participant Reg as reg-intel (FichesEnBase)
+    participant Db as PostgreSQL (RLS)
+    Ihm->>Api: GET des fiches, limite=200
+    alt espace d'un autre utilisateur
+        Api-->>Ihm: 404, refus journalisé
+    else limite hors de 1 à 200
+        Api-->>Ihm: 400 DONNEE_INVALIDE
+    else demande admise
+        Api->>Reg: lister(compte, critères)
+        Reg->>Db: lecture de limite + 1 lignes sous le contexte de l'appelant
+        Db-->>Reg: lignes visibles
+        Reg-->>Api: fiches (limite au plus) et indicateur de reste
+        alt une ligne de plus a été lue
+            Api-->>Ihm: 200, tableau, en-tête Argos-Fiches-Restantes: true
+            Ihm->>Ihm: affiche le message des fiches restantes
+        else aucune ligne de plus
+            Api-->>Ihm: 200, tableau, sans cet en-tête
+            Ihm->>Ihm: n'affiche pas le message
+        end
+    end
+```
+
+L'appartenance à l'espace est contrôlée avant les critères et la limite. Avec 200 fiches visibles et `limite=200`, la base rend 200 lignes et la réponse n'a pas d'en-tête (REG-21-S1) ; avec 201, la dernière ligne n'est pas restituée et l'en-tête est posé (REG-21-S2). La lecture se fait sous le contexte de l'appelant : une fiche invisible n'est ni restituée ni signalée (REG-21-S6).
+
 ## Critères d'acceptation
 
-Scénarios REG-01-S1 à REG-14-S2 de la [spec de référence](/openspec/specs/veille-reglementaire/spec.md) : REG-01 à REG-08 du changement `suivre-veille-reglementaire`, REG-09 de `durcir-autorisations-et-debits`, REG-10 de `restreindre-rattachement-depots`, REG-11 de `fiabiliser-ma-veille`, REG-12 à REG-14 de `completer-le-parametrage` ; chacun est couvert par un test (voir la traçabilité). Scénarios REG-21-S1 à REG-21-S7 et REG-22-S1 à REG-22-S3 du delta de [`borner-listes-et-refus-de-la-veille-reglementaire`](/openspec/changes/borner-listes-et-refus-de-la-veille-reglementaire/specs/veille-reglementaire/spec.md) : chacun est couvert par un test (voir la traçabilité). Sur le poste, recette R-11 pour les écrans sans domaine ni fiche ; la recette R-13 (domaine, fiches, rappel) n’est pas jouée (`docs/project/validation/recette-poste.md`).
+Scénarios REG-01-S1 à REG-14-S2 de la [spec de référence](/openspec/specs/veille-reglementaire/spec.md) : REG-01 à REG-08 du changement `suivre-veille-reglementaire`, REG-09 de `durcir-autorisations-et-debits`, REG-10 de `restreindre-rattachement-depots`, REG-11 de `fiabiliser-ma-veille`, REG-12 à REG-14 de `completer-le-parametrage` ; chacun est couvert par un test (voir la traçabilité). Scénarios REG-15-S1 à REG-24-S4, et scénarios ajoutés à REG-05, REG-06, REG-07, REG-09 et REG-11, du delta de [`borner-listes-et-refus-de-la-veille-reglementaire`](/openspec/changes/archive/2026-12-27-borner-listes-et-refus-de-la-veille-reglementaire/specs/veille-reglementaire/spec.md) : chacun est couvert par un test (voir la traçabilité). Sur le poste, recette R-11 pour les écrans sans domaine ni fiche ; la recette R-13 (domaine, fiches, rappel) n’est pas jouée (`docs/project/validation/recette-poste.md`).
 
 ## Interprétations introduites par un changement
 
 - [DÉCISION] Domaines et dictionnaire métier propres à chaque espace (GEN-0062) ; expert désigné par un administrateur parmi les membres CONTRIBUTEUR ou ADMINISTRATEUR — BE-0030 (Accepté).
 - [EXISTANT] — `argos-server/src/main/java/io/argos/alerting/RappelsReglementaires.java` (`membresAvecProfil`), `argos-server/src/main/java/io/argos/regintel/FichesEnBase.java`, `chain/ParcoursReglementaireTest`. « Utilisateurs du domaine » destinataires des rappels : experts des domaines de la fiche et membres de l'espace dont le profil `expert-metier` est actif ; toute fiche validée est lisible de tous les membres de l'espace.
 - [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/ExpertiseFiches.java` (`exigerEnAttente`, `exigerImpactProduit` : états `IMPACT_PRODUIT`, `SPECIFIE` et `LIVRE`), `chain/DemandeEvolutionControleeTest`. Une fiche validée ou rejetée n'est plus corrigée ; une demande d'évolution ne s'associe qu'à un texte « impact produit » ou au-delà.
-- [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/CollecteReglementaire.java` (`argos.reglementaire.relecture-jours=3`, `reprise-jours-max=31`, `tentatives-max=5`), `regintel/CollecteReglementaireTest#jourEnEchecRepeteAbandonnePuisRejoue`, `archiveEnErreurPermanenteEcarteeSansBloquerLesJoursSuivants`. Chaque collecte relit les trois derniers jours, la première comprise ; la reprise remonte au plus 31 jours ; un jour est abandonné après cinq échecs consécutifs de ses archives (une source injoignable ne compte pas), et une archive en erreur permanente est écartée.
-- [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/EcheancesReglementaires.java` (`rattrapageJours`). Un rappel manqué le jour exact est rattrapé dans les trois jours suivants (`argos.reglementaire.rappels.rattrapage-jours`).
+- [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/CollecteReglementaire.java` (`argos.reglementaire.relecture-jours=3`, `reprise-jours-max=31`, `tentatives-max=5`), `regintel/CollecteReglementaireTest#archiveEnErreurPermanenteEcarteeSansBloquerLesJoursSuivants`. La première collecte porte sur les trois derniers jours (REG-23) ; un échec compte pour l'abandon du jour (REG-20) seulement s'il vient de ses archives, une source injoignable ne compte pas ; une archive en erreur permanente est écartée.
+- [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/EcheancesReglementaires.java` (`rattrapageJours`, `echeancesDuJour`). Le réglage `argos.reglementaire.rappels.rattrapage-jours` (3) compte le jour prévu : un rappel manqué part l'un des 2 jours suivants (REG-24). Quand plusieurs rappels d'une fiche sont dus, seul le plus proche de l'échéance part.
 - [EXISTANT] — `EcheancesReglementaires` (`argos.reglementaire.legifrance.url`, adresse `/jorf/id/<identifiant>`). Le texte officiel sur Légifrance est une source du rappel ; son lien ouvre la fiche (`LiensIhm.FICHE_REGLEMENTAIRE`, REG-14).
 - [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/FicheAnalyse.java` (`dateMiseAJour`, `mentionSource`). Date de dernière mise à jour des données exigée par la Licence Ouverte : date de l'archive DILA qui a apporté le texte, à défaut date de sa collecte.
 
@@ -342,6 +412,8 @@ Scénarios REG-01-S1 à REG-14-S2 de la [spec de référence](/openspec/specs/ve
 
 - ADR-0018 nomme les MKP et les modules RH d'un éditeur ; BE-0030 (Accepté) le remplace (expert métier, domaines par espace, données ouvertes JORF).
 - Le connecteur lit les seules archives JORF de la DILA, sans l'API PISTE (Q-1) ; le titre de la tâche 2.1 le précise.
+- Le message du refus `IMPACT_PRODUIT_REQUIS` ne cite que « impact produit », alors qu'une fiche « spécifié » ou « livré » admet aussi une demande d'évolution (`ExpertiseFiches.exigerImpactProduit`, REG-09).
+- Le contrat OpenAPI ne déclare pas tous les codes de refus, par exemple le 409 du rejet d'une fiche ou le 403 du remplacement des règles et des experts (`ReglementaireResource.rejeter`, `remplacerRegles`, `remplacerExperts`).
 
 ## Questions ouvertes
 
@@ -351,26 +423,40 @@ Scénarios REG-01-S1 à REG-14-S2 de la [spec de référence](/openspec/specs/ve
 | Q-2 | À quelles échéances envoyer les rappels avant une entrée en vigueur ? | répondue le 2026-11-17 : J-90, J-30 et J-7 avant l'entrée en vigueur, paramétrables [DÉCISION] | Product Owner |
 | Q-3 | Quel outil de suivi externe relier (Jira, GitHub, GitLab) ? | répondue le 2026-11-17 : GitHub et GitLab, par les adapters `scm` existants ; pas de Jira [DÉCISION] | porteur du projet |
 | Q-4 | Faut-il fournir des dictionnaires métier types à la création d'un espace ? | répondue le 2026-11-17 : non pour l'instant : chaque espace construit son dictionnaire [DÉCISION] | Product Owner |
+| Q-5 | La liste des fiches, coupée à 200 sans total ni page, doit-elle être paginée, signaler qu'il en reste, ou rester telle quelle ? (Q-1 de la proposition `borner-listes-et-refus-de-la-veille-reglementaire`) | répondue le 2026-12-24 : la limite de 200 est gardée et la réponse signale, par un ajout compatible avec les clients installés, que d'autres fiches existent (REG-21, REG-22) [DÉCISION] | porteur du projet |
+| Q-6 | Une demande d'évolution s'associe-t-elle aussi à une fiche « spécifié » ou « livré » ? (Q-2 de la même proposition) | répondue le 2026-12-24 : oui (REG-09) [DÉCISION] | porteur du projet |
+| Q-7 | REG-04-S1 reprend-il la mention exacte `produit par l'IA` ? (Q-3 de la même proposition) | répondue le 2026-12-24 : oui [DÉCISION] | porteur du projet |
+| Q-8 | Le refus `DOMAINE_REQUIS`, que l'API ne peut pas atteindre, appelle-t-il une exigence ? (Q-4 de la même proposition) | répondue le 2026-12-24 : non, il reste une garde interne de `ExpertiseFiches.valider` [DÉCISION] | porteur du projet |
+| Q-9 | Les bornes du dictionnaire, des rappels et de l'abandon d'un jour sont-elles validées à leur valeur, et faut-il inscrire la relecture et le rattrapage ? (Q-5 de la même proposition) | répondue le 2026-12-24 : oui aux deux (REG-16 à REG-20, REG-23, REG-24) [DÉCISION] | porteur du projet |
+| Q-10 | Quel nom porte l'en-tête de signalement ? (Q-6 de la même proposition) | répondue le 2026-12-25 : `Argos-Fiches-Restantes` [DÉCISION] | porteur du projet |
 
 ## Traçabilité
 
 | Exigence | Scénarios | Conception / diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| REG-01 | REG-01-S1, REG-01-S2 | DC-1 | 1.1, 2.1 | `regintel/CollecteReglementaireTest` (`reg01S1RejeuSansDoublon`, `reg01S2SourceIndisponiblePuisRepriseDuJourManque`, `archivePublieeApresLePassageDeLaCollecteLueAuPassageSuivant`, `archiveEnErreurPermanenteEcarteeSansBloquerLesJoursSuivants`, `jourEnEchecRepeteAbandonnePuisRejoue`, `jourEnEchecHorsDeLaFenetreDeRepriseAbandonne`), `ingestion/legi/LecteurJorfTest`, `chain/VeilleReglementaireTest#rejeuDUnJourPrepareLesFichesManquantes` |
+| REG-01 | REG-01-S1, REG-01-S2 | DC-1 | 1.1, 2.1 | `regintel/CollecteReglementaireTest` (`reg01S1RejeuSansDoublon`, `reg01S2SourceIndisponiblePuisRepriseDuJourManque`, `archiveEnErreurPermanenteEcarteeSansBloquerLesJoursSuivants`), `ingestion/legi/LecteurJorfTest`, `chain/VeilleReglementaireTest#rejeuDUnJourPrepareLesFichesManquantes` |
 | REG-02 | REG-02-S1, REG-02-S2 | DC-1 | 2.2, 2.3 | `regintel/QualificationEtDatesTest#reg02S1CodeSuiviModifieRattacheAuDomaineCarriere`, `chain/VeilleReglementaireTest#reg02S1Reg02S2Reg04S1QualificationPuisFichesPrepareesParLIa` |
 | REG-03 | REG-03-S1, REG-03-S2 | DC-1 | 2.4 | `regintel/QualificationEtDatesTest#reg03S1DateExtraiteDistincteDeLaPublication`, `regintel/QualificationEtDatesTest#reg03S2DateAbsente` ; `regintel/CollecteReglementaireTest` |
 | REG-04 | REG-04-S1 | DC-1 | 3.1 | `chain/VeilleReglementaireTest#reg02S1Reg02S2Reg04S1QualificationPuisFichesPrepareesParLIa` |
-| REG-05 | REG-05-S1, REG-05-S2 | DC-1, DC-2 | 3.2 | `chain/VeilleReglementaireTest#reg05S1Reg05S2CorrectionValidationHistoriqueEtVisibilite`, `rlsSousArgosApp`, `correctionDesDomainesRetireAussiUnDomaineDontLExpertNEstPasExpert` ; `mcp/ReglementaireMcpTest#fichesEnAttenteNEvincentPasLesFichesValidees` |
-| REG-06 | REG-06-S1, REG-06-S2 | DC-2 | 3.3 | `regintel/QualificationEtDatesTest#reg06S1TransitionValide`, `regintel/QualificationEtDatesTest#reg06S2TransitionInvalide` ; `chain/VeilleReglementaireTest#reg06Reg08S1CycleDeVieEtDemandeDEvolution` |
-| REG-07 | REG-07-S1 | DC-1 | 3.4 | `chain/VeilleReglementaireTest#reg07S1RappelAvantEcheanceEtCalendrier` |
+| REG-05 | REG-05-S1 à REG-05-S5 | DC-1, DC-2 ; DF-REG-3 | 3.2 | `chain/VeilleReglementaireTest#reg05S1Reg05S2CorrectionValidationHistoriqueEtVisibilite`, `rlsSousArgosApp`, `correctionDesDomainesRetireAussiUnDomaineDontLExpertNEstPasExpert` ; `mcp/ReglementaireMcpTest#fichesEnAttenteNEvincentPasLesFichesValidees` ; `chain/RefusVeilleReglementaireTest` (`reg05S3MembreDUnAutreEspace`, `reg05S4FicheDejaDecidee`, `reg05S5MembreNonExpertEtFicheEnAttente`) |
+| REG-06 | REG-06-S1 à REG-06-S6 | DC-2 ; DF-REG-3 | 3.3 | `regintel/QualificationEtDatesTest#reg06S1TransitionValide`, `regintel/QualificationEtDatesTest#reg06S2TransitionInvalide` ; `chain/VeilleReglementaireTest#reg06Reg08S1CycleDeVieEtDemandeDEvolution` ; `chain/RefusVeilleReglementaireTest` (`reg06S3FicheNonValidee`, `reg06S4EtatDemandeInconnu`, `reg06S5MembreNonExpert`, `reg06S6MembreDUnAutreEspace`) |
+| REG-07 | REG-07-S1, REG-07-S2 | DC-1 | 3.4 | `chain/VeilleReglementaireTest#reg07S1RappelAvantEcheanceEtCalendrier`, `chain/BornesVeilleReglementaireTest#reg07S2JoursDeRappelParDefaut` |
 | REG-08 | REG-08-S1 | DC-2 | 3.4 | `chain/VeilleReglementaireTest#reg06Reg08S1CycleDeVieEtDemandeDEvolution`, `scm/DemandesEvolutionTest` |
-| REG-09 | REG-09-S1 à REG-09-S4 | `durcir-autorisations-et-debits` D1, D5 ; DF-REG-2 | 1.1, 1.2, 5.1 | `chain/DemandeEvolutionControleeTest` (serveur de forge simulé qui compte les requêtes) ; `api/comptes/MatriceRolesTest` ; `chain/VeilleReglementaireTest#reg06Reg08S1CycleDeVieEtDemandeDEvolution` |
+| REG-09 | REG-09-S1 à REG-09-S5 | `durcir-autorisations-et-debits` D1, D5 ; DF-REG-2 | 1.1, 1.2, 5.1 | `chain/DemandeEvolutionControleeTest` (serveur de forge simulé qui compte les requêtes) ; `api/comptes/MatriceRolesTest` ; `chain/VeilleReglementaireTest#reg06Reg08S1CycleDeVieEtDemandeDEvolution` |
 | REG-10 | REG-10-S1 à REG-10-S4 | `restreindre-rattachement-depots` D5, DC-2 | 2.1, 2.5 | `chain/ProprietairesAdmisTest` (`reg10S1…`, `reg10S2…`, `reg10S4…`, serveur de forge simulé qui compte les requêtes) ; S3 (forge sans jeton) : `chain/DemandeEvolutionControleeTest#reg09S4ExpertAutorise`, sous la configuration de test sans jeton ; `scm/ProprietairesAdmisTest` (`forgeSansJetonExemptee`) |
-| REG-11 | REG-11-S1 à REG-11-S4 | `fiabiliser-ma-veille` D2 | 4.1, 4.2 | `chain/VeilleReglementaireTest` (`reg11S1EtS3CalendrierAuDelaDe200Fiches`, `reg11S2PremierePageParDefaut`, `reg11S4ParametreDePageInvalide`) |
+| REG-11 | REG-11-S1 à REG-11-S7 | `fiabiliser-ma-veille` D2 | 4.1, 4.2 | `chain/VeilleReglementaireTest` (`reg11S1EtS3CalendrierAuDelaDe200Fiches`, `reg11S2PremierePageParDefaut`, `reg11S4ParametreDePageInvalide`) ; `chain/RefusVeilleReglementaireTest` (`reg11S5TailleDePageALaBorne`, `reg11S6TailleDePageAuDelaDeLaBorne`, `reg11S7EspaceDUnAutreUtilisateur`) |
 | REG-12 | REG-12-S1 à REG-12-S4 | `completer-le-parametrage`, conception « IHM » | 3.1, 3.2 | `argos-ui/tests/vues/reglementaire.spec.ts`, `argos-ui/tests/reglementaire.test.mjs`, E2E `e2e/tests/reglementaire.spec.ts` |
 | REG-14 | REG-14-S1, REG-14-S2 | `completer-le-parametrage`, conception « Liens des rappels » | 4.4 | `alerting/LiensIhmTest`, `chain/VeilleReglementaireTest`, `argos-ui/tests/liens-alertes.test.mjs`, `argos-ui/tests/vues/alertes.spec.ts` |
 | REG-13 | REG-13-S1 à REG-13-S5 | `completer-le-parametrage`, conception « IHM » | 3.1, 3.3 | `argos-ui/tests/vues/reglementaire.spec.ts`, `argos-ui/tests/reglementaire.test.mjs`, E2E `e2e/tests/reglementaire.spec.ts` |
-| REG-21 | REG-21-S1 à REG-21-S7 | `borner-listes-et-refus-de-la-veille-reglementaire` D1, D4 ; DC-1, DC-2 | 3.1 à 3.4 | `chain/RefusVeilleReglementaireTest` (`reg21S1DeuxCentsFichesSansSignalement`, `reg21S2DeuxCentUneFichesSignalees`, `reg21S3LimiteParDefaut`, `reg21S4LimiteHorsBornes`, `reg21S5CriteresPrisEnCompte`, `reg21S6FichesInvisiblesNonSignalees`, `reg21S7EspaceDUnAutreUtilisateur` ; exposition à l'origine du desktop : `reg21EnTeteExposeALOrigineDuDesktop`) ; contrat : `api/ContratClientIhmTest` |
-| REG-22 | REG-22-S1 à REG-22-S3 | `borner-listes-et-refus-de-la-veille-reglementaire` D5 ; DC-1, DC-2 | 3.5 à 3.8 | `argos-ui/tests/vues/reglementaire.spec.ts` (cas « REG-22-S1 », « REG-22-S2 », « REG-22-S3 ») |
+| REG-15 | REG-15-S1 à REG-15-S3 | `borner-listes-et-refus-de-la-veille-reglementaire` D2 ; DF-REG-3 | 1.11, 1.12 | `chain/RefusVeilleReglementaireTest` (`reg15S1EtS2SpecifieExigeUneDemande`, `reg15S3MembreDUnAutreEspace`), `regintel/QualificationEtDatesTest#reg06S2TransitionInvalide` |
+| REG-16 | REG-16-S1 à REG-16-S5 | `borner-listes-et-refus-de-la-veille-reglementaire` D2 ; DF-REG-5 | 2.1, 2.2 | `chain/BornesVeilleReglementaireTest` (`reg16S1CentiemeDomaine`, `reg16S2CentUniemeDomaine`, `reg16S3LibelleModifieALaBorne`, `reg16S4MembreNonAdministrateur`, `reg16S5AdministrateurDUnAutreEspace`) |
+| REG-17 | REG-17-S1 à REG-17-S3 | `borner-listes-et-refus-de-la-veille-reglementaire` D2 ; DF-REG-5 | 2.3 | `chain/BornesVeilleReglementaireTest` (`reg17S1DeuxCentsRegles`, `reg17S2DeuxCentUneRegles`, `reg17S3AdministrateurDUnAutreEspace`), `catalog/dictionnaire/ValidationReglesTest#listeAbsenteOuAuDelaDuMaximumRefusee` |
+| REG-18 | REG-18-S1 à REG-18-S3 | `borner-listes-et-refus-de-la-veille-reglementaire` D2 ; DF-REG-5 | 2.4 | `chain/BornesVeilleReglementaireTest` (`reg18S1CinquanteExperts`, `reg18S2CinquanteEtUnComptes`, `reg18S3AdministrateurDUnAutreEspace`) |
+| REG-19 | REG-19-S1 à REG-19-S7 | `borner-listes-et-refus-de-la-veille-reglementaire` D2 | 2.5, 2.6 | `chain/BornesVeilleReglementaireTest` (`reg19S1DixValeursAuxBornes`, `reg19S2OnzeValeurs`, `reg19S3ValeurDe366Jours`, `reg19S4ValeurNegative`, `reg19S5ListeVide`, `reg19S6MembreNonAdministrateur`, `reg19S7AdministrateurDUnAutreEspace`) |
+| REG-20 | REG-20-S1 à REG-20-S6 | DF-REG-4 | 2.7 à 2.9 | `regintel/CollecteReglementaireTest` (`reg20S1QuatriemeEchecJourRepris`, `reg20S2CinquiemeEchecJourAbandonne`, `reg20S3JourEnEchecALaLimiteDeLaFenetre`, `reg20S4JourEnEchecSortiDeLaFenetre`, `reg20S5RejeuDUnJourAbandonne`, `reg20S6RejeuParUnAutreUtilisateur`, `jourEnEchecHorsDeLaFenetreDeRepriseAbandonne`) |
+| REG-21 | REG-21-S1 à REG-21-S7 | `borner-listes-et-refus-de-la-veille-reglementaire` D1, D4 ; DF-REG-6, DF-REG-7 | 3.1 à 3.4 | `chain/RefusVeilleReglementaireTest` (`reg21S1DeuxCentsFichesSansSignalement`, `reg21S2DeuxCentUneFichesSignalees`, `reg21S3LimiteParDefaut`, `reg21S4LimiteHorsBornes`, `reg21S5CriteresPrisEnCompte`, `reg21S6FichesInvisiblesNonSignalees`, `reg21S7EspaceDUnAutreUtilisateur` ; exposition à l'origine du desktop : `reg21EnTeteExposeALOrigineDuDesktop`) ; contrat : `api/ContratClientIhmTest` |
+| REG-22 | REG-22-S1 à REG-22-S3 | `borner-listes-et-refus-de-la-veille-reglementaire` D5 ; DF-REG-6, DF-REG-7 | 3.5 à 3.8 | `argos-ui/tests/vues/reglementaire.spec.ts` (cas « REG-22-S1 », « REG-22-S2 », « REG-22-S3 ») |
+| REG-23 | REG-23-S1 à REG-23-S3 | DF-REG-4 | 2.11, 2.12 | `regintel/CollecteReglementaireTest` (`reg23S1ArchiveTardiveDuTroisiemeJour`, `reg23S2ArchiveTardiveDUnJourSortiDeLaRelecture`, `reg23S3ArchiveDejaLueNonTelechargee`) |
+| REG-24 | REG-24-S1 à REG-24-S4 | `borner-listes-et-refus-de-la-veille-reglementaire`, « Contexte technique » | 2.13, 2.14 | `chain/BornesVeilleReglementaireTest` (`reg24S1RappelRattrapeLeLendemain`, `reg24S2DernierJourDuRattrapage`, `reg24S3RattrapageDepasse`, `reg24S4RappelDejaEnvoye`) |
 
 Parcours de bout en bout (tâche 5.2) : `chain/ParcoursReglementaireTest`. Code : `argos-server/src/main/java/io/argos/regintel/`, `ingestion/legi/`, `catalog/dictionnaire/`, `api/reglementaire/` ; migration `V16__veille_reglementaire.sql`.

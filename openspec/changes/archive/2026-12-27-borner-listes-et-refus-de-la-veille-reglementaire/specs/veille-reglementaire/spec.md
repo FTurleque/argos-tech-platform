@@ -4,7 +4,7 @@
 
 ### Requirement: REG-15 Passage à « spécifié » avec une demande d'évolution
 Le système NE DOIT PAS (MUST NOT) faire passer un texte à « spécifié » tant qu'aucune demande d'évolution n'est associée à sa fiche ; il DOIT (MUST) refuser la transition par 409 `DEMANDE_EVOLUTION_REQUISE` sans changer l'état.
-Source : conception du changement archivé `2026-11-17-suivre-veille-reglementaire` (DC-2) ; REG-06 ; REG-08 ; revue du 2026-12-24. Statut : [PROPOSITION].
+Source : conception du changement archivé `2026-11-17-suivre-veille-reglementaire` (DC-2) ; REG-06 ; REG-08 ; revue du 2026-12-24. Statut : [EXIGENCE].
 
 #### Scenario: REG-15-S1 Aucune demande associée
 - **GIVEN** une fiche validée « impact produit », sans demande d'évolution, et son experte
@@ -181,7 +181,7 @@ Source : décision du porteur du projet, 2026-12-24 ; fiche `veille-reglementair
 
 ### Requirement: REG-21 Liste des fiches bornée, fiches restantes signalées
 Le système DOIT (MUST) rendre par `GET /api/v1/reglementaire/fiches` un tableau d'au plus `limite` fiches visibles (de 1 à 200, 50 par défaut), des publications les plus récentes aux plus anciennes, et signaler par l'en-tête de réponse `Argos-Fiches-Restantes: true` que d'autres fiches visibles répondent aux critères ; sinon l'en-tête est absent.
-Source : porteur du projet, 2026-12-24 et 2026-12-25 ; ARCH-0059 (Accepté), point 5 ; REG-13. Statut : [DÉCISION].
+Source : porteur du projet, 2026-12-24 et 2026-12-25 ; ARCH-0059 (Accepté), point 5 ; REG-13. Statut : [EXIGENCE].
 
 #### Scenario: REG-21-S1 Deux cents fiches exactement
 - **GIVEN** un membre d'un espace qui compte 200 fiches validées
@@ -222,7 +222,7 @@ Source : porteur du projet, 2026-12-24 et 2026-12-25 ; ARCH-0059 (Accepté), poi
 
 ### Requirement: REG-22 Fiches restantes annoncées dans l'IHM
 L'IHM DOIT (MUST) annoncer sous la liste des fiches d'un espace que seules les fiches les plus récentes sont affichées et qu'un filtre montre les autres, quand la réponse porte le signalement de REG-21 ; elle NE DOIT PAS (MUST NOT) l'annoncer sans ce signalement.
-Source : décision du porteur du projet, 2026-12-24 ; REG-13 ; REG-21. Statut : [DÉCISION].
+Source : décision du porteur du projet, 2026-12-24 ; REG-13 ; REG-21. Statut : [EXIGENCE].
 
 #### Scenario: REG-22-S1 Signalement reçu
 - **GIVEN** un membre d'un espace qui compte 201 fiches validées

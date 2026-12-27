@@ -1,15 +1,15 @@
 # Proposition : borner les listes et écrire les refus de la veille réglementaire
 
-Type de changement : **fonctionnel** pour la liste des fiches (REG-21 et REG-22 : signalement des fiches restantes, serveur et IHM) ; **documentaire** (spécification, tests à écrire ou à renommer) pour toutes les autres exigences, dont le code est livré. Parties touchées (carte des parties) : **Veilles spécialisées** (`regintel`), **Catalogue et profils** (`catalog`, dictionnaire métier), **Surfaces** (`api`), **IHM** (`argos-ui`) et **Client desktop**, qui embarque l'IHM et lit l'API depuis l'origine `app://argos`.
+Type de changement : **fonctionnel** pour la liste des fiches (REG-21 et REG-22 : signalement des fiches restantes, serveur et IHM) et pour la lecture d'une fiche (REG-05-S3, REG-05-S5 : même réponse 404 pour une fiche invisible et pour un identifiant inexistant) ; **documentaire** (spécification, tests à écrire ou à renommer) pour toutes les autres exigences, dont le code est livré. Parties touchées (carte des parties) : **Veilles spécialisées** (`regintel`), **Catalogue et profils** (`catalog`, dictionnaire métier), **Surfaces** (`api`), **IHM** (`argos-ui`) et **Client desktop**, qui embarque l'IHM et lit l'API depuis l'origine `app://argos`.
 
 ## Why — Pourquoi
 
-La [revue des spécifications du 24 décembre 2026](/docs/specifications/revue-2026-12-24.md), section « veille-reglementaire », relève que la spec ne dit pas ce que le code applique : des bornes (domaines, règles, experts, jours de rappel, abandon d'un jour de collecte) n'ont ni exigence ni scénario à la borne, plusieurs refus n'ont pas de scénario, et la liste des fiches (`GET /api/v1/reglementaire/fiches`) est coupée sans le dire [EXISTANT]. Le porteur a décidé de traiter la revue par un changement par capacité, contradictions et écarts avec le code d'abord, puis a tranché les cinq questions de cette proposition : la limite de 200 fiches est gardée et la réponse signale qu'il en reste, les bornes lues dans le code sont validées à leur valeur, et REG-09 suit le code [DÉCISION — porteur du projet, 2026-12-24].
+La [revue des spécifications du 24 décembre 2026](/docs/specifications/revue-2026-12-24.md), section « veille-reglementaire », relève que la spec ne dit pas ce que le code applique : des bornes (domaines, règles, experts, jours de rappel, abandon d'un jour de collecte) n'ont ni exigence ni scénario à la borne, plusieurs refus n'ont pas de scénario, et la liste des fiches (`GET /api/v1/reglementaire/fiches`) était coupée sans le dire à la date de la revue. Le porteur a décidé de traiter la revue par un changement par capacité, contradictions et écarts avec le code d'abord, puis a tranché les cinq questions de cette proposition : la limite de 200 fiches est gardée et la réponse signale qu'il en reste, les bornes lues dans le code sont validées à leur valeur, et REG-09 suit le code [DÉCISION — porteur du projet, 2026-12-24].
 
 ## What Changes — Changements
 
-- **REG-21 ajoutée** [DÉCISION] : la liste des fiches rend au plus `limite` fiches (de 1 à 200) dans un tableau et signale par l'en-tête de réponse `Argos-Fiches-Restantes: true` que d'autres fiches visibles répondent aux critères. Comportement à livrer : le serveur ne signale rien à ce jour.
-- **REG-22 ajoutée** [DÉCISION] : l'IHM annonce les fiches restantes quand elle reçoit ce signalement, et seulement alors. Comportement à livrer : l'IHM l'annonce à ce jour dès que 200 fiches sont reçues.
+- **REG-21 ajoutée** [DÉCISION] : la liste des fiches rend au plus `limite` fiches (de 1 à 200) dans un tableau et signale par l'en-tête de réponse `Argos-Fiches-Restantes: true` que d'autres fiches visibles répondent aux critères. Comportement livré par ce changement (tâches 3.1 à 3.4).
+- **REG-22 ajoutée** [DÉCISION] : l'IHM annonce les fiches restantes quand elle reçoit ce signalement, et seulement alors. Comportement livré par ce changement (tâches 3.5 et 3.6).
 - **REG-01 modifiée** : REG-01-S2 nomme la source réelle, les archives du Journal officiel de la DILA, au lieu de « l'API Légifrance » (Q-1 de la fiche, répondue le 2026-11-17). L'énoncé ne change pas.
 - **REG-04 modifiée** : REG-04-S1 cite la mention exacte de la constante du code, `produit par l'IA`. L'énoncé ne change pas.
 - **REG-05 modifiée** : REG-05-S3 (membre d'un autre espace : 404), REG-05-S4 (fiche déjà décidée : 409 `FICHE_DECIDEE`) et REG-05-S5 (membre non expert, fiche en attente : 404) ajoutés.
@@ -24,7 +24,7 @@ La [revue des spécifications du 24 décembre 2026](/docs/specifications/revue-2
 - **REG-23 ajoutée** [EXIGENCE] : chaque collecte relit les 3 derniers jours, jour courant compris, et ne télécharge que les archives non encore lues.
 - **REG-24 ajoutée** [EXIGENCE] : un rappel manqué le jour prévu part lors d'un passage de l'un des 2 jours suivants, une seule fois.
 
-Aucune rupture de contrat : le corps de la liste des fiches reste un tableau, et l'en-tête de REG-21 est un ajout qu'un client installé ignore. Tous les autres comportements sont ceux du code livré.
+Aucune rupture de contrat : le corps de la liste des fiches reste un tableau, et l'en-tête de REG-21 est un ajout qu'un client installé ignore. La lecture d'un identifiant inexistant garde son 404 `INTROUVABLE`, avec le message d'une fiche invisible. Tous les autres comportements sont ceux du code livré.
 
 ## Capabilities — Capacités
 
@@ -42,7 +42,7 @@ Non applicable — aucune capacité nouvelle.
 
 | Constat de la revue | Type | Traitement |
 |---|---|---|
-| REG-13 / REG-11 : liste des fiches bornée à 200, sans format paginé ni total | d, g | REG-21 (liste bornée, fiches restantes signalées) et REG-22 (annonce dans l'IHM), à livrer |
+| REG-13 / REG-11 : liste des fiches bornée à 200, sans format paginé ni total | d, g | REG-21 (liste bornée, fiches restantes signalées) et REG-22 (annonce dans l'IHM), livrées |
 | REG-06 : « spécifié » exige une demande d'évolution, hors exigence | g, a | REG-15 |
 | REG-01 : cinquième échec et fenêtre de 31 jours hors spec | b, g | REG-20 |
 | REG-01-S2 nomme « l'API Légifrance » | g | REG-01-S2 réécrit, titre conservé |
@@ -79,7 +79,7 @@ Non applicable — aucune capacité nouvelle.
 | Membre de l'espace | lit la liste des fiches et l'annonce des fiches restantes (REG-21, REG-22) | [DÉCISION] 2026-12-24 |
 | Porteur du projet | a décidé le découpage de la revue et tranché Q-1 à Q-5 | [DÉCISION] 2026-12-24 |
 
-Surfaces : l'API REST porte tous les refus décrits et le signalement de REG-21. L'IHM demande la liste des fiches avec `limite=200` (`argos-ui/src/api/reglementaire.ts:11` et `235`) et porte l'annonce de REG-22 ; elle affiche les autres refus sans règle propre. Le client desktop embarque l'IHM et lit l'API depuis l'origine `app://argos` : il ne lit un en-tête de réponse que si le serveur l'expose à cette origine (`argos-server/src/main/resources/application.properties:610-613`, aucun en-tête exposé à ce jour). Le serveur MCP est en lecture seule (ARCH-0059) : `get_regulatory_changes` rend au plus 100 fiches validées, choisies par la base parmi les plus récentes (`argos-server/src/main/java/io/argos/mcp/OutilsReglementaires.java:80-89`) ; il n'expose aucune des écritures décrites et reste hors de REG-21.
+Surfaces : l'API REST porte tous les refus décrits et le signalement de REG-21. L'IHM demande la liste des fiches avec `limite=200` (`argos-ui/src/api/reglementaire.ts`) et porte l'annonce de REG-22 ; elle affiche les autres refus sans règle propre. Le client desktop embarque l'IHM et lit l'API depuis l'origine `app://argos` : il ne lit un en-tête de réponse que si le serveur l'expose à cette origine (`quarkus.http.cors.exposed-headers` dans `argos-server/src/main/resources/application.properties`). Le serveur MCP est en lecture seule (ARCH-0059) : `get_regulatory_changes` rend au plus 100 fiches validées, choisies par la base parmi les plus récentes (`argos-server/src/main/java/io/argos/mcp/OutilsReglementaires.java:80-89`) ; il n'expose aucune des écritures décrites et reste hors de REG-21.
 
 ## Sources et preuves
 
@@ -88,8 +88,8 @@ Surfaces : l'API REST porte tous les refus décrits et le signalement de REG-21.
 | Un changement par capacité, contradictions et écarts avec le code d'abord | [DÉCISION] | porteur du projet, 2026-12-24, [/docs/specifications/revue-2026-12-24.md](/docs/specifications/revue-2026-12-24.md), « Décisions du porteur » |
 | Limite de 200 fiches gardée ; la réponse signale, par un ajout compatible avec les clients installés, que d'autres fiches existent | [DÉCISION] | porteur du projet, 2026-12-24, [/docs/specifications/revue-2026-12-24.md](/docs/specifications/revue-2026-12-24.md), « Décisions du porteur », second tableau |
 | Bornes lues dans le code validées à leur valeur comme exigences (100 domaines, 200 règles, 50 experts, 1 à 10 jours de rappel entre 0 et 365) ; recommandation de chaque question suivie | [DÉCISION] | porteur du projet, 2026-12-24, même tableau |
-| Liste des fiches : `limite` de 1 à 200 (50 par défaut), 400 hors bornes, tableau sans `total` ni `page`, aucun en-tête de réponse | [EXISTANT] | `argos-server/src/main/java/io/argos/api/reglementaire/ReglementaireResource.java:236-251` ; `argos-server/src/main/java/io/argos/regintel/FichesEnBase.java:42` et `205-211` |
-| IHM : annonce affichée dès que 200 fiches sont reçues | [EXISTANT] | `argos-ui/src/views/espace/FichesReglementaires.vue:101-103` |
+| Liste des fiches : `limite` de 1 à 200 (50 par défaut), 400 hors bornes, tableau sans `total` ni `page` | [EXISTANT] | `ReglementaireResource.listerFiches` ; `FichesEnBase.lister` |
+| IHM : annonce affichée sur le signalement du serveur | [EXISTANT] | `argos-ui/src/views/espace/FichesReglementaires.vue` ; `argos-ui/tests/vues/reglementaire.spec.ts` |
 | Nom de l'en-tête de signalement, `Argos-Fiches-Restantes` | [DÉCISION] | porteur du projet, 2026-12-25 ; `design.md`, D1 ; Q-6 |
 | Relecture des 3 derniers jours, jour courant compris ; seules les archives non lues sont téléchargées | [EXISTANT] | `argos-server/src/main/java/io/argos/regintel/CollecteReglementaire.java:38-43`, `238` et `319-320` ; `argos-server/src/main/resources/application.properties:593` |
 | Rappel J-n dû tant que le nombre de jours restants est compris entre n − 2 et n ; le plus proche de l'échéance part seul ; une clé d'idempotence empêche un second message | [EXISTANT] | `argos-server/src/main/java/io/argos/regintel/EcheancesReglementaires.java:128-155` ; `argos-server/src/main/resources/application.properties:599` |
@@ -108,12 +108,11 @@ Surfaces : l'API REST porte tous les refus décrits et le signalement de REG-21.
 
 ## Écarts constatés
 
-- **Signalement des fiches restantes non livré** (REG-21, REG-22). `GET /api/v1/reglementaire/fiches` rend un tableau d'au plus `limite` fiches (200 au plus), triées par date de publication décroissante puis référence du texte, sans `total`, sans numéro de page et sans indication qu'il en reste. L'IHM, qui demande `limite=200`, annonce « les 200 fiches les plus récentes » dès qu'elle en reçoit 200, y compris quand l'espace en compte exactement 200. Au-delà de 200 fiches visibles, les plus anciennes sont atteignables par les filtres `domaine` et `etat`. ARCH-0059 (Accepté) excepte cette liste du format paginé (point 5 : elle garde `limite`) ; la décision du porteur garde cette exception et ajoute le signalement. Deux différences avec PERF-03 demeurent : une `limite` hors bornes est refusée (400) alors qu'un `size` hors bornes est ramené à la borne, et le tri ne se termine pas par l'identifiant de la fiche.
+- **Liste des fiches et format paginé**. ARCH-0059 (Accepté) excepte cette liste du format paginé (point 5 : elle garde `limite`) ; la décision du porteur garde cette exception et ajoute le signalement. Deux différences avec PERF-03 demeurent : une `limite` hors bornes est refusée (400) alors qu'un `size` hors bornes est ramené à la borne, et le tri ne se termine pas par l'identifiant de la fiche.
 - **Demande d'évolution au-delà d'« impact produit »** (Q-2). Le code admet l'association sur une fiche « impact produit », « spécifié » ou « livré » (`argos-server/src/main/java/io/argos/regintel/ExpertiseFiches.java:347-353`), et la fiche le dit (« Interprétations ») ; REG-09 modifiée le dit aussi. Le message du refus `IMPACT_PRODUIT_REQUIS` ne cite que « impact produit ».
 - **Mention de l'IA** (Q-3). La mention restituée est `produit par l'IA` (`argos-server/src/main/java/io/argos/aigateway/ReponseIa.java:19`) ; REG-04-S1 modifié la cite.
 - **Refus `DOMAINE_REQUIS` inatteignable** (Q-4). La validation refuse une fiche sans domaine (`argos-server/src/main/java/io/argos/regintel/ExpertiseFiches.java:141-143`), et le tableau de DF-REG-3 de la fiche l'annonce. Or une fiche en attente n'est lisible que d'un expert d'un de ses domaines (politique `fiche_reglementaire_lecture` et fonction `argos_expert_fiche`, `argos-server/src/main/resources/db/migration/V16__veille_reglementaire.sql:201-206` et `282-283`) et une correction retient de 1 à 20 domaines (`ExpertiseFiches.java:332-335`) : une fiche sans domaine n'est visible d'aucun appelant, qui reçoit 404 avant ce contrôle. Aucun test ne produit ce refus.
-- **Durée du rattrapage d'un rappel**. Le commentaire du réglage annonce un envoi « dans les 3 jours suivants » (`argos-server/src/main/resources/application.properties:597-598`) ; le code envoie le jour prévu et les 2 jours suivants (`argos-server/src/main/java/io/argos/regintel/EcheancesReglementaires.java:152-153`), et le test le confirme (`argos-server/src/test/java/io/argos/chain/VeilleReglementaireTest.java:541-549`). REG-24 écrit la valeur du code ; le commentaire est à corriger (tâche 2.15).
-- **Preuves manquantes** : aucun test ne joue les bornes exactes (100 domaines, 200 règles et 50 experts par l'API, 10 jours de rappel, 0 et 365, quatrième échec distinct du cinquième, 30 et 31 jours de fenêtre, `size` de 200 et de 201, 200 et 201 fiches dans la liste, archive tardive d'un jour sorti de la relecture, rappel rattrapé au dernier jour). Les tâches les ajoutent.
+- **Durée du rattrapage d'un rappel**. Le code envoie le jour prévu et les 2 jours suivants (`EcheancesReglementaires.echeancesDuJour`) ; REG-24 écrit cette valeur, et le commentaire du réglage la suit (tâche 2.15).
 
 ## Impact
 
