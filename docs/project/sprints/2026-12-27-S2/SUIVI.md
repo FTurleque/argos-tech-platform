@@ -9,4 +9,4 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 | preciser-obsolescence-et-transitions-des-impacts | 4 | 1/28 | En attente |
 | borner-envoi-et-liens-des-alertes | 4 | 1/19 | En attente |
 | clarifier-rappels-et-bornes-du-radar | 5 | 1/27 | En attente |
-| statuer-exigences-livrees-de-l-exploitation | 5 | 1/23 | En attente |
+| statuer-exigences-livrees-de-l-exploitation | 5 | 1/23 | Écarté |

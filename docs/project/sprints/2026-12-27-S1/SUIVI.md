@@ -5,11 +5,11 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 
 | Change | Vague | Tâches | État |
 |---|---:|---:|---|
-| corriger-doublon-modele-configuration | 1 | 0/5 | Prêt |
+| corriger-doublon-modele-configuration | 1 | 0/5 | Écarté |
 | charger-vues-ihm-a-la-demande | 1 | 16/18 | Prêt |
 | nommer-profils-la-page-des-profils | 1 | 5/6 | Prêt |
 | limiter-motifs-des-actualites-a-l-existant | 2 | 0/4 | En attente |
-| aligner-libelle-et-refus-des-abonnements | 2 | 0/3 | En attente |
+| aligner-libelle-et-refus-des-abonnements | 2 | 0/3 | Prêt |
 | borner-la-reprise-de-l-enrichissement | 2 | 0/3 | En attente |
 | corriger-resume-d-opportunite-du-profil-artiste | 3 | 0/3 | En attente |
 | ecrire-exceptions-au-format-pagine | 3 | 0/4 | En attente |
