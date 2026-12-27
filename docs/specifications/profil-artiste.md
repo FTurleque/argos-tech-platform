@@ -301,7 +301,6 @@ Scénarios ART-01-S1 à ART-06-S1 du changement ; ART-07-S1 et ART-07-S2 du chan
 - Aucun jeu de données data.culture.gouv.fr n'est encore déclaré en exploitation : la correspondance des champs est à confirmer pour chaque jeu retenu par l'administrateur plateforme.
 - La tâche 5.2 du changement archivé est vérifiée par un parcours de bout en bout au niveau de l'API (`chain/ParcoursArtisteTest`) ; les sections artiste de la page « Profils » le sont par des tests de composants (Vitest), sans parcours E2E.
 - ART-07 (sources vérifiées) : la section « Sources vérifiées » n'apparaît qu'à l'administrateur plateforme dont le profil artiste est actif, ou qui ouvre une opportunité (PRF-19), car `GET /api/v1/profils/artiste/sources` lui est réservé (`403` sinon) ; les autres utilisateurs ne voient pas les sources vérifiées.
-- [EXISTANT] Le résumé d'une opportunité est un gabarit composé sans IA (ART-06). La vue garde un champ facultatif `mentionIa` (`argos-ui/src/api/artiste.ts`, `argos-ui/src/views/profil/BlocArtiste.vue`) que le serveur n'envoie pas et qu'aucune exigence ne demande : aucune mention de l'IA n'apparaît.
 - Un flux RSS/Atom ne porte pas de date limite structurée : ses éléments sont restitués « date à confirmer », sans rappel.
 - Un rappel n'est calculé que pour le jour exact (aujourd'hui + N), comme les rappels du radar : un jour sans exécution n'est pas rattrapé.
 - Un `PUT /suivis` sans `rappelsJours` conserve les jours déjà enregistrés ; aucun appel ne rétablit les jours par défaut, qu'il faut renvoyer explicitement (`[30, 7, 1]`).

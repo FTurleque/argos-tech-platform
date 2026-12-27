@@ -139,7 +139,6 @@ function verifierMiseEnAvant(wrapper: VueWrapper): void {
   const enAvant = wrapper.get('[data-opportunite-en-avant]')
   expect(enAvant.get('h3').text()).toBe('Résidence d’écriture')
   expect(enAvant.find('a[href="/profil"]').exists()).toBe(true)
-  expect(enAvant.get('[data-mention="ia"]').text()).toBe('produit par l’IA')
   expect(enAvant.get('[data-mention="eligibilite"]').text()).toContain('ne se prononce pas')
   expect(enAvant.get('a[target="_blank"]').attributes('href')).toBe('https://example.org/residence')
   expect(wrapper.get(`[data-opportunite="${OPPORTUNITE_ID}"]`).attributes('aria-current')).toBe('true')
@@ -240,13 +239,13 @@ describe('ProfilView, profil artiste : opportunités paginées', () => {
 
 describe('ProfilView, profil artiste : opportunité de l’adresse', () => {
   test('met en avant l’opportunité avec son résumé, liens dangereux non rendus', async () => {
-    const { wrapper, appels } = await monterOpportunite({ ...RESUME, mentionIa: 'produit par l’IA' })
+    const { wrapper, appels } = await monterOpportunite(RESUME)
     expect(appelsVers(appels, 'GET', `${BASE}/opportunites/${OPPORTUNITE_ID}/resume`)).toHaveLength(1)
     verifierMiseEnAvant(wrapper)
     expect(wrapper.find('a[href^="javascript:"]').exists()).toBe(false)
   })
 
-  test('sans mention de l’IA, le résumé n’est pas marqué « produit par l’IA »', async () => {
+  test('le résumé, composé sans IA, n’est pas marqué « produit par l’IA »', async () => {
     const { wrapper } = await monterOpportunite(RESUME)
     expect(texte(wrapper, '[data-resume] > :last-child')).toBe(RESUME.mention)
     expect(wrapper.find('[data-mention="ia"]').exists()).toBe(false)

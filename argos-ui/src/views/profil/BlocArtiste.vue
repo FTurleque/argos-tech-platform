@@ -182,7 +182,6 @@ onBeforeUnmount(() => annulation.abort())
     <p v-if="erreurResume" class="status status-down" role="alert" data-erreur="resume">{{ erreurResume }}</p>
     <div v-else-if="resume" data-resume>
       <h4>Résumé</h4>
-      <p v-if="resume.mentionIa" class="muted" data-mention="ia">{{ resume.mentionIa }}</p>
       <p class="muted">Critères tels qu’énoncés par {{ resume.organisme ?? 'l’organisme' }} :</p>
       <blockquote>{{ resume.criteres }}</blockquote>
       <p v-if="resume.criteresTronques" class="muted">Critères tronqués : le texte officiel fait foi.</p>

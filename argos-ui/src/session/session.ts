@@ -272,7 +272,7 @@ function situationDeLaVue(vue: RouteLocationNormalizedLoaded): Parameters<typeof
 }
 
 /**
- * Session expirée sur une vue qui reste affichée : le cadre de l'application le dit (ACC-09-S3). L'écran de connexion
+ * Session expirée sur une vue qui reste affichée : le cadre de l'application le dit (ACC-09-S6). L'écran de connexion
  * dit cet état lui-même.
  */
 export function expirationSurPlace(vue: RouteLocationNormalizedLoaded): boolean {
@@ -357,8 +357,8 @@ export function installerSession(router: Router): void {
     surRefus: (refus: Refus) => traiterRefus(refus, router),
   })
   // Session expirée pendant l'affichage d'une vue (renouvellement refusé ou réponse 401) : une vue protégée et l'écran
-  // de refus cèdent la place à l'écran de connexion, avec l'état « session expirée » (ACC-08-S3, ACC-09-S3). Une autre
-  // vue publique reste affichée.
+  // de refus cèdent la place à l'écran de connexion, avec l'état « session expirée » (ACC-08-S3, ACC-09-S3, ACC-09-S7).
+  // Une autre vue publique reste affichée (ACC-09-S6).
   watch(
     () => etatSession.etat,
     (etat) => {
