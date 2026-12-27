@@ -1,4 +1,4 @@
-// Audit d'accessibilité des écrans de gestion (AUD-TST-23) : vue d'inventaire, actions de la page « Abonnements »,
+// Audit d'accessibilité des écrans de gestion (AUD-TST-23) : vue d'inventaire, actions de la page « Mes abonnements »,
 // traitement des impacts d'un avis, pages « ARGOS en bref » et « Guide utilisateur », et page « Gérer ma veille »
 // dans les quatre mises en page. Chaque écran
 // est audité sur la pile réelle, avec le jeu de données des parcours (support/donnees.ts) : contrastes, parcours au

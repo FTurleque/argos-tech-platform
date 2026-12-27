@@ -250,7 +250,7 @@ Interprétations validées par le porteur du projet le 2026-11-16 [DÉCISION].
 - ABO-01-S1 et ABO-02-S2 : refus de création avec message nommant l'attribut manquant ;
 - ABO-05-S1 : un signal de sécurité public reste restitué à un abonné personnel, l'impact projet hors périmètre ne l'est pas.
 
-Interprétations de `suivre-des-sujets` à faire valider par le porteur ([PROPOSITION]) : un suivi crée l'abonnement avec le canal `in_app` et la fréquence `daily` (Q-8) ; la règle de sélection d'une fiche prend la source du signal pour rubrique (Q-5) ; voir les questions de la fiche [`catalogue-sujets`](catalogue-sujets.md#questions-ouvertes).
+Interprétation de `suivre-des-sujets` à faire valider par le porteur ([PROPOSITION]) : la règle de sélection d'une fiche prend la source du signal pour rubrique (Q-5) ; voir les questions de la fiche [`catalogue-sujets`](catalogue-sujets.md#questions-ouvertes).
 
 ## Écarts constatés
 
