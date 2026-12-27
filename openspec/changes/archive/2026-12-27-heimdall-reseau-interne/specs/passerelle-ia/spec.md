@@ -2,7 +2,7 @@
 
 ### Requirement: IAG-13 Hôtes joints en clair déclarés
 Le système DOIT (MUST) n'admettre une adresse HEIMDALL en http, hors de la boucle locale, que si son hôte figure dans argos.ia.heimdall.hotes-http (vide par défaut), dont chaque entrée est un nom de service sans point ou host.docker.internal. Il NE DOIT PAS (MUST NOT) démarrer avec une entrée d'un autre motif, ni admettre en clair un hôte non déclaré.
-Source : rapports H-10 du dépôt HEIMDALL (2026-12-15). Statut : [PROPOSITION] (changement heimdall-reseau-interne).
+Source : rapports H-10 du dépôt HEIMDALL (2026-12-15). Statut : [EXIGENCE].
 
 #### Scenario: IAG-13-S1 Hôte déclaré
 - **GIVEN** HEIMDALL activé et argos.ia.heimdall.hotes-http contenant heimdall
@@ -20,7 +20,7 @@ Source : rapports H-10 du dépôt HEIMDALL (2026-12-15). Statut : [PROPOSITION] 
 
 ### Requirement: IAG-14 Lecture de la réponse bornée en durée
 Le système DOIT (MUST) interrompre la lecture de la réponse d'un fournisseur de modèle (HEIMDALL, Ollama) à l'échéance du délai de la demande et traiter cette interruption comme une panne ordinaire, sans répétition. Il NE DOIT PAS (MUST NOT) rester bloqué sur un fournisseur qui répond ses en-têtes puis s'arrête.
-Source : rapports H-10 du dépôt HEIMDALL (2026-12-15). Statut : [PROPOSITION] (changement heimdall-reseau-interne).
+Source : rapports H-10 du dépôt HEIMDALL (2026-12-15). Statut : [EXIGENCE].
 
 #### Scenario: IAG-14-S1 Corps interrompu
 - **GIVEN** un fournisseur qui envoie un statut 200 et un début de corps, puis s'arrête sans fermer la connexion
@@ -29,7 +29,7 @@ Source : rapports H-10 du dépôt HEIMDALL (2026-12-15). Statut : [PROPOSITION] 
 
 ### Requirement: IAG-15 Liens du résumé présents dans l'entrée
 Le système DOIT (MUST) rejeter, avec le motif LIEN_INCONNU, un résumé qui contient un lien (http, https ou www.) absent de toutes les entrées de la demande, sans tenir compte de la casse ni de la ponctuation finale.
-Source : décision du porteur du 2026-12-15 (Q-1) après le rejeu des avis hostiles de H-10. Statut : [PROPOSITION] (changement heimdall-reseau-interne).
+Source : décision du porteur du 2026-12-15 (Q-1) après le rejeu des avis hostiles de H-10. Statut : [EXIGENCE].
 
 #### Scenario: IAG-15-S1 Lien ajouté
 - **GIVEN** un avis sans lien et un résumé fidèle suivi d'un lien

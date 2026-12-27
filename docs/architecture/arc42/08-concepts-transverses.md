@@ -422,6 +422,10 @@ classDiagram
         quota compté
     }
     class FournisseurModeleParTache
+    class LectureBornee {
+        module commun
+        +octets(flux, taille, échéance)
+    }
     class FournisseurOllama
     class FournisseurHeimdall {
         +actif() boolean
@@ -439,9 +443,11 @@ classDiagram
     FournisseurModele <|.. FournisseurModeleParTache
     FournisseurModeleParTache --> FournisseurOllama
     FournisseurModeleParTache --> FournisseurHeimdall
+    FournisseurOllama ..> LectureBornee : lit sous délai
+    FournisseurHeimdall ..> LectureBornee : lit sous délai
 ```
 
-Les numéros donnent l'ordre des étapes d'une demande acceptée ; un refus, à n'importe quelle étape, arrête la demande et rend une `ReponseIa` sans contenu. `FournisseurModeleParTache` choisit d'après la tâche que porte `Requete` et d'après `actif()` ; `nom(tache)` donne au journal le fournisseur qui l'a servie. `FournisseurOllama` et `FournisseurHeimdall` réalisent aussi `FournisseurModele` ; seul le second lève `RefusAvantInference`, dont la passerelle rend le quota, et `PanneComptee`, une demande restée sans réponse dont le quota reste compté. `Requete` porte aussi le modèle, les consignes et la borne de jetons, omis ici. Les appelants sont `ResumeIaPasserelle` (`alerting`), `AnalyseComplementaireIa` et `SuggestionsRadar` (`impact`), `AnalyseIa` (`regintel`), `ResumesIaActualites` (`signal`) et `ProductionResumes`, qui produit les résumés de veille en arrière-plan. Ajouter un usage de l'IA, c'est publier un prompt dans `RegistrePrompts` et traiter le refus : aucun appelant ne dépend d'une réponse.
+Les numéros donnent l'ordre des étapes d'une demande acceptée ; un refus, à n'importe quelle étape, arrête la demande et rend une `ReponseIa` sans contenu. `FournisseurModeleParTache` choisit d'après la tâche que porte `Requete` et d'après `actif()` ; `nom(tache)` donne au journal le fournisseur qui l'a servie. `FournisseurOllama` et `FournisseurHeimdall` réalisent aussi `FournisseurModele` ; seul le second lève `RefusAvantInference`, dont la passerelle rend le quota, et `PanneComptee`, une demande restée sans réponse dont le quota reste compté. Tous deux lisent le corps de la réponse par `LectureBornee` (`io.argos.commun.http`), qui ferme le flux à l'échéance de la demande (IAG-14, DF-IAG-8). `Requete` porte aussi le modèle, les consignes et la borne de jetons, omis ici. Les appelants sont `ResumeIaPasserelle` (`alerting`), `AnalyseComplementaireIa` et `SuggestionsRadar` (`impact`), `AnalyseIa` (`regintel`), `ResumesIaActualites` (`signal`) et `ProductionResumes`, qui produit les résumés de veille en arrière-plan. Ajouter un usage de l'IA, c'est publier un prompt dans `RegistrePrompts` et traiter le refus : aucun appelant ne dépend d'une réponse.
 
 ## 8.9 Messaging
 

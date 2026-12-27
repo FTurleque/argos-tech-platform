@@ -9,7 +9,7 @@
 | Changement archivé du 2026-12-13 | [`fiabiliser-resumes-ia`](/openspec/changes/archive/2026-12-13-fiabiliser-resumes-ia/proposal.md) (IAG-07, IAG-08) |
 | Changement archivé du 2026-12-13 | [`motiver-les-rejets-ia`](/openspec/changes/archive/2026-12-13-motiver-les-rejets-ia/proposal.md) (IAG-09) |
 | Changement archivé du 2026-12-27 | [`fournisseur-heimdall`](/openspec/changes/archive/2026-12-27-fournisseur-heimdall/proposal.md) (IAG-10 à IAG-12) |
-| Changement en cours | [`heimdall-reseau-interne`](/openspec/changes/heimdall-reseau-interne/proposal.md) (IAG-13 à IAG-15) |
+| Changement archivé du 2026-12-27 | [`heimdall-reseau-interne`](/openspec/changes/archive/2026-12-27-heimdall-reseau-interne/proposal.md) (IAG-13 à IAG-15) |
 | Changement archivé du 2026-12-27 | [`inscrire-quotas-et-refus-de-la-passerelle-ia`](/openspec/changes/archive/2026-12-27-inscrire-quotas-et-refus-de-la-passerelle-ia/proposal.md) (IAG-01 à IAG-08 modifiées, IAG-16 à IAG-19) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `ai-gateway` (`io.argos.aigateway`), `audit` (`JournalAppelsIa`), modules appelants `alerting`, `signal.web`, `impact`, `regintel`, `api` (« Ma veille » et « Actualités », par `signal.web`) |
@@ -79,9 +79,9 @@ Exclus :
 | HEIMDALL, passerelle locale, sert les seules tâches `resume-alerte`, `resume-actualite` et `resume-avis` quand `argos.ia.heimdall.active` vaut `true` (`false` par défaut) ; les autres tâches restent sur Ollama, sans repli d'un fournisseur sur l'autre ; démarrage refusé sans jeton ou avec un jeton à caractères invisibles, avec une adresse non http(s), à identifiants ou en `http` vers un hôte ni local ni déclaré, ou avec un délai d'au plus 30 s (DF-IAG-6, DF-IAG-7) | IAG-10 | décision du porteur du 2026-12-14 ; BE-0052 (Accepté) | [EXIGENCE] — `aigateway/FournisseurModeleParTacheTest#heimdallActifNeSertQueLesTroisResumes`, `#aucunRepliVersOllamaApresUnePanneDeHeimdall` ; `aigateway/ParcoursHeimdallTest#lesTroisResumesPassentParHeimdall`, `#lesAutresTachesRestentSurOllama`, `#sortieNonConformeRejeteeParLaPasserelle` ; `aigateway/heimdall/FournisseurHeimdallTest#configurationIncompleteOuDangereuseRefuseeAuDemarrage`, `#jetonAvecCaractereInvisibleRefuseAuDemarrageSansEtreCite`, `#httpHorsBoucleLocaleRefuseEtHttpsAccepte` |
 | Panne de HEIMDALL : absence de résumé, une seule émission ; quota rendu pour les refus 400, 401, 403, 413, 415, 422 et 429, compté pour toute autre issue, connexion impossible comprise ; ni jeton ni texte au journal (DF-IAG-6, DF-IAG-7) | IAG-11 | dépôt HEIMDALL, adaptateur H-08 ; T05 | [EXIGENCE] — `aigateway/ParcoursHeimdallTest#t05MoteurIndisponibleDonneUneAbsenceSansRepli`, `#reponseIllisibleDonneUneAbsenceEtLeQuotaResteCompte`, `#heimdallInjoignableDonneUneAbsenceEtLeQuotaResteCompte`, `#refusAvantInferenceRendLeQuota`, `#niJetonNiTexteAuJournalPendantUnePanne` ; `aigateway/heimdall/FournisseurHeimdallTest#aucuneRepetitionAutomatique`, `#niJetonNiTexteDansLesErreursEtLesJournaux` |
 | `argos.ia.heimdall.active` à `false` : toutes les tâches repassent par Ollama | IAG-12 | décision du porteur du 2026-12-14 ; BE-0052 ; T10 | [EXIGENCE] — `aigateway/RetourOllamaTest#t10SansActivationLesResumesSuiventLeCheminOllama` ; `aigateway/FournisseurModeleParTacheTest#heimdallDesactiveToutVaAOllama`, `#retourArriereParLaSeuleActivation` |
-| HEIMDALL est joint en `http` hors de la boucle locale seulement vers un hôte déclaré par `argos.ia.heimdall.hotes-http` (vide par défaut) : nom de service sans point ou `host.docker.internal` ; toute autre entrée refuse le démarrage | IAG-13 | rapports H-10 du dépôt HEIMDALL (2026-12-15) ; BE-0052 | [PROPOSITION — `heimdall-reseau-interne`] — `aigateway/heimdall/FournisseurHeimdallTest#httpVersUnHoteDeclareAccepte`, `#httpVersUnHoteNonDeclareRefuse`, `#declarationTropLargeRefuseeAuDemarrage` |
-| La lecture de la réponse d'un fournisseur (HEIMDALL, Ollama) est interrompue à l'échéance du délai de la demande : panne ordinaire, quota compté, aucune répétition | IAG-14 | rapports H-10 du dépôt HEIMDALL (2026-12-15) ; ARCH-0053 | [PROPOSITION — `heimdall-reseau-interne`] — `commun/http/LectureBorneeTest#uneLectureFigeeEstInterrompueALEcheanceEtLeFluxFerme`, `aigateway/heimdall/FournisseurHeimdallTest#corpsInterrompuApresLesEnTetesAbandonneAuDelai`, `aigateway/ollama/FournisseurOllamaTest#corpsInterrompuApresLesEnTetesAbandonneAuDelai` |
-| Un résumé qui contient un lien absent de toutes les entrées est rejeté, motif `LIEN_INCONNU` (adresse en http, https ou www., casse et ponctuation finale ignorées) | IAG-15 | décision du porteur du 2026-12-15 ; rapports H-10 du dépôt HEIMDALL | [PROPOSITION — `heimdall-reseau-interne`] — `aigateway/ValidationSortieAvisHostilesTest#lienAjouteParLAvisRejete`, `#lienSansSchemaAjouteParLAvisRejete`, `#lienDeLAvisConservePasse` |
+| HEIMDALL est joint en `http` hors de la boucle locale seulement vers un hôte déclaré par `argos.ia.heimdall.hotes-http` (vide par défaut) : nom de service sans point ou `host.docker.internal` ; toute autre entrée refuse le démarrage, adresse IP écrite en un seul nombre comprise (DF-IAG-9) | IAG-13 | rapports H-10 du dépôt HEIMDALL (2026-12-15) ; BE-0052 | [EXIGENCE] — `aigateway/heimdall/FournisseurHeimdallTest#httpVersUnHoteDeclareAccepte`, `#httpVersUnHoteNonDeclareRefuse`, `#declarationTropLargeRefuseeAuDemarrage`, `#adresseReseauEnUnSeulNombreRefuseeEnHttp`, `#nomDeServiceAvecDesChiffresAccepte` |
+| La lecture de la réponse d'un fournisseur (HEIMDALL, Ollama) est interrompue à l'échéance du délai de la demande : panne ordinaire, quota compté, aucune répétition (DF-IAG-8) | IAG-14 | rapports H-10 du dépôt HEIMDALL (2026-12-15) ; ARCH-0053 | [EXIGENCE] — `commun/http/LectureBorneeTest#uneLectureFigeeEstInterrompueALEcheanceEtLeFluxFerme`, `aigateway/heimdall/FournisseurHeimdallTest#corpsInterrompuApresLesEnTetesAbandonneAuDelai`, `aigateway/ollama/FournisseurOllamaTest#corpsInterrompuApresLesEnTetesAbandonneAuDelai`, `aigateway/PasserelleIaUnitaireTest#fournisseurIndisponibleOuTropLentDonneUnRefusSansException` |
+| Un résumé qui contient un lien absent de toutes les entrées est rejeté, motif `LIEN_INCONNU` (adresse en http, https ou www., comparée entière ; casse et ponctuation finale ignorées ; un lien en www. est connu aussi quand l'entrée le donne avec son schéma) | IAG-15 | décision du porteur du 2026-12-15 ; rapports H-10 du dépôt HEIMDALL | [EXIGENCE] — `aigateway/ValidationSortieAvisHostilesTest#lienAjouteParLAvisRejete`, `#lienSansSchemaAjouteParLAvisRejete`, `#lienPartielOuProlongeRejete`, `#lienDeLAvisConservePasse`, `#lienEntierDeLAvisPasseQuelleQueSoitSaPonctuation`, `#lienSansSchemaDeLAvisReconnu` |
 | Une entrée qui contient un secret ou un jeton reconnu fait refuser toute la demande (`REFUS_DONNEE_SENSIBLE`), quelle que soit la classe déclarée, sans envoi ni quota consommé ; le refus est tracé | IAG-16 | Q-4, répondue le 2026-11-16 | [EXIGENCE] — `aigateway/PasserelleIaDonneesTest#iag16S1JetonDeForgeRefuseSansEnvoiNiQuota`, `#iag16S2IdentifiantsPublicsTransmisInchanges` ; `aigateway/FiltreDonneesTest#secretsEtJetonsSontRefuses`, `#iag16S2IdentifiantsPublicsConserves` |
 | Adresses électroniques, numéros de téléphone et IBAN reconnus sont masqués avant l'envoi ; le journal des appels porte leur nombre, jamais leur valeur | IAG-17 | Q-4, répondue le 2026-11-16 | [EXIGENCE] — `aigateway/PasserelleIaDonneesTest#iag17S1AdresseElectroniqueMasqueeEtComptee`, `#iag17S2EntreeSansDonneePersonnelleTransmiseTelleQuelle` ; `aigateway/FiltreDonneesTest#donneesPersonnellesMasquees` |
 | Résumé d'actualité demandé par un utilisateur : 20 appels par jour et par compte (`argos.ia.quota-compte-jour`), paramétrables ; au-delà, l'extrait est rendu, état `PLAFOND_ATTEINT`, sans appel (`QUOTA_COMPTE`) | IAG-18 | [DÉCISION — porteur du projet, 2026-12-24] | [EXIGENCE] — `aigateway/PasserelleIaTest#iag18S1VingtiemeAppelDuCompteAccorde` ; `chain/ParcoursIaTest#iag18S2VingtEtUniemeAppelDuCompteRefuse` ; `aigateway/PasserelleIaUnitaireTest#iag18S3AutreCompteServiQuandUnCompteEstEpuise` |
@@ -95,7 +95,7 @@ Exclus :
 
 ## Effets de bord observables
 
-[EXISTANT] Appels HTTP au serveur Ollama configuré (aucune redirection suivie, aucun mandataire, réponse bornée à 1 Mio et au délai `argos.ia.delai`) et, s'il est activé, à HEIMDALL (mêmes bornes, délai `argos.ia.heimdall.delai`) ; lignes du journal `ia_appel` ; compteurs journaliers `ia_quota_jour` ; empreintes des prompts dans `ia_prompt` ; [EXISTANT — `enrichir-ma-veille` (archivé)] lignes de `ia_resume` et compteurs `argos_ia_resumes_total{nature, issue}` (`PRODUIT`, `REFUSE`, `ECHEC`, `DIFFEREE`, `FILE_PLEINE`, `DEJA_CONSERVE`, `DESACTIVEE`) ; [PROPOSITION — `motiver-les-rejets-ia`] compteurs `argos_ia_sorties_rejetees_total{tache, motif}` et motif de chaque rejet au journal du serveur.
+[EXISTANT] Appels HTTP au serveur Ollama configuré (aucune redirection suivie, aucun mandataire, réponse bornée à 1 Mio et au délai `argos.ia.delai`) et, s'il est activé, à HEIMDALL (mêmes bornes, délai `argos.ia.heimdall.delai`) ; lignes du journal `ia_appel` ; compteurs journaliers `ia_quota_jour` ; empreintes des prompts dans `ia_prompt` ; [EXISTANT — `enrichir-ma-veille` (archivé)] lignes de `ia_resume` et compteurs `argos_ia_resumes_total{nature, issue}` (`PRODUIT`, `REFUSE`, `ECHEC`, `DIFFEREE`, `FILE_PLEINE`, `DEJA_CONSERVE`, `DESACTIVEE`) ; [EXISTANT — `motiver-les-rejets-ia` (archivé), IAG-09] compteurs `argos_ia_sorties_rejetees_total{tache, motif}` et motif de chaque rejet au journal du serveur.
 
 ## Qualités mesurables
 
@@ -374,9 +374,80 @@ La séquence détaille l'étape « executer » de DF-IAG-3 quand HEIMDALL est ac
 | Aucune réponse | connexion impossible ou délai dépassé avant les en-têtes | `PanneComptee`, une `IOException` qui garde l'erreur du client HTTP en cause |
 | Durée | `argos.ia.heimdall.delai` (`PT40S`) couvre l'attente des en-têtes et la lecture du corps | plus long que l'échéance de HEIMDALL (30 s), exigé au démarrage |
 
+### DF-IAG-8 — Que se passe-t-il quand un fournisseur répond ses en-têtes puis se fige ?
+
+- **Question** : combien de temps ARGOS attend-il une réponse commencée, et quelle issue rend-il ?
+- **Type** : UML séquence
+- **Portée** : [EXISTANT] — `io.argos.commun.http.LectureBornee` (`octets` avec échéance), `heimdall.FournisseurHeimdall` et `ollama.FournisseurOllama` (`executer`) ; `commun/http/LectureBorneeTest#uneLectureFigeeEstInterrompueALEcheanceEtLeFluxFerme`, `aigateway/heimdall/FournisseurHeimdallTest#corpsInterrompuApresLesEnTetesAbandonneAuDelai`, `aigateway/ollama/FournisseurOllamaTest#corpsInterrompuApresLesEnTetesAbandonneAuDelai`, `aigateway/PasserelleIaUnitaireTest#fournisseurIndisponibleOuTropLentDonneUnRefusSansException`
+- **Exigences** : IAG-14
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    participant Pass as PasserelleIa
+    participant Adapt as Fournisseur<br/>Heimdall<br/>ou Ollama
+    participant Lect as LectureBornee
+    participant Ext as fournisseur<br/>de modèle
+
+    Pass->>Adapt: executer(Requete)
+    Adapt->>Ext: POST sous le délai de la demande
+    Ext-->>Adapt: statut 200 et en-têtes
+    Adapt->>Lect: octets(flux, 1 Mio, reste du délai)
+    alt corps complet avant l'échéance
+        Ext-->>Lect: corps de la réponse
+        Lect-->>Adapt: octets
+        Adapt-->>Pass: Reponse
+    else corps figé, échéance atteinte
+        Lect-xExt: flux fermé, connexion coupée
+        Lect-->>Adapt: LectureTropLongue
+        Adapt-->>Pass: LectureTropLongue
+        Pass->>Pass: INDISPONIBLE, quota compté
+    end
+```
+
+L'échéance de lecture est le délai de la demande moins le temps passé jusqu'aux en-têtes : le délai (`argos.ia.heimdall.delai` ou `argos.ia.delai`) borne la demande entière, que le fournisseur ne reçoit qu'une fois. La séquence part d'une connexion établie ; DF-IAG-6 donne le sort du quota pour chaque issue, connexion impossible comprise, et DF-IAG-7 l'échange avec HEIMDALL.
+
+| Échec d'une demande transmise | Exception | Moment |
+|---|---|---|
+| En-têtes absents au délai | `HttpTimeoutException`, portée par `PanneComptee` pour HEIMDALL | avant la lecture |
+| Corps de plus de 1 Mio | `ReponseTropVolumineuse` | dès l'octet en trop |
+| Corps figé ou trop lent | `LectureTropLongue` | à l'échéance, flux fermé |
+
+Les trois sont des pannes ordinaires (`IOException`) : issue `INDISPONIBLE`, quota compté, aucune répétition.
+
+### DF-IAG-9 — À quelles conditions le serveur démarre-t-il avec HEIMDALL actif ?
+
+- **Question** : quelle configuration de HEIMDALL fait refuser le démarrage, et vers quels hôtes le jeton peut-il partir en clair ?
+- **Type** : organigramme (activité)
+- **Portée** : [EXISTANT] — `io.argos.aigateway.heimdall.FournisseurHeimdall` (`initialiser`, `hotesEnClairValides`, `adresseValide`, `jetonValide`) ; tests cités aux « Règles métier » (IAG-10, IAG-13) et `aigateway/heimdall/FournisseurHeimdallTest#declarationIgnoreeTantQueHeimdallEstDesactive`
+- **Exigences** : IAG-13, IAG-10
+
+```mermaid
+flowchart TB
+    debut(["Démarrage du serveur"]) --> actif{"HEIMDALL actif ?"}
+    actif -->|non| inerte(["Démarre sans rien vérifier"])
+    actif -->|oui| hotes{"Chaque hôte déclaré<br/>a un motif admis ?"}
+    hotes -->|non| refus(["Démarrage refusé"])
+    hotes -->|oui| adresse{"Adresse http(s)<br/>sans identifiants ?"}
+    adresse -->|non| refus
+    adresse -->|oui| clair{"https, boucle locale<br/>ou hôte déclaré ?"}
+    clair -->|non| refus
+    clair -->|oui| reste{"Jeton visible et délai<br/>de plus de 30 s ?"}
+    reste -->|non| refus
+    reste -->|oui| pret(["Démarre, client HEIMDALL créé"])
+```
+
+L'ordre est celui des contrôles du code : une déclaration invalide refuse le démarrage même quand l'adresse est en `https`. Le message de refus nomme la propriété en cause, jamais le jeton.
+
+| Contrôle | Règle | Exigence |
+|---|---|---|
+| Hôte de `argos.ia.heimdall.hotes-http` | un libellé de lettres sans accent, chiffres et tirets, de 63 caractères au plus, sans point, ou `host.docker.internal` ; un nombre seul, décimal ou hexadécimal (`0x…`), est refusé car il peut désigner une adresse IPv4 ; casse et espaces autour ignorés, entrée vide ignorée | IAG-13-S3 |
+| Adresse en clair | `http` admis vers `127.0.0.1`, `localhost`, `[::1]` ou un hôte déclaré ; `https` toujours admis | IAG-13-S1, IAG-13-S2 |
+| Jeton et délai | jeton en caractères visibles, délai au-dessus de l'échéance de HEIMDALL | IAG-10-S3 |
+
 ## Critères d'acceptation
 
-Scénarios IAG-01-S1 à IAG-05-S1 du changement `encadrer-appels-ia` ; IAG-06-S1 à S5 du changement `enrichir-ma-veille` ; IAG-07-S1 à IAG-08-S3 du changement `fiabiliser-resumes-ia` ; IAG-09-S1 et S2 du changement `motiver-les-rejets-ia` ; IAG-10-S1 à IAG-12-S1 du changement `fournisseur-heimdall` ; IAG-01-S2 à S4, IAG-02-S3 et S4, IAG-03-S2 à S5, IAG-04-S2, IAG-05-S2, IAG-06-S6, IAG-07-S3 à S5, IAG-08-S4 à S8 et IAG-16-S1 à IAG-19-S4 du changement `inscrire-quotas-et-refus-de-la-passerelle-ia` ; QS-08, QS-09, QS-15. Preuves : tests cités aux « Règles métier » et, pour `encadrer-appels-ia`, matrice de [`tasks.md`](/openspec/changes/archive/2026-11-17-encadrer-appels-ia/tasks.md#matrice-de-traçabilité).
+Scénarios IAG-01-S1 à IAG-05-S1 du changement `encadrer-appels-ia` ; IAG-06-S1 à S5 du changement `enrichir-ma-veille` ; IAG-07-S1 à IAG-08-S3 du changement `fiabiliser-resumes-ia` ; IAG-09-S1 et S2 du changement `motiver-les-rejets-ia` ; IAG-10-S1 à IAG-12-S1 du changement `fournisseur-heimdall` ; IAG-13-S1 à IAG-15-S2 du changement `heimdall-reseau-interne` ; IAG-01-S2 à S4, IAG-02-S3 et S4, IAG-03-S2 à S5, IAG-04-S2, IAG-05-S2, IAG-06-S6, IAG-07-S3 à S5, IAG-08-S4 à S8 et IAG-16-S1 à IAG-19-S4 du changement `inscrire-quotas-et-refus-de-la-passerelle-ia` ; QS-08, QS-09, QS-15. Preuves : tests cités aux « Règles métier » et, pour `encadrer-appels-ia`, matrice de [`tasks.md`](/openspec/changes/archive/2026-11-17-encadrer-appels-ia/tasks.md#matrice-de-traçabilité).
 
 ## Interprétations introduites par un changement
 
@@ -406,8 +477,9 @@ Scénarios IAG-01-S1 à IAG-05-S1 du changement `encadrer-appels-ia` ; IAG-06-S1
 - [PROPOSITION — `enrichir-ma-veille`] Les fiches réglementaires de « Ma veille » ne reçoivent pas de résumé par ce mécanisme : leur résumé vient de la préparation des fiches (`fiche-reglementaire`) et se restitue quel que soit le contenu choisi.
 - Les motifs de secrets (`token|secret|jeton` suivis de `:` ou `=`), de téléphone et d'IBAN peuvent refuser ou masquer un contenu public légitime ; le traitement continue alors sans IA.
 - [DÉCISION — porteur, 2026-12-15, Q-1 de `fournisseur-heimdall`] HEIMDALL se règle par `ARGOS_IA_HEIMDALL_ACTIVE`, `ARGOS_IA_HEIMDALL_URL`, `ARGOS_IA_HEIMDALL_JETON` et `ARGOS_IA_HEIMDALL_DELAI` (`application.properties`, `compose.yaml`, `.env.example`) ; `ARGOS_IA_HEIMDALL_HOTES_HTTP` déclare les hôtes joints en clair depuis un conteneur (`heimdall-reseau-interne`) ; la passerelle HEIMDALL est jointe par `host.docker.internal` et par le réseau interne de son profil Compose, essai du dépôt HEIMDALL, non rejoué depuis ARGOS.
-- [QUESTION] La recette de HEIMDALL sur l'installation du porteur (passerelle et modèle réels, ARGOS en conteneur, collecte avec HEIMDALL arrêté) n'est pas faite : tâche 2.4 de [`recetter-deploiement-nas-et-postes`](/openspec/changes/recetter-deploiement-nas-et-postes/tasks.md). Les preuves d'IAG-10 à IAG-12 sont des tests contre un faux HEIMDALL local ; HEIMDALL reste désactivé par défaut.
+- [QUESTION] La recette de HEIMDALL sur l'installation du porteur (passerelle et modèle réels, ARGOS en conteneur, collecte avec HEIMDALL arrêté) n'est pas faite : tâche 2.4 de [`recetter-deploiement-nas-et-postes`](/openspec/changes/recetter-deploiement-nas-et-postes/tasks.md). Les preuves d'IAG-10 à IAG-15 sont des tests, contre un faux HEIMDALL local pour les échanges ; HEIMDALL reste désactivé par défaut.
 - [EXISTANT — `fournisseur-heimdall`] Avec HEIMDALL, la consigne d'ARGOS n'est pas transmise : HEIMDALL applique la sienne, qui limite à trois phrases ; les deux phrases de `resume-alerte` ne sont pas garanties, seule la borne de 600 caractères de la validation de sortie les arrête.
+- [EXISTANT] La validation de sortie ne contrôle ni les phrases ni les ordres injectés : une phrase d'un avis hostile recopiée dans un résumé français est acceptée, seuls les liens absents des entrées sont rejetés (IAG-15). Limite connue, acceptée avec [BE-0052](../architecture/adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md) — `aigateway/ValidationSortieAvisHostilesTest#phraseAnglaiseInjecteeDansUnResumeFrancaisTraverseLaValidation`.
 
 ## Questions ouvertes
 

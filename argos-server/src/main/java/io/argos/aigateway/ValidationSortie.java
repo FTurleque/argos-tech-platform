@@ -4,10 +4,12 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -45,9 +47,11 @@ final class ValidationSortie {
     private static final Pattern ETIQUETTE = Pattern.compile("\\b(?:Titre|Texte)[\\s\\h]*:");
 
     /** Lien en clair d'un résumé : adresse en http(s) ou commençant par www. */
-    private static final Pattern LIEN = Pattern.compile("(?i)\\b(?:https?://|www\\.)[^\\s<>\"«»()]+");
-    /** Ponctuation de phrase collée à la fin d'un lien. */
-    private static final Pattern PONCTUATION_FINALE = Pattern.compile("[.,;:!?]+$");
+    private static final Pattern LIEN = Pattern.compile("(?i)\\b(?:https?://|www\\.)[^\\s<>‹›\"«»()]+");
+    /** Ponctuation, crochet, apostrophe ou marque de mise en forme collés à la fin d'un lien. */
+    private static final Pattern PONCTUATION_FINALE = Pattern.compile("[.,;:!?…\\]}'’`*]+$");
+    /** Schéma d'un lien en www. : un résumé peut l'omettre sans changer d'adresse. */
+    private static final Pattern SCHEMA_AVANT_WWW = Pattern.compile("^https?://(?=www\\.)");
 
     private ValidationSortie() {
     }
@@ -122,16 +126,26 @@ final class ValidationSortie {
         return nettoye;
     }
 
-    /** Vrai si chaque lien du résumé figure, à la casse près, dans au moins une entrée. */
+    /** Vrai si chaque lien du résumé est, à la casse près, un lien entier d'une entrée. */
     private static boolean liensConnus(String resume, Collection<String> entrees) {
-        Matcher liens = LIEN.matcher(resume);
-        while (liens.find()) {
-            String lien = PONCTUATION_FINALE.matcher(liens.group()).replaceAll("").toLowerCase(Locale.ROOT);
-            if (entrees.stream().noneMatch(entree -> entree.toLowerCase(Locale.ROOT).contains(lien))) {
-                return false;
+        Set<String> connus = new HashSet<>();
+        for (String entree : entrees) {
+            for (String lien : liens(entree)) {
+                connus.add(lien);
+                connus.add(SCHEMA_AVANT_WWW.matcher(lien).replaceFirst(""));
             }
         }
-        return true;
+        return connus.containsAll(liens(resume));
+    }
+
+    /** Liens d'un texte, en minuscules et sans les signes collés à leur fin : même extraction pour une entrée et un résumé. */
+    private static Set<String> liens(String texte) {
+        Set<String> trouves = new HashSet<>();
+        Matcher liens = LIEN.matcher(texte);
+        while (liens.find()) {
+            trouves.add(PONCTUATION_FINALE.matcher(liens.group()).replaceFirst("").toLowerCase(Locale.ROOT));
+        }
+        return trouves;
     }
 
     /** Résumé sans les étiquettes « Titre : » et « Texte : » recopiées des entrées ; inchangé s'il ne commence pas ainsi. */

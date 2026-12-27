@@ -15,6 +15,7 @@ import java.net.UnknownHostException;
 import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
 import java.nio.channels.UnresolvedAddressException;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.Test;
 
 import io.argos.alerting.ResumeIaPasserelle;
 import io.argos.audit.JournalAppelsIa;
+import io.argos.commun.http.LectureTropLongue;
 import io.argos.testsupport.JournalCapture;
 import io.argos.testsupport.Substitution;
 import io.micrometer.core.instrument.Counter;
@@ -43,7 +45,7 @@ class PasserelleIaUnitaireTest extends MontagePasserelleIa {
     private static final int LONGUEUR_EMPREINTE = 64;
     private static final int LONGUEUR_RESUME_TROP_LONG = 801;
     private static final int SORTIES_INVALIDES = 6;
-    private static final int PANNES_DU_FOURNISSEUR = 3;
+    private static final int PANNES_DU_FOURNISSEUR = 4;
     private static final int PROJETS_EN_TROP = 11;
     /** Repères placés dans les sorties et les entrées : aucun ne doit paraître au journal du serveur. */
     private static final String REPERE_SORTIE = "reperesortie";
@@ -526,7 +528,7 @@ class PasserelleIaUnitaireTest extends MontagePasserelleIa {
     @Test
     void fournisseurIndisponibleOuTropLentDonneUnRefusSansException() {
         for (IOException panne : List.of(new IOException("Ollama a répondu 404"), new IOException("Ollama a répondu 500"),
-                new HttpTimeoutException("réponse trop lente"))) {
+                new HttpTimeoutException("réponse trop lente"), new LectureTropLongue(Duration.ofSeconds(1)))) {
             fournisseur.panne = panne;
             assertEquals(ReponseIa.Issue.INDISPONIBLE,
                     passerelle.demander(resume(null, EntreeIa.publique("titre", "Avis"))).issue(), panne.getMessage());

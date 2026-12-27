@@ -76,8 +76,12 @@ public class FournisseurHeimdall implements FournisseurModele {
 
     private static final Set<String> HOTES_BOUCLE_LOCALE = Set.of("127.0.0.1", "localhost", "[::1]");
     private static final Pattern JETON_VISIBLE = Pattern.compile("[\\x21-\\x7E]+");
-    /** Hôte déclarable pour le clair : le nom d'un service du réseau interne (un libellé) ou l'alias de l'hôte Docker. */
-    private static final Pattern HOTE_EN_CLAIR = Pattern.compile("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?|host\\.docker\\.internal");
+    /**
+     * Hôte déclarable pour le clair : le nom d'un service du réseau interne (un libellé) ou l'alias de l'hôte Docker. Un
+     * libellé fait d'un seul nombre, décimal ou hexadécimal, est refusé : un résolveur peut y lire une adresse IPv4.
+     */
+    private static final Pattern HOTE_EN_CLAIR = Pattern.compile("(?!(?:\\d+|0x[0-9a-f]*)$)"
+            + "(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?|host\\.docker\\.internal)");
     private static final int TAILLE_MAX_REPONSE = 1024 * 1024;
     private static final Duration CONNEXION_MAX = Duration.ofSeconds(5);
     private static final int STATUT_CONTEXTE_INSUFFISANT = 422;
@@ -145,7 +149,7 @@ public class FournisseurHeimdall implements FournisseurModele {
             }
             if (!HOTE_EN_CLAIR.matcher(hote).matches()) {
                 throw new IllegalStateException("argos.ia.heimdall.hotes-http invalide : « " + declare.strip()
-                        + " » n'est ni un nom de service sans point ni host.docker.internal");
+                        + " » n'est ni un nom de service sans point (adresse IP exclue) ni host.docker.internal");
             }
             hotes.add(hote);
         }

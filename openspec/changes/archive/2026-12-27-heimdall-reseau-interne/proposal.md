@@ -33,7 +33,7 @@ Non applicable — la capacité `passerelle-ia` porte ces comportements.
 - Rattachement du conteneur d'ARGOS au réseau de HEIMDALL dans `compose.yaml` : il dépend du déploiement du porteur.
 - Durcissement de `ValidationSortie` contre les phrases injectées et les ordres : seuls les liens sont contrôlés (IAG-15).
 - Lecture de `X-Correlation-Id` par HEIMDALL (dépôt HEIMDALL).
-- Collecte réelle d'ARGOS avec HEIMDALL arrêté et recette avec un vrai modèle : à exécuter sur l'installation du porteur (tâche 5.3 de `fournisseur-heimdall`).
+- Collecte réelle d'ARGOS avec HEIMDALL arrêté et recette avec un vrai modèle : à exécuter sur l'installation du porteur (tâche 2.4 de `recetter-deploiement-nas-et-postes`).
 
 ## Sources et preuves
 

@@ -239,6 +239,7 @@ class FournisseurHeimdallTest {
 
             assertFalse(erreur instanceof RefusAvantInference);
             assertTrue(Duration.ofNanos(System.nanoTime() - debut).compareTo(Duration.ofSeconds(10)) < 0);
+            assertTrue(fige.connexionFermeeParLeClient(Duration.ofSeconds(10)), "la connexion est fermée");
             assertEquals(1, fige.demandes(), "aucune répétition");
         }
     }
@@ -376,14 +377,38 @@ class FournisseurHeimdallTest {
         }
     }
 
-    /** Une déclaration qui ouvrirait plus qu'un nom de service (motif, adresse IP, nom pointé, schéma, port) est refusée. */
+    /**
+     * Une déclaration qui ouvrirait plus qu'un nom de service (motif, adresse IP, nom pointé, schéma, port) est refusée, y
+     * compris une adresse IPv4 écrite en un seul nombre, décimal ou hexadécimal, sans point (IAG-13-S3).
+     */
     @Test
     void declarationTropLargeRefuseeAuDemarrage() {
         for (String declaration : List.of("*", "*.test", "heimdall.test", "192.168.1.20", "10.0.0.5", "[::1]", "http://heimdall",
-                "heimdall:8085", "heimdall/", "-heimdall", "heimdall-", "he imdall")) {
+                "heimdall:8085", "heimdall/", "-heimdall", "heimdall-", "he imdall", "3232235796", "2130706433", "0xC0A80114",
+                "0x7f000001")) {
             IllegalStateException refus = assertThrows(IllegalStateException.class,
                     () -> avecHotesEnClair("http://127.0.0.1:8085", declaration).initialiser(), declaration);
             assertTrue(refus.getMessage().contains("argos.ia.heimdall.hotes-http"), refus.getMessage());
+        }
+    }
+
+    /** Un nom de service qui contient des chiffres, même en tête, reste déclarable et joint en clair. */
+    @Test
+    void nomDeServiceAvecDesChiffresAccepte() {
+        for (String hote : List.of("heimdall2", "2nas", "0xygene", "10-heimdall")) {
+            assertDoesNotThrow(() -> avecHotesEnClair("http://" + hote + ":8085", hote).initialiser(), hote);
+        }
+    }
+
+    /** L'adresse réglée suit la même règle : une IPv4 en un seul nombre n'est jamais jointe en http, déclarée ou non. */
+    @Test
+    void adresseReseauEnUnSeulNombreRefuseeEnHttp() {
+        for (String hote : List.of("3232235796", "2130706433", "0xC0A80114", "0x7f000001")) {
+            for (String declaration : List.of("heimdall", hote)) {
+                IllegalStateException refus = assertThrows(IllegalStateException.class,
+                        () -> avecHotesEnClair("http://" + hote + ":8085", declaration).initialiser(), hote);
+                assertTrue(refus.getMessage().contains("argos.ia.heimdall.hotes-http"), refus.getMessage());
+            }
         }
     }
 
