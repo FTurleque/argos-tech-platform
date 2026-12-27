@@ -192,7 +192,12 @@ Source : décision J3 du porteur du projet (2026-11-19) ; INV-01 ; arc42 §6.1 (
 - **GIVEN** un import manuel en cours pour un projet
 - **WHEN** le passage quotidien atteint ce même projet
 - **THEN** les deux imports s'exécutent l'un après l'autre
-- **AND** l'inventaire de référence final est celui de l'import terminé en dernier, sans mélange de composants des deux imports
+- **AND** l'inventaire de référence final est celui de l'import terminé en dernier, sans mélange de composants des deux imports, sauf des manifestes face à une SBOM (INV-08-S3)
+
+#### Scenario: INV-08-S3 Manifestes terminés après une SBOM
+- **GIVEN** un projet sans SBOM, une SBOM importée manuellement et un import de manifestes commencé avant la fin de celui de la SBOM
+- **WHEN** l'import des manifestes se termine en dernier
+- **THEN** l'inventaire de référence reste celui de la SBOM, sans composant venu des manifestes (INV-04)
 
 ### Requirement: INV-09 Recorrélation à chaque import
 Le système DOIT (MUST), après chaque import réussi de l'inventaire d'un projet, recorréler pour ce projet les signaux de sécurité déjà connus : les impacts nouvellement vérifiés sont créés et les impacts qui ne sont plus vérifiés sont traités selon COR-11.
