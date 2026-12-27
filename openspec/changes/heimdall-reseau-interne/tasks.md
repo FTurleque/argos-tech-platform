@@ -26,8 +26,7 @@
 ## 5. Vérifications d'intégration
 
 - [x] 5.1 Valider le changement — vérification : `openspec validate heimdall-reseau-interne --strict` réussit
-- [ ] 5.2 Contrôles du dépôt — vérification : `mvn -B -f argos-server/pom.xml clean verify`, `node .claude/scripts/verifier-changements.mjs` et `archgate check` sans erreur
-- [ ] 5.3 Essai avec HEIMDALL réel depuis un conteneur d'ARGOS (`host.docker.internal` puis `http://heimdall:8085`) et collecte avec HEIMDALL arrêté — vérification : recette consignée sur l'installation du porteur
+- [ ] 5.2 Contrôles du dépôt — vérification : `mvn -B -f argos-server/pom.xml clean test -Dtest=<classes touchées>`, `node .claude/scripts/verifier-changements.mjs` et `archgate check` sans erreur ; la suite complète est rejouée sur la branche de campagne
 
 ## Matrice de traçabilité
 

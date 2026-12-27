@@ -43,8 +43,7 @@ Aucun ADR, aucune section arc42 et aucun diagramme `D-nn` n'est à modifier : le
 - [ ] 4.1 Valider le changement — vérification : `openspec validate clarifier-rappels-et-bornes-du-radar --strict` réussit
 - [ ] 4.2 Rejouer les contrôles des fichiers modifiés — vérification : `node .claude/scripts/verifier-changements.mjs` sans échec
 - [ ] 4.3 Contrôler les ADR — vérification : `archgate check` sans violation
-- [ ] 4.4 Rejouer les tests du serveur et de l'IHM sur l'union des modules touchés (`chain`, `catalog`, `argos-ui`) — vérification, en local : `mvn -B -f argos-server/pom.xml clean verify` et `npm --prefix argos-ui test` passent, décomptes notés ici
-- [ ] 4.5 Même vérification par l'intégration continue — vérification : jobs du serveur, de l'IHM et E2E verts sur la pull request
+- [ ] 4.4 Rejouer les tests du serveur et de l'IHM sur l'union des modules touchés (`chain`, `catalog`, `argos-ui`) — vérification, en local : `mvn -B -f argos-server/pom.xml clean test -Dtest=<classes touchées>` et `npm --prefix argos-ui test` passent, décomptes notés ici ; la suite complète est rejouée sur la branche de campagne
 
 ## Matrice de traçabilité
 

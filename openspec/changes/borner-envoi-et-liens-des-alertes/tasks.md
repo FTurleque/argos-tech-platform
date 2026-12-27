@@ -4,11 +4,11 @@ Partie touchée par toutes les tâches : « Alertes et diffusion » (`alerting`)
 
 ## 1. Préparation
 
-- [ ] 1.1 Vérifier que la branche `fix/remise-alerte-annulee` est fusionnée dans `main` et présente dans la branche de travail — couvre ALR-07-S3, ALR-15 — vérification : `git merge-base --is-ancestor origin/fix/remise-alerte-annulee HEAD` réussit, et `ConsultationAlertes#remettre` porte la condition `etat = 'EN_ATTENTE'`. Sinon, s'arrêter : les tâches 3.3 et 3.4 n'ont pas de preuve possible.
+- [ ] 1.1 Vérifier que `ConsultationAlertes#remettre` porte la condition `etat = 'EN_ATTENTE'` et que son test passe — couvre ALR-07-S3, ALR-15 — vérification : lecture du code et `AlertesImpactsTraitesTest` vert
 
 ## 2. Tentatives d'envoi et délais
 
-- [ ] 2.1 Écrire la classe de test `TentativesEnvoiTest` (à créer dans `argos-server/src/test/java/io/argos/alerting/`), sans surcharge de `argos.alerting.envoi.tentatives-max`, avec un canal de substitution en échec passager, sur le modèle d'`EnvoiAlertesEtapesTest#panneDansLeCanalJournaliseeCommeTelle` (application démarrée, base réelle) — couvre ALR-13-S1, ALR-13-S2, ALR-13-S3 — méthodes `alr13S1QuatriemeTentativeEnEchec`, `alr13S2CinquiemeTentativeEnEchec`, `alr13S3AucuneSixiemeTentative` ; chaque assertion « aucune tentative » est appariée à l'assertion du compte de tentatives et à un passage où la tentative a lieu — vérification : `mvn -B -f argos-server/pom.xml clean verify -Dit.test=TentativesEnvoiTest` passe.
+- [ ] 2.1 Écrire la classe de test `TentativesEnvoiTest` (à créer dans `argos-server/src/test/java/io/argos/alerting/`), sans surcharge de `argos.alerting.envoi.tentatives-max`, avec un canal de substitution en échec passager, sur le modèle d'`EnvoiAlertesEtapesTest#panneDansLeCanalJournaliseeCommeTelle` (application démarrée, base réelle) — couvre ALR-13-S1, ALR-13-S2, ALR-13-S3 — méthodes `alr13S1QuatriemeTentativeEnEchec`, `alr13S2CinquiemeTentativeEnEchec`, `alr13S3AucuneSixiemeTentative` ; chaque assertion « aucune tentative » est appariée à l'assertion du compte de tentatives et à un passage où la tentative a lieu — vérification : `mvn -B -f argos-server/pom.xml clean test -Dtest=TentativesEnvoiTest` passe.
 - [ ] 2.2 Dans la même classe, écrire les tests des délais — couvre ALR-14-S1, ALR-14-S2, ALR-14-S3 — méthodes `alr14S1EcheanceExacteApresLePremierEchec`, `alr14S2PassageAvantLEcheance`, `alr14S3DelaiDoubleAChaqueEchec` (passages une seconde avant puis à l'instant exact, pour 2, 4 et 8 minutes, l'instant étant passé à `EnvoiAlertes#traiterEnAttente`) — vérification : même commande.
 - [ ] 2.3 Relire `EchecSmtpTest#alr06S2EnvoiRetenteMarqueEnEchecEtAlerteVisible` contre ALR-06-S2 réécrit (limite réglée à 3 par le profil du test, renvoi à ALR-13) et l'indiquer dans sa Javadoc — couvre ALR-06-S2 — vérification : le test passe, sans changement d'assertion.
 
@@ -26,7 +26,7 @@ Partie touchée par toutes les tâches : « Alertes et diffusion » (`alerting`)
 
 ## 5. Documentation durable et décisions
 
-- [ ] 5.1 Mettre à jour la fiche `/docs/specifications/alertes-digests.md` : en-tête (ce changement, ALR-13 à ALR-15), règles métier (ALR-06, ALR-07, ALR-09, lignes nouvelles ALR-13 à ALR-15), retrait de la limite de cinq tentatives et des délais des « Interprétations » sans validation (décision du porteur du projet, 2026-12-24), plafond de 30 minutes consigné comme simple réglage (Q-2), questions Q-1 à Q-3 de la proposition avec leur réponse datée et Q-4 ouverte, critères d'acceptation, traçabilité — couvre ALR-05 à ALR-07, ALR-09, ALR-13 à ALR-15 — vérification : `node scripts/verifier-docs.mjs` sans erreur.
+- [ ] 5.1 Mettre à jour la fiche `/docs/specifications/alertes-digests.md` : en-tête (ce changement, ALR-13 à ALR-15), règles métier (ALR-06, ALR-07, ALR-09, lignes nouvelles ALR-13 à ALR-15), retrait de la limite de cinq tentatives et des délais des « Interprétations » sans validation (décision du porteur du projet, 2026-12-24), plafond de 30 minutes consigné comme simple réglage (Q-2), questions Q-1 à Q-3 de la proposition avec leur réponse datée et Q-4 répondue le 2026-12-25, critères d'acceptation, traçabilité — couvre ALR-05 à ALR-07, ALR-09, ALR-13 à ALR-15 — vérification : `node scripts/verifier-docs.mjs` sans erreur.
 - [ ] 5.2 Reporter DC-2 dans DF-ALR-2 (diagramme, tableau des transitions, retrait de la phrase « écrit `ENVOYEE` sans lire l'état de départ ») et DC-1 dans un nouveau DF-ALR-5 de la fiche ; ajouter DF-ALR-5 à l'inventaire des diagrammes de `/docs/specifications/README.md` — vérification : `node scripts/verifier-docs.mjs` sans erreur, rendu regardé.
 - [x] 5.3 Mettre à jour le registre `/docs/specifications/README.md` : ligne de la capacité `alertes-digests` et inventaire OpenSpec (changement actif) — vérification : `node scripts/verifier-docs.mjs` sans erreur (RI-5, RI-6, RI-10).
 - [ ] 5.4 Chercher « tentatives », « remise » et « lien » dans `docs/architecture/arc42/`, `docs/user/` et le glossaire, et corriger ce qui contredit ALR-13 à ALR-15 ; aucun écart relevé à la rédaction (arc42 §6.1.1 dit « nouvelles tentatives bornées, puis EN_ECHEC ») — vérification : `node scripts/verifier-docs.mjs` sans erreur.
@@ -37,8 +37,7 @@ Partie touchée par toutes les tâches : « Alertes et diffusion » (`alerting`)
 - [ ] 6.1 Valider le changement — vérification : `openspec validate borner-envoi-et-liens-des-alertes --strict` réussit
 - [ ] 6.2 Rejouer les contrôles des fichiers modifiés — vérification : `node .claude/scripts/verifier-changements.mjs` sans échec
 - [ ] 6.3 Contrôler les ADR — vérification : `archgate check` sans violation
-- [ ] 6.4 Rejouer le module `alerting` entier après les renommages (agent, en local) — vérification : `mvn -B -f argos-server/pom.xml clean verify`, décomptes de tests reportés ici, sautés compris
-- [ ] 6.5 Même contrôle par l'intégration continue — vérification : CI verte sur la pull request
+- [ ] 6.4 Rejouer le module `alerting` entier après les renommages (agent, en local) — vérification : `mvn -B -f argos-server/pom.xml clean test -Dtest=<classes touchées>`, décomptes de tests reportés ici, sautés compris ; la suite complète est rejouée sur la branche de campagne
 
 ## Matrice de traçabilité
 

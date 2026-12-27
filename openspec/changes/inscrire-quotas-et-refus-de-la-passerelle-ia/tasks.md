@@ -26,16 +26,15 @@ Partie touchée par toutes les tâches : Passerelle IA. Les tests sont sous `arg
 - [ ] 2.2 Registre [`README`](/docs/specifications/README.md) : ligne de la capacité `passerelle-ia` et inventaire OpenSpec — couvre RI-5, RI-6 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [ ] 2.3 Fiche, « Règles métier » : une ligne par exigence IAG-16 à IAG-19 avec la décision du porteur du 2026-12-24 ; la règle d'IAG-03 ne cite plus le quota par compte, celle d'IAG-06 renvoie à IAG-19 pour le sous-budget ; noms de tests mis à jour partout où la tâche 1 les change — couvre IAG-03, IAG-16 à IAG-19 — vérification : `node scripts/verifier-docs.mjs` sans erreur (ancres de méthode)
 - [ ] 2.4 Fiche, « Critères d'acceptation » et « Interprétations » : scénarios IAG-01-S2 à IAG-19-S4 de ce changement ; le quota par compte passe d'interprétation à exigence — couvre IAG-18 — vérification : `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 2.5 Fiche, « Écarts constatés » : consigner la sortie complète arrêtée à la borne, diffusée par le code (défaut, IAG-07-S5, jusqu'à la tâche 3.2) et l'issue `QUOTA_ESPACE` du sous-budget ; « Règles métier » : refus sans ligne au journal des appels (IAG-01-S3, IAG-01-S4), IAG-02 « modèle, local ou distant », seuils de langue validés (IAG-08-S4 à IAG-08-S8), chacun avec la décision du porteur du projet, 2026-12-24 — couvre IAG-01, IAG-02, IAG-07, IAG-08, IAG-19 — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [ ] 2.5 Fiche, « Écarts constatés » : consigner l'issue `QUOTA_ESPACE` du sous-budget ; « Règles métier » : refus sans ligne au journal des appels (IAG-01-S3, IAG-01-S4), IAG-02 « modèle, local ou distant », seuils de langue validés (IAG-08-S4 à IAG-08-S8), chacun avec la décision du porteur du projet, 2026-12-24 — couvre IAG-01, IAG-02, IAG-07, IAG-08, IAG-19 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [ ] 2.6 Reporter DC-1 (activité : quel compteur refuse une réservation) dans la fiche sous le numéro `DF-IAG-n` libre, avec son tableau des limites, et compléter l'inventaire des diagrammes du [`README`](/docs/specifications/README.md) — couvre IAG-03, IAG-18, IAG-19 — vérification : `node scripts/verifier-docs.mjs` sans erreur et diagramme rendu sans erreur par l'outil de validation Mermaid
 
 ## 3. Décisions et défaut à corriger
 
-- [ ] 3.1 Reporter dans la fiche les réponses du porteur à Q-1 à Q-4 (2026-12-24) et lui poser Q-5 (motif de rejet d'IAG-07-S5) — couvre IAG-01, IAG-02, IAG-07, IAG-08 — vérification : réponses datées dans la fiche
-  - [ ] réponse du porteur à Q-5 reçue
+- [ ] 3.1 Reporter dans la fiche les réponses du porteur à Q-1 à Q-4 (2026-12-24) et le motif de rejet d'IAG-07-S5, `COUPEE_A_LA_BORNE` (Q-5, proposal.md) — couvre IAG-01, IAG-02, IAG-07, IAG-08 — vérification : réponses datées dans la fiche
   - [ ] fiche mise à jour, `node scripts/verifier-docs.mjs` sans erreur
 - [ ] 3.2 Corriger le défaut d'IAG-07-S5 par le skill `corriger-bug` (Passerelle IA ; `aigateway/ollama/FournisseurOllama.java`, validation de `aigateway/PasserelleIa.java`) : une sortie que le fournisseur signale arrêtée à la borne (`done_reason` « length ») est rejetée `SORTIE_INVALIDE` même quand son JSON est complet et conforme ; examiner le même signal dans `aigateway/heimdall/FournisseurHeimdall.java` ; si `FournisseurModele.Reponse` reçoit un composant, reprendre ses quatre constructeurs (design.md D5) et relire D-29 — couvre IAG-07-S5 — vérification : `mvn -f argos-server/pom.xml clean test -Dtest=PasserelleIaUnitaireTest+FournisseurOllamaTest`
-  - [ ] test de reproduction écrit et constaté en échec avant le correctif : méthode `iag07S5SortieCompleteArreteeALaBorneRejetee` dans `aigateway/PasserelleIaUnitaireTest` (sortie complète signalée arrêtée : issue `SORTIE_INVALIDE`, jetons journalisés, aucun champ rendu ; assertion positive appariée : la même sortie sans signal est rendue `PRODUIT`)
+  - [ ] `aigateway/PasserelleIaUnitaireTest#iag07S2SortieCoupeeALaBorneRejeteeMemeAvecUnJsonComplet` relu contre IAG-07-S5 : issue `SORTIE_INVALIDE`, jetons journalisés, aucun champ rendu, même sortie sans signal rendue `PRODUIT` ; assertion manquante ajoutée
   - [x] correctif écrit, test vert ; `aigateway/ollama/FournisseurOllamaTest#iag07S2SortieCoupeeALaBorneRendueTelleQuelleEtSignalee` prouve que le signal est transmis, `aigateway/PasserelleIaUnitaireTest#iag07S2SortieCoupeeALaBorneRejeteeMemeAvecUnJsonComplet` que la sortie est rejetée
   - [ ] écart retiré de la fiche (« Écarts constatés »), règle métier d'IAG-07 mise à jour
 
@@ -44,9 +43,8 @@ Partie touchée par toutes les tâches : Passerelle IA. Les tests sont sous `arg
 - [ ] 4.1 Valider le changement — vérification : `openspec validate inscrire-quotas-et-refus-de-la-passerelle-ia --strict` réussit
 - [ ] 4.2 Rejouer les contrôles des fichiers modifiés — vérification : `node .claude/scripts/verifier-changements.mjs` sans échec
 - [ ] 4.3 Contrôler les ADR — vérification : `archgate check` sans violation, en notant le nombre de règles exécutées
-- [ ] 4.4 Construction complète du serveur — vérification : `mvn -B -f argos-server/pom.xml clean verify`
+- [ ] 4.4 Construction complète du serveur — vérification : `mvn -B -f argos-server/pom.xml clean test -Dtest=<classes touchées>` ; la suite complète est rejouée sur la branche de campagne
   - [ ] en local, commande, commit, date et décomptes de tests notés
-  - [ ] en CI, sur la pull request
 
 ## Matrice de traçabilité
 

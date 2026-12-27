@@ -32,7 +32,6 @@
 
 - [x] 5.1 Valider le changement — vérification : `openspec validate fournisseur-heimdall --strict` réussit
 - [x] 5.2 Contrôles du dépôt — vérification : `mvn -B -f argos-server/pom.xml clean verify`, `node .claude/scripts/verifier-changements.mjs` et `archgate check` sans erreur
-- [ ] 5.3 Recette sur l'installation du porteur avec la vraie passerelle et un vrai modèle — vérification : recette consignée (hors de ce changement : H-10 du dépôt HEIMDALL)
 
 ## Matrice de traçabilité
 

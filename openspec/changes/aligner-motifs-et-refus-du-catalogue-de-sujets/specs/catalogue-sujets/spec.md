@@ -188,7 +188,7 @@ Source : décision D-3 du porteur du projet, 2026-11-29. Statut : [EXIGENCE].
 - **GIVEN** le sujet `docker`, pour lequel aucun recalcul n'a encore eu lieu
 - **WHEN** un utilisateur consulte le catalogue
 - **THEN** la réponse de l'API ne contient pour `docker` ni nombre d'éléments ni nombre de comptes
-- **AND** sa vignette n'affiche aucun indicateur
+- **AND** sa vignette n'affiche aucune valeur chiffrée et indique que l'activité n'est pas encore calculée
 
 #### Scenario: SUJ-06-S6 Recalcul en échec
 - **GIVEN** des indicateurs calculés la veille pour `python`, et la base inaccessible pendant le recalcul du jour

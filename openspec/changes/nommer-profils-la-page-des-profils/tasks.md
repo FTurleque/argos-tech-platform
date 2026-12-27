@@ -11,7 +11,7 @@ Partie touchée : IHM, documentation durable.
 ## 2. Documentation durable
 
 - [x] 2.1 Nommer la page « Profils » dans les fiches `profils-veille.md`, `profil-artiste.md`, `alertes-digests.md` et le registre — vérification : `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 2.2 Régénérer la capture `profils.webp` du guide et mettre à jour la maquette Figma de la page — vérification : le titre « Profils » y est lisible
+- [ ] 2.2 Régénérer la capture `profils.webp` du guide — vérification : le titre « Profils » y est lisible
 
 ## 3. Vérifications d'intégration
 

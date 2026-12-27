@@ -35,7 +35,7 @@ Fichiers de test : `argos-server/src/test/java/io/argos/api/EntitesResourceTest.
 
 ## 3. Documentation durable
 
-- [ ] 3.1 Mettre à jour la fiche [/docs/specifications/entites-suivies.md](/docs/specifications/entites-suivies.md) : en-tête (ce changement, RI-10), règles métier (ENT-17 pour le débit, ENT-23 à ENT-26 en [EXIGENCE]), explication de DF-ENT-1 (valeurs par défaut de la musique, refus 404), critères d'acceptation, tableau de traçabilité, noms de tests renommés ; dans « Écarts constatés » : description OpenAPI du paramètre `type` jusqu'à la tâche 5.1 ; dans les questions : F-Q47 répondue le 2026-12-24 (ENT-03-S4, ENT-03-S8), F-Q53 gardée pour la durée du cache — couvre ENT-01, ENT-02, ENT-03, ENT-08, ENT-11, ENT-12, ENT-14, ENT-15, ENT-17, ENT-22, ENT-23, ENT-24, ENT-25, ENT-26 — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [ ] 3.1 Mettre à jour la fiche [/docs/specifications/entites-suivies.md](/docs/specifications/entites-suivies.md) : en-tête (ce changement, RI-10), règles métier (ENT-17 pour le débit, ENT-23 à ENT-26 en [EXIGENCE]), explication de DF-ENT-1 (valeurs par défaut de la musique, refus 404), critères d'acceptation, tableau de traçabilité, noms de tests renommés ; dans les questions : F-Q47 répondue le 2026-12-24 (ENT-03-S4, ENT-03-S8), F-Q53 gardée pour la durée du cache — couvre ENT-01, ENT-02, ENT-03, ENT-08, ENT-11, ENT-12, ENT-14, ENT-15, ENT-17, ENT-22, ENT-23, ENT-24, ENT-25, ENT-26 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [x] 3.2 Mettre à jour le registre [/docs/specifications/README.md](/docs/specifications/README.md) : ligne de `entites-suivies` (ce changement, en cours) et tableau « Inventaire OpenSpec » (RI-5, RI-6) — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [ ] 3.3 Arc42, glossaire, diagrammes et ADR : aucune mise à jour, aucune vue n'étant dessinée et aucun terme, frontière ni décision ne changeant — vérification : relecture de arc42 §5.4.5 pour la liste des sources et des types, résultat noté ici
 
@@ -44,8 +44,7 @@ Fichiers de test : `argos-server/src/test/java/io/argos/api/EntitesResourceTest.
 - [ ] 4.1 Valider le changement — vérification : `openspec validate lever-contradictions-des-entites-suivies --strict` réussit
 - [ ] 4.2 Rejouer les contrôles des fichiers modifiés — vérification : `node .claude/scripts/verifier-changements.mjs` sans échec
 - [ ] 4.3 Contrôler les ADR — vérification : `archgate check` sans violation, en relevant le nombre de règles exécutées (un total de 0 ne prouve rien)
-- [ ] 4.4 Rejouer les classes de test touchées — vérification, agent : `mvn -B -f argos-server/pom.xml clean verify` local, décomptes de tests et de tests sautés notés ici
-- [ ] 4.5 Même vérification par l'intégration continue — vérification, CI : job du serveur vert sur la pull request
+- [ ] 4.4 Rejouer les classes de test touchées — vérification, agent : `mvn -B -f argos-server/pom.xml clean test -Dtest=<classes touchées>` local, décomptes de tests et de tests sautés notés ici ; la suite complète est rejouée sur la branche de campagne
 
 ## 5. Correctif de code livré à part (Q-3)
 

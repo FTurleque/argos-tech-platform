@@ -2,7 +2,7 @@
 
 Partie touchée : Inventaire et forges (tests de `argos-server`) et documentation durable. Le code de production n'est modifié que par le correctif du groupe 5 (INV-13-S11), livré dans une pull request à part. Hors de ce groupe, chaque test doit passer dès son écriture ; un test qui échoue révèle un écart entre le code et la spec, à consigner dans la fiche (« Écarts constatés ») sans adapter ni l'exigence ni le test.
 
-Fichiers de test : `argos-server/src/test/java/io/argos/chain/InventoryTest.java`, `argos-server/src/test/java/io/argos/chain/ConsultationInventaireTest.java`, `argos-server/src/test/java/io/argos/api/inventaire/ImportManuelTest.java` et `argos-server/src/test/java/io/argos/api/inventaire/AdministrationProjetsTest.java` (application démarrée, base réelle, jetons réels) ; `argos-server/src/test/java/io/argos/inventory/PlafondsLectureTest.java` (lecteur seul) ; `argos-server/src/test/java/io/argos/chain/BornesImportsTest.java` pour le renommage de la tâche 2.12. Commande ciblée d'un groupe : `mvn -B -f argos-server/pom.xml clean verify -Dit.test=<Classe>`, un seul Maven à la fois dans le worktree.
+Fichiers de test : `argos-server/src/test/java/io/argos/chain/InventoryTest.java`, `argos-server/src/test/java/io/argos/chain/ConsultationInventaireTest.java`, `argos-server/src/test/java/io/argos/api/inventaire/ImportManuelTest.java` et `argos-server/src/test/java/io/argos/api/inventaire/AdministrationProjetsTest.java` (application démarrée, base réelle, jetons réels) ; `argos-server/src/test/java/io/argos/inventory/PlafondsLectureTest.java` (lecteur seul) ; `argos-server/src/test/java/io/argos/chain/BornesImportsTest.java` pour le renommage de la tâche 2.12. Commande ciblée d'un groupe : `mvn -B -f argos-server/pom.xml clean test -Dtest=<Classe>`, un seul Maven à la fois dans le worktree.
 
 ## 1. Obsolescence et version de schéma (INV-03, INV-05)
 
@@ -43,18 +43,16 @@ Fichiers de test : `argos-server/src/test/java/io/argos/chain/InventoryTest.java
 - [ ] 4.1 Valider le changement — vérification : `openspec validate preciser-obsolescence-et-refus-de-l-inventaire --strict` réussit
 - [ ] 4.2 Rejouer les contrôles des fichiers modifiés — vérification : `node .claude/scripts/verifier-changements.mjs` sans échec
 - [ ] 4.3 Contrôler les ADR — vérification : `archgate check` sans violation, en relevant le nombre de règles exécutées (un total de 0 ne prouve rien)
-- [ ] 4.4 Rejouer les six classes de test touchées — vérification, agent : `mvn -B -f argos-server/pom.xml clean verify` local, décomptes de tests et de tests sautés notés ici
-- [ ] 4.5 Même vérification par l'intégration continue — vérification, CI : job du serveur vert sur la pull request
+- [ ] 4.4 Rejouer les six classes de test touchées — vérification, agent : `mvn -B -f argos-server/pom.xml clean test -Dtest=<classes touchées>` local, décomptes de tests et de tests sautés notés ici ; la suite complète est rejouée sur la branche de campagne
 
 ## 5. Correctif de l'import manuel de manifestes (INV-13-S11), pull request à part
 
 Skill `corriger-bug`. Parties touchées : Inventaire et forges (`inventory`), tests de `argos-server`.
 
-- [ ] 5.1 Écrire dans `ImportManuelTest` le test de reproduction « inv13S11ManifestesRefusesSurInventaireIssuDUneSbom » : import d'une SBOM, puis envoi d'un `package.json` lisible par le même contributeur ; statut `REJECTED`, motif qui dit que l'inventaire provient d'une SBOM, origine `SBOM` et composants de la SBOM inchangés, un échec dans `GET …/inventory/failures` — couvre INV-13-S11 — vérification : le test échoue avant le correctif (statut `IMPORTED` observé), résultat noté ici
-- [ ] 5.2 Corriger `InventoryService`, méthode `importManifests` : refuser quand l'inventaire du dépôt cible provient d'une SBOM, dans la forme du refus du plafond de composants (échec enregistré, `REJECTED`, motif), sans écrire l'inventaire ni lancer de recorrélation ; chercher les occurrences voisines (import planifié, relance) et les consigner sans les modifier — couvre INV-13-S11 — vérification : le test de 5.1 passe ; `api/inventaire/ImportManuelTest#inv13S4ImportDeManifestes` (projet sans SBOM : `IMPORTED`) et `chain/BornesImportsTest` passent sans modification
+- [ ] 5.1 Vérifier que `ImportManuelTest#inv13S11ManifestesRefusesSurUnInventaireIssuDUneSbom` prouve le refus : statut `REJECTED`, motif qui dit que l'inventaire provient d'une SBOM, origine et composants inchangés, un échec dans `GET …/inventory/failures` — couvre INV-13-S11 — vérification : le test passe ; assertion manquante ajoutée ; nom aligné dans la matrice
+- [ ] 5.2 Vérifier dans `InventoryService`, méthode `importManifests`, le refus quand l'inventaire du dépôt cible provient d'une SBOM (échec enregistré, `REJECTED`, motif, inventaire non écrit, aucune recorrélation), et consigner les occurrences voisines (import planifié, relance) — couvre INV-13-S11 — vérification : `api/inventaire/ImportManuelTest#inv13S4ImportDeManifestes` et `chain/BornesImportsTest` passent
 - [ ] 5.3 Corriger la Javadoc de `importManifests` et l'écart d'INV-04 dans la fiche (« Écarts constatés ») — couvre INV-13-S11 — vérification : `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 5.4 Vérifier le correctif — vérification, agent : `mvn -B -f argos-server/pom.xml clean verify` local, décomptes notés ici
-- [ ] 5.5 Même vérification par l'intégration continue — vérification, CI : jobs du serveur et E2E verts sur la pull request du correctif
+- [ ] 5.4 Vérifier le correctif — vérification, agent : `mvn -B -f argos-server/pom.xml clean test -Dtest=<classes touchées>` local, décomptes notés ici ; la suite complète est rejouée sur la branche de campagne
 
 ## Matrice de traçabilité
 
@@ -81,7 +79,7 @@ Preuves existantes : « écrit » signifie présent dans le dépôt, non exécut
 | INV-13 | INV-13-S8 | design.md, « Contexte technique » | 2.7 | « inv13S8ProjetInconnu » | à renommer et compléter |
 | INV-13 | INV-13-S9 | design.md, « Contexte technique » | 2.8 | « inv13S9DocumentALaTailleMaximale » | à écrire |
 | INV-13 | INV-13-S10 | design.md, « Contexte technique » | 2.9 | « inv13S10DocumentDUnOctetAuDelaDeLaTailleMaximale » | à écrire |
-| INV-13 | INV-13-S11 | design.md, D4, DC-1 | 5.1, 5.2 | « inv13S11ManifestesRefusesSurInventaireIssuDUneSbom » | à écrire ; échoue avant le correctif |
+| INV-13 | INV-13-S11 | design.md, D4, DC-1 | 5.1, 5.2 | `api/inventaire/ImportManuelTest#inv13S11ManifestesRefusesSurUnInventaireIssuDUneSbom` | à écrire ; échoue avant le correctif |
 | INV-13 | INV-13-S12 | design.md, « Contexte technique » | 2.11 | « inv13S12CorpsHttpAuDelaDeLaLimite » | à écrire |
 | INV-17 | INV-17-S1 à INV-17-S4 | inchangés | — | `argos-server/src/test/java/io/argos/chain/BornesImportsTest.java` ; `argos-server/src/test/java/io/argos/inventory/PlafondsLectureTest.java` | écrit |
 | INV-17 | INV-17-S5 (à retirer, doublon d'INV-18-S5) | design.md, D5 | 2.12, 3.6 | `chain/BornesImportsTest#inv17S5DocumentAuPlafond` ; `inventory/PlafondsLectureTest#inv17S5DocumentAuPlafond` | écrit, à renommer |

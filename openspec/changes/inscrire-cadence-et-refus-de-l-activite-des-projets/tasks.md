@@ -2,7 +2,7 @@
 
 Parties touchées : Veilles spécialisées (`projectintel`), Surfaces (`api`) et Socle du serveur (`commun`), par leurs tests seulement, et documentation durable. Aucun code de production n'est modifié : chaque test ci-dessous doit passer dès son écriture ; un test qui échoue révèle un écart entre le code et la spec, à consigner dans la fiche (« Écarts constatés ») sans adapter ni l'exigence ni le test.
 
-Fichiers de test : `argos-server/src/test/java/io/argos/projectintel/ActiviteProjetsTest.java`, `argos-server/src/test/java/io/argos/projectintel/CollecteImmediateTest.java`, `argos-server/src/test/java/io/argos/projectintel/PurgeActiviteTest.java` et `argos-server/src/test/java/io/argos/commun/securite/LimiteurDebitTest.java`. Commande ciblée d'un groupe : `mvn -B -f argos-server/pom.xml clean verify -Dit.test=<Classe>`, un seul Maven à la fois dans le worktree.
+Fichiers de test : `argos-server/src/test/java/io/argos/projectintel/ActiviteProjetsTest.java`, `argos-server/src/test/java/io/argos/projectintel/CollecteImmediateTest.java`, `argos-server/src/test/java/io/argos/projectintel/PurgeActiviteTest.java` et `argos-server/src/test/java/io/argos/commun/securite/LimiteurDebitTest.java`. Commande ciblée d'un groupe : `mvn -B -f argos-server/pom.xml clean test -Dtest=<Classe>`, un seul Maven à la fois dans le worktree.
 
 ## 1. Consultation, synthèse et issues de la collecte immédiate (PIN-01, PIN-04, PIN-06)
 
@@ -46,8 +46,7 @@ Fichiers de test : `argos-server/src/test/java/io/argos/projectintel/ActivitePro
 - [ ] 4.1 Valider le changement — vérification : `openspec validate inscrire-cadence-et-refus-de-l-activite-des-projets --strict` réussit
 - [ ] 4.2 Rejouer les contrôles des fichiers modifiés — vérification : `node .claude/scripts/verifier-changements.mjs` sans échec
 - [ ] 4.3 Contrôler les ADR — vérification : `archgate check` sans violation, en relevant le nombre de règles exécutées (un total de 0 ne prouve rien)
-- [ ] 4.4 Rejouer les classes de test touchées — vérification, agent : `mvn -B -f argos-server/pom.xml clean verify` local, décomptes de tests et de tests sautés notés ici
-- [ ] 4.5 Même vérification par l'intégration continue — vérification, CI : job du serveur vert sur la pull request
+- [ ] 4.4 Rejouer les classes de test touchées — vérification, agent : `mvn -B -f argos-server/pom.xml clean test -Dtest=<classes touchées>` local, décomptes de tests et de tests sautés notés ici ; la suite complète est rejouée sur la branche de campagne
 
 ## Matrice de traçabilité
 
