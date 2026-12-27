@@ -18,7 +18,7 @@ Un ADR dit **quel choix** a été fait, **pourquoi**, et **ce qu'il oblige ou in
 - [BE-0028 — Collecter les flux RSS/Atom et les pages surveillées dans le serveur Argos](BE-0028-collecteur-veille-web-integre.md) — **Accepté**
 - [BE-0029 — Servir la passerelle IA par un modèle local Ollama](BE-0029-passerelle-ia-ollama-local.md) — **Accepté**
 - [BE-0030 — Veille réglementaire validée par l'expert métier, domaines propres à chaque espace et données ouvertes JORF](BE-0030-veille-reglementaire-expert-metier.md) — **Accepté**
-- [BE-0052 — Servir les trois résumés par HEIMDALL, fournisseur local facultatif](BE-0052-fournisseur-heimdall-pour-les-resumes.md) — **Proposé**
+- [BE-0052 — Servir les trois résumés par HEIMDALL, fournisseur local facultatif](BE-0052-fournisseur-heimdall-pour-les-resumes.md) — **Accepté**
 - [BE-0058 — Veille des vulnérabilités : modèle canonique, OSV, SBOM CycloneDX, corrélation déterministe](BE-0058-veille-des-vulnerabilites-modele-osv-sbom-correlation.md) — **Accepté**
 
 ### Données

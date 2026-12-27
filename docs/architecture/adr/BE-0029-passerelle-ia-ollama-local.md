@@ -39,7 +39,7 @@ Un modèle local servi par Ollama (MIT) alimente la passerelle, seule option qui
 5. **Ressources.** Le service est borné à 2560 Mio par défaut et traite une requête à la fois.
 6. **Données.** Aucun secret, jeton ni donnée personnelle n'atteint le modèle.
 
-Périmètre : module `ai-gateway` et service `ollama`. Hors périmètre : la passerelle HEIMDALL ([BE-0052](BE-0052-fournisseur-heimdall-pour-les-resumes.md), proposée).
+Périmètre : module `ai-gateway` et service `ollama`. Hors périmètre : la passerelle HEIMDALL ([BE-0052](BE-0052-fournisseur-heimdall-pour-les-resumes.md), acceptée).
 
 ## Do's and Don'ts
 

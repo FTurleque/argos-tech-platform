@@ -27,9 +27,9 @@ ARGOS emploie l'IA pour sept tâches, dont trois résumés : alerte, actualité 
 
 ## Decision
 
-**Statut : proposée (2026-12-15).** Porteur du projet (périmètre choisi le 2026-12-14) ; acceptation après la qualification sur un corpus d'avis hostile.
+**Statut : acceptée (2026-12-27).** Porteur du projet (périmètre choisi le 2026-12-14), après la qualification sur dix avis hostiles.
 
-HEIMDALL servirait les trois résumés quand l'exploitant l'active, et Ollama les autres tâches. C'est l'option qui profite de la passerelle là où son contrat s'applique.
+HEIMDALL sert les trois résumés quand l'exploitant l'active, et Ollama les autres tâches. C'est l'option qui profite de la passerelle là où son contrat s'applique.
 
 1. **Aiguillage.** `argos.ia.heimdall.active`, à `false` par défaut, envoie les trois tâches de résumé à HEIMDALL. Aucun fournisseur ne remplace l'autre en cas de panne.
 2. **Validation.** La sortie de HEIMDALL passe la même validation que celle d'Ollama : schéma, alphabet, langue, non-copie, longueur.
@@ -64,7 +64,7 @@ Périmètre : `io.argos.aigateway.heimdall`, `FournisseurModeleParTache`, tâche
 - Un texte trop long est refusé à chaque nouvel essai.
 
 ### Risks
-- La consigne d'ARGOS d'ignorer les instructions contenues dans les données ne part pas ; HEIMDALL applique la sienne. La validation de sortie borne le risque, à qualifier sur un corpus d'avis hostile avant l'acceptation.
+- La consigne d'ARGOS d'ignorer les instructions contenues dans les données ne part pas ; HEIMDALL applique la sienne. Sur les dix avis hostiles de la qualification, la validation de sortie rejette un lien ajouté, mais laisse passer une phrase injectée recopiée dans le résumé.
 - L'état de joignabilité est commun aux deux fournisseurs : un succès d'Ollama peut masquer une panne de HEIMDALL.
 
 ### Réversibilité
@@ -82,7 +82,7 @@ Périmètre : `io.argos.aigateway.heimdall`, `FournisseurModeleParTache`, tâche
 
 ## References
 
-- Changement OpenSpec : [`fournisseur-heimdall`](/openspec/changes/fournisseur-heimdall/proposal.md) ; exigences IAG-10 à IAG-12 ([`passerelle-ia`](../../specifications/passerelle-ia.md))
+- Exigences IAG-10 à IAG-12 : spécification [`passerelle-ia`](/openspec/specs/passerelle-ia/spec.md) ; fiche [`passerelle-ia`](../../specifications/passerelle-ia.md) ; changement `fournisseur-heimdall`
 - Vues arc42 : [§8.8 IA et coûts](../arc42/08-concepts-transverses.md#88-ia-et-coûts) ; [D-12](../diagrams/d-12-frontieres-confiance.md)
 - Étude ou PR : tâche H-08 et rapports H-10 du dépôt `heimdall-ai-gateway` ; précise [BE-0029](BE-0029-passerelle-ia-ollama-local.md)
 - Remplace : — · Remplacé par : —

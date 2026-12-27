@@ -22,7 +22,7 @@ ARGOS est un **Software System** autonome qui consomme des sources externes, con
 
 - Keycloak, fournisseur d’identité auto-hébergé ([SEC-0057](../adr/SEC-0057-authentification-oidc-keycloak-session-et-configuration-ihm.md)), déployé à côté d’Argos par le profil `idp-local` ou existant ;
 - Ollama, modèle d’IA local facultatif ([BE-0029](../adr/BE-0029-passerelle-ia-ollama-local.md)) ;
-- HEIMDALL, passerelle IA locale facultative pour les trois résumés, désactivée par défaut [PROPOSITION — [BE-0052](../adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md), Proposé] ;
+- HEIMDALL, passerelle IA locale facultative pour les trois résumés, désactivée par défaut [EXIGENCE — [BE-0052](../adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md), Accepté] ;
 - GitHub et GitLab ;
 - sources d’avis de sécurité, calendrier des fins de support, archives JORF ;
 - sites qui publient les flux et les pages surveillés ;
@@ -50,7 +50,7 @@ ARGOS est un **Software System** autonome qui consomme des sources externes, con
 |---|---|---|---|
 | Keycloak | authentification des utilisateurs, émission des jetons | OIDC, code d’autorisation + PKCE S256 ; flux d’appareil pour les clients MCP | [EXISTANT] (SEC-0057) |
 | Ollama | résumés et explications | API HTTP sur le réseau du projet | [EXISTANT], facultatif (BE-0029) |
-| HEIMDALL | trois résumés, jeton porteur | API HTTP, adresse configurée (`127.0.0.1:8085` par défaut) | [PROPOSITION], désactivé par défaut (BE-0052, changement `fournisseur-heimdall`) |
+| HEIMDALL | trois résumés, jeton porteur | API HTTP, adresse configurée (`127.0.0.1:8085` par défaut) | [EXIGENCE], désactivé par défaut (BE-0052) |
 | GitHub, GitLab | SBOM, manifestes et activité des dépôts | API REST en lecture seule, jetons facultatifs ; aucun webhook | [EXISTANT] |
 | OSV, NVD, CISA KEV, FIRST EPSS, CERT-FR | avis de sécurité et enrichissement | API HTTP et archives | [EXISTANT] (BE-0058) |
 | endoflife.date | calendrier des fins de support | API HTTP | [EXISTANT] |
@@ -97,7 +97,7 @@ flowchart TB
     ARGOS -->|alertes et résumés, SMTP| SMTP
 ```
 
-L'utilisateur emploie le portail ou le client desktop. L'administrateur configure les espaces, les sources et les accès. HEIMDALL est une passerelle IA désactivée par défaut ([BE-0052](../adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md), Proposé).
+L'utilisateur emploie le portail ou le client desktop. L'administrateur configure les espaces, les sources et les accès. HEIMDALL est une passerelle IA désactivée par défaut ([BE-0052](../adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md), Accepté).
 
 #### D-01.2 — Sources et services lus
 
@@ -148,7 +148,7 @@ Tous ces appels sont des lectures en HTTPS ; un flux ou une page surveillé peut
 
 - Keycloak (validation des jetons) ;
 - Ollama (passerelle IA) ;
-- HEIMDALL (passerelle IA, trois résumés) : [PROPOSITION], facultatif et désactivé par défaut (BE-0052, changement `fournisseur-heimdall`) ;
+- HEIMDALL (passerelle IA, trois résumés) : [EXIGENCE], facultatif et désactivé par défaut (BE-0052) ;
 - API GitHub et GitLab ;
 - sources d’avis (OSV, NVD, CISA KEV, FIRST EPSS, CERT-FR), endoflife.date, archives JORF, sites publiés, data.culture.gouv.fr ;
 - TMDB, MusicBrainz et France Travail (service d’authentification OAuth2 et API Marché du travail), facultatifs ;

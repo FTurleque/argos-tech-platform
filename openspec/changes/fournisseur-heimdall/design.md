@@ -1,6 +1,6 @@
 # Conception : fournisseur HEIMDALL
 
-**Niveau de conception** : complète — le port public `FournisseurModele` change, un système externe s'ajoute (HEIMDALL) et la décision est candidate à un ADR ([BE-0052](/docs/architecture/adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md), Proposé).
+**Niveau de conception** : complète — le port public `FournisseurModele` change, un système externe s'ajoute (HEIMDALL) et la décision porte un ADR ([BE-0052](/docs/architecture/adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md), Accepté).
 
 ## Exigences couvertes
 
