@@ -297,10 +297,10 @@ export function ecartsStockageArgos(compose) {
     ecarts.push(`service ${SERVICE_APPLICATIF} de ${FICHIER_COMPOSE} : tmpfs « ${TMPFS_ARGOS} » de taille `
       + `« ${TAILLE_TMPFS_ARGOS} » attendu (EXP-18)`);
   }
-  const volumesNommes = blocPremierNiveau(compose, 'volumes').map((ligne) => ligne.trim());
+  const volumesNommes = new Set(blocPremierNiveau(compose, 'volumes').map((ligne) => ligne.trim()));
   const persistant = elementsService(compose, SERVICE_APPLICATIF, 'volumes').some((montage) => {
     const [source, cible] = montage.split(':');
-    return cible === DOSSIER_ARCHIVES && volumesNommes.includes(`${source}:`);
+    return cible === DOSSIER_ARCHIVES && volumesNommes.has(`${source}:`);
   });
   if (!persistant) {
     ecarts.push(`service ${SERVICE_APPLICATIF} de ${FICHIER_COMPOSE} : volume nommé attendu sur ${DOSSIER_ARCHIVES} (EXP-18)`);
