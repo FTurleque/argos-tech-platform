@@ -69,6 +69,8 @@ Largeur et taille du texte sont une convention de relecture, sans contrôle auto
 | D-30 | C4 Component | couches de l'IHM `argos-ui` | `arc42/05-vue-blocs.md` §5.1 |
 | D-31 | C4 Component | processus du client desktop, pont et canaux | `arc42/05-vue-blocs.md` §5.1 |
 | D-32 | flowchart | intégration continue et publication du client desktop | `arc42/08-concepts-transverses.md` §8.11 |
+| D-33 | UML sequenceDiagram | ouverture d'une vue de l'IHM chargée à la demande, sur le portail et le desktop, échec de chargement compris | `arc42/08-concepts-transverses.md` §8.10 |
+| D-34 | flowchart (activité) | contrôle du budget du paquet initial de l'IHM : code de sortie de `scripts/verifier-budget-ihm.mjs` | `arc42/08-concepts-transverses.md` §8.11 |
 
 Les diagrammes de séquence de `arc42/06-vue-execution.md` (D-06 à D-09, D-16, D-17, D-19, D-21, D-22, D-24, D-25) nomment leurs participants comme les composants de la section 5.
 

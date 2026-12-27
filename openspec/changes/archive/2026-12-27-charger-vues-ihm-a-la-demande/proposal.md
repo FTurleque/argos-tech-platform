@@ -4,7 +4,7 @@
 
 ## Why — Pourquoi
 
-Le portail web et le client desktop chargent au premier affichage le code de toutes les vues de l'IHM, y compris celles qu'un utilisateur n'ouvre que rarement (exploitation, espaces et veille réglementaire, recherche, aide, réglages) [EXISTANT — `/docs/project/audits/2026-12-14/findings.md`, constat AUD-PER-46, sprint 2].
+Avant ce changement (HEAD `c37b73dc`, 2026-12-15), le portail web et le client desktop chargent au premier affichage le code de toutes les vues de l'IHM, y compris celles qu'un utilisateur n'ouvre que rarement (exploitation, espaces et veille réglementaire, recherche, aide, réglages) [EXISTANT — `/docs/project/audits/2026-12-14/findings.md`, constat AUD-PER-46, sprint 2].
 
 - Le routeur importe statiquement ses 22 vues (`argos-ui/src/router.ts:3-24`) et ne contient aucune importation dynamique ; la construction Vite ne fixe ni découpage ni seuil de taille (`argos-ui/vite.config.ts:13-16`) [EXISTANT].
 - La construction de l'IHM au HEAD `c37b73dc` (Vite 8.4.4, Node 24.18.0, sortie dans le scratchpad de la session) produit un seul script et une seule feuille de style : `index-*.js` de 455 098 octets (138 179 compressé par gzip au niveau 9 ; Vite affiche 455,09 kB et 140,10 kB gzip) et `index-*.css` de 77 160 octets (11 429 compressé) ; `dist/assets` totalise 2 724 012 octets en 65 fichiers (1 script, 1 feuille de style, 17 images WebP, 46 fichiers de police) [EXISTANT — mesure du 2026-12-15].
@@ -59,6 +59,8 @@ Aucune — optimisation du chargement de l'IHM sans changement de comportement s
 | Porteur du projet | fixe la règle du budget (mesure après découpage plus 10 %) et seul peut le relever ; fixe le traitement de l'échec de chargement d'une vue différée (Q-1) | [DÉCISION — porteur du projet, 2026-12-15] |
 
 ## Sources et preuves
+
+Les lignes citées sont celles du HEAD `c37b73dc` (2026-12-15), avant le découpage ; design.md cite le code livré.
 
 | Élément | Statut | Source |
 |---|---|---|

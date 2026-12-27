@@ -476,7 +476,46 @@ Pagination des listes ([ARCH-0059](../adr/ARCH-0059-surfaces-exposees-api-pagine
 
 Recherche de veille (changement `rechercher-et-filtrer`, DATA-0054) : recherche plein texte PostgreSQL native, vecteurs `tsvector` bilingues (`french`, `english`, plus `simple` pour les identifiants) indexés en GIN sur `signal` et `actualite`, sans moteur externe. Les opérateurs plein texte n'étant pas « leakproof », la sélection passe par la fonction `argos_selectionner_veille` (migration V28), qui applique explicitement les règles de visibilité de la RLS et renvoie au plus 1 001 candidats, les plus récents ; la pertinence n'est calculée que pour les 1 000 plus récents et le total restitué est plafonné à 1 000 (RCH-07) ; chaque élément restitué est relu sous le rôle `argos_app`. Résultats paginés (100 par page au plus). Mesure QS-13 du 2026-11-16 sur 120 000 éléments visibles : p95 = 250 ms pour une campagne de recherches filtrées ; un mot présent dans tous les éléments, dont les 120 000 étaient classés, était hors cible (p95 = 3 722 ms) et n'est pas mesuré avec le classement borné ([rapport](../quality/mesure-qs13-recherche.md)).
 
-Chargement de l'IHM [EXISTANT — changement `charger-vues-ihm-a-la-demande`, non archivé, AUD-PER-46 ; `argos-ui/tests/vues-a-la-demande.test.mjs`] : les vues rares (« Intégrité des impacts », « Sources officielles », espaces, espace et sa veille réglementaire, radar, recherche, « ARGOS en bref », guide, affichage, poste) sont déclarées dans `argos-ui/src/router.ts` par une fonction d'importation (`const RechercheView = () => import('./views/RechercheView.vue')`) : Vite les range dans des fichiers à part sous `assets/`, que le portail ou le protocole `app://argos/` du client desktop servent à leur première ouverture. Les vues du premier affichage et de la veille quotidienne restent dans le paquet initial, que `argos-ui/tests/vues-a-la-demande.test.mjs` fixe vue par vue. Quand le fichier d'une vue ne se charge pas (portail resté ouvert pendant une mise à jour du serveur, réseau coupé), la vue affiche « Cette page n’a pas pu se charger : ARGOS a peut-être été mis à jour. Après rechargement, vous devrez vous reconnecter. » et un bouton « Recharger » ; la page ne se recharge pas d'elle-même, ce qui perdrait la session tenue en mémoire ([SEC-0057](../adr/SEC-0057-authentification-oidc-keycloak-session-et-configuration-ihm.md)) [DÉCISION — porteur du projet, 2026-12-15 ; 2026-12-16 pour la reconnexion]. Le guide utilisateur a une rubrique sur ce message. Le message reçoit le focus que portait la vue qu'il remplace ; « Recharger » ouvre l'adresse demandée dans une nouvelle entrée de l'historique ; l'échec d'une navigation dépassée par une plus récente ne change pas l'écran (`argos-ui/src/contenu/chargement-vues.ts`). Le paquet initial, fichiers cités par `dist/index.html` (scripts, préchargements, feuilles de style) et modules que ces scripts importent statiquement, a un budget de 431 901 octets bruts et 125 543 compressés par gzip au niveau 9 : la mesure après découpage du 2026-12-15 (392 637 et 114 130), plus 10 % ; ce budget n'est relevé que sur décision du porteur du projet [DÉCISION — porteur du projet, 2026-12-15], et le hook `garde-ecriture` de l'assistant demande confirmation avant toute écriture qui le modifie. `scripts/verifier-budget-ihm.mjs` le contrôle après chaque construction de l'IHM (§8.11).
+Chargement de l'IHM [EXISTANT — AUD-PER-46 ; `argos-ui/tests/vues-a-la-demande.test.mjs`] : les vues rares (« Intégrité des impacts », « Sources officielles », espaces, espace et sa veille réglementaire, radar, recherche, « ARGOS en bref », guide, affichage, poste) sont déclarées dans `argos-ui/src/router.ts` par une fonction d'importation (`const RechercheView = () => import('./views/RechercheView.vue')`) : Vite les range dans des fichiers à part sous `assets/`, que le portail ou le protocole `app://argos/` du client desktop servent à leur première ouverture. Les vues du premier affichage et de la veille quotidienne restent dans le paquet initial, que `argos-ui/tests/vues-a-la-demande.test.mjs` fixe vue par vue. Quand le fichier d'une vue ne se charge pas (portail resté ouvert pendant une mise à jour du serveur, réseau coupé), la vue affiche « Cette page n’a pas pu se charger : ARGOS a peut-être été mis à jour. Après rechargement, vous devrez vous reconnecter. » et un bouton « Recharger » ; la page ne se recharge pas d'elle-même, ce qui perdrait la session tenue en mémoire ([SEC-0057](../adr/SEC-0057-authentification-oidc-keycloak-session-et-configuration-ihm.md)) [DÉCISION — porteur du projet, 2026-12-15 ; 2026-12-16 pour la reconnexion]. Le guide utilisateur a une rubrique sur ce message. Le message reçoit le focus que portait la vue qu'il remplace ; « Recharger » ouvre l'adresse demandée dans une nouvelle entrée de l'historique ; l'échec d'une navigation dépassée par une plus récente ne change pas l'écran (`argos-ui/src/contenu/chargement-vues.ts`). Le paquet initial, fichiers cités par `dist/index.html` (scripts, préchargements, feuilles de style) et modules que ces scripts importent statiquement, a un budget de 431 901 octets bruts et 125 543 compressés par gzip au niveau 9 : la mesure après découpage du 2026-12-15 (392 637 et 114 130), plus 10 % ; ce budget n'est relevé que sur décision du porteur du projet [DÉCISION — porteur du projet, 2026-12-15], et le hook `garde-ecriture` de l'assistant demande confirmation avant toute écriture qui le modifie. `scripts/verifier-budget-ihm.mjs` le contrôle après chaque construction de l'IHM (§8.11, D-34).
+
+### D-33 — Ouverture d'une vue chargée à la demande
+
+Question : qui charge le code d'une vue rare, sur le portail et sur le desktop, et que voit l'utilisateur quand il ne se charge pas ?
+
+```mermaid
+%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+sequenceDiagram
+    autonumber
+    actor U as Utilisateur
+    participant R as Routeur, router.ts
+    participant G as Garde, session.ts
+    participant C as Suivi du chargement
+    participant S as Serveur ARGOS ou app://argos/
+    participant A as App.vue
+    U->>R: ouvre l'adresse d'une vue rare
+    R->>G: beforeEach, decisionGarde
+    alt vue protégée, sans session ou compte non créé
+        G-->>R: connexion ou refus
+        R-->>U: écran de connexion ou de refus
+    else vue publique, ou session ouverte et compte créé
+        G-->>R: vue admise
+        R->>C: chargerVue
+        C->>S: GET assets/, fichier de la vue
+        alt fichier servi
+            S-->>C: script de la vue
+            C-->>R: composant
+            R-->>U: vue affichée
+        else 404 après une mise à jour, ou réseau coupé
+            S-->>C: échec
+            C-->>R: EchecChargementVue
+            R->>C: onError, adresse demandée
+            C->>A: adresseEnEchec retenue
+            A-->>U: message et bouton Recharger
+        end
+    end
+```
+
+Le suivi du chargement est `argos-ui/src/contenu/chargement-vues.ts`. La garde passe avant le chargement : sans session, ou avec un compte non créé, aucun fichier d'une vue protégée n'est demandé. Le serveur sert `assets/` sans session ; le desktop lit le même fichier dans son dossier `ui` (`resolveUiFile`). Le script d'une vue vient avec sa feuille de style et les fichiers qu'il partage avec d'autres vues ; une fois chargé, il reste en mémoire pour les ouvertures suivantes. Toute navigation suivante retire le message. Le diagramme ne montre ni la reconnexion qui suit « Recharger » (SEC-0057), ni la première navigation de `main.ts` (`retenirEchecInitial`).
 
 ## 8.11 Tests
 
@@ -561,6 +600,25 @@ flowchart TB
 ```
 
 La règle « Protect main » exige aussi le succès de SonarCloud, qui n'est pas une tâche de ce workflow. Le serveur n'a pas de workflow de publication : son image se construit sur la machine qui l'héberge.
+
+#### D-34 — Contrôle du budget du paquet initial
+
+Question : comment `scripts/verifier-budget-ihm.mjs`, lancé par la tâche IHM après la construction, décide-t-il de son code de sortie ?
+
+```mermaid
+flowchart TB
+    debut(["node scripts/verifier-budget-ihm.mjs dossier"]) --> entree{"Dossier donné, et sous<br/>le dossier courant ?"}
+    entree -->|non| invalide(["Code 2, message d'erreur"])
+    entree -->|oui| cites["Paquet initial : fichiers cités<br/>par index.html et leurs<br/>importations statiques"]
+    cites --> lus{"index.html, ces fichiers<br/>et assets/ lisibles ?"}
+    lus -->|non| invalide
+    lus -->|oui| mesure["Mesure du paquet initial :<br/>octets bruts et gzip niveau 9"]
+    mesure --> budget{"Dans le budget,<br/>brut et compressé ?"}
+    budget -->|non| depasse(["Code 1, ligne ERREUR :<br/>mesures et budget"])
+    budget -->|oui| tient(["Code 0, mesures affichées"])
+```
+
+Le fichier d'une vue chargée à la demande n'entre pas dans le paquet initial ; il compte dans la taille totale d'`assets/`, affichée sans budget. Une page qui ne cite ni script ni feuille de style, ou un fichier cité hors du dossier construit, sort aussi avec le code 2 : une entrée invalide n'est ni un succès ni un dépassement. Le budget est la constante `BUDGET_PAQUET_INITIAL` (§8.10).
 
 ## 8.12 Déploiement
 

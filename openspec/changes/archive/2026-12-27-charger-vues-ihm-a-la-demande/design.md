@@ -6,10 +6,10 @@
 
 ## Contexte technique
 
-- Le routeur déclare chaque vue par une entrée `[Vue, { nom: 'chemin' }]` des tables `VUES_PUBLIQUES` et `VUES_PROTEGEES`, typée `VueAdressee = readonly [vue: Component, adresses: …]`, puis `routes()` en tire une route par adresse ; la garde des vues est posée par la session [EXISTANT — `argos-ui/src/router.ts:33-88`]. L'historique est par « hash », pour le portail comme pour le desktop (`:90-95`).
+- Le routeur déclare chaque vue par une entrée `[Vue, { nom: 'chemin' }]` des tables `VUES_PUBLIQUES` et `VUES_PROTEGEES`, typée `VueAdressee = readonly [vue: RouteComponent | VueDifferee, adresses: …]`, puis `routes()` en tire une route par adresse ; la garde des vues est posée par la session [EXISTANT — `argos-ui/src/router.ts:38-109`]. L'historique est par « hash », pour le portail comme pour le desktop (`:111-116`).
 - Les tests `node --test` lisent ces tables dans le source du routeur, faute de pouvoir charger les `.vue` : `argos-ui/tests/support/routes.mjs` reconnaît les entrées `[Identifiant, { … }]` [EXISTANT]. Les tests de composants montent l'application avec `ROUTES_IHM` et un historique en mémoire, puis attendent `router.isReady()` (`argos-ui/tests/vues/support.ts:111-118`) [EXISTANT].
-- Vite construit un seul script et une seule feuille de style ; `dist/index.html` les cite [EXISTANT — mesure du 2026-12-15, proposal.md]. Une importation dynamique produit un morceau séparé sous `assets/`, avec ses dépendances partagées regroupées automatiquement ; `index.html` cite alors le script d'entrée et ses préchargements (`modulepreload`) [PROPOSITION — fonctionnement documenté de Vite, à constater par la mesure après découpage].
-- Le portail est servi par le serveur (`META-INF/resources`, étage `ui` du `Dockerfile`), `/assets/*` sans session [EXISTANT — `Dockerfile:51`, `argos-server/src/main/resources/application.properties:624`]. Le desktop sert `argos-ui/dist` copié en `ui` par son protocole `app://argos/` [EXISTANT — `argos-desktop/src/main.js:85-98`, `argos-desktop/src/ui-protocol.js:44-63`].
+- Avant le découpage, Vite construisait un seul script et une seule feuille de style, cités par `dist/index.html` [EXISTANT — mesure du 2026-12-15, proposal.md]. Une importation dynamique produit un fichier séparé sous `assets/`, ses dépendances partagées étant regroupées automatiquement ; `dist/index.html` ne cite que `theme-initial.js`, le script d'entrée et sa feuille de style [EXISTANT — tasks.md, « Preuves »].
+- Le portail est servi par le serveur (`META-INF/resources`, étage `ui` du `Dockerfile`), `/assets/*` sans session [EXISTANT — `Dockerfile:51`, `argos-server/src/main/resources/application.properties:651`]. Le desktop sert `argos-ui/dist` copié en `ui` par son protocole `app://argos/` [EXISTANT — `argos-desktop/src/main.js:85-98`, `argos-desktop/src/ui-protocol.js:44-63`].
 
 Motivation : proposal.md.
 
@@ -22,8 +22,8 @@ Non applicable — `skip_specs: true` ; le changement traite AUD-PER-46. Les exi
 | Vue | Type réel | DC | Question traitée | Parties montrées | Exigences | Destination durable |
 |---|---|---|---|---|---|---|
 | Composants | flowchart (composants, stéréotypes C4) | Non applicable — niveau « allégée » ; `router.ts` et `contenu/` gardent leur place et leurs dépendances dans D-30 | | | | |
-| Séquence nominale et refus | sequenceDiagram (UML) | DC-1, « Composants impactés, responsabilités et frontières » | Qui charge le code d'une vue rare, et que voit l'utilisateur quand il ne se charge pas ? | IHM, Surfaces (ressources statiques), Client desktop | AUD-PER-46 ; ACC-07 (inchangée) | D-nn, numéro suivant libre de l'inventaire `/docs/architecture/diagrams/README.md`, dans arc42 §8.10 |
-| Activité ou décision | flowchart (activité) | DC-2, « Règles de décision » | Comment `verifier-budget-ihm.mjs` décide-t-il de son code de sortie ? | Exploitation et livraison (script, job `ihm`) | AUD-PER-46 (I-2) | D-nn, numéro suivant libre du même inventaire, dans arc42 §8.11 |
+| Séquence nominale et refus | sequenceDiagram (UML) | DC-1, « Composants impactés, responsabilités et frontières » | Qui charge le code d'une vue rare, et que voit l'utilisateur quand il ne se charge pas ? | IHM, Surfaces (ressources statiques), Client desktop | AUD-PER-46 ; ACC-07 (inchangée) | D-33, arc42 §8.10 |
+| Activité ou décision | flowchart (activité) | DC-2, « Règles de décision » | Comment `verifier-budget-ihm.mjs` décide-t-il de son code de sortie ? | Exploitation et livraison (script, job `ihm`) | AUD-PER-46 (I-2) | D-34, arc42 §8.11 |
 | Domaine | classDiagram (UML) | Non applicable — aucun modèle, port ni record public ; le type `VueAdressee` est interne au routeur | | | | |
 | États | stateDiagram-v2 (UML) | Non applicable — `etatChargementVues` n'a que deux états (vue affichée, message d'échec), sans transition interdite ; DC-1 les montre | | | | |
 | Persistance | erDiagram (entité-relation) | Non applicable — aucune donnée | | | | |
@@ -67,32 +67,33 @@ sequenceDiagram
     actor U as Utilisateur
     participant R as Routeur, router.ts
     participant G as Garde, session.ts
-    participant C as chargerVue
+    participant C as Suivi du chargement
     participant S as Serveur ARGOS ou app://argos/
     participant A as App.vue
     U->>R: ouvre l'adresse d'une vue rare
     R->>G: beforeEach, decisionGarde
-    alt vue protégée sans session
-        G-->>R: renvoi vers la connexion
-        R-->>U: écran de connexion, aucun fichier de vue demandé
-    else vue publique ou session ouverte
-        G-->>R: navigation admise
-        R->>C: fonction d'importation de la vue
+    alt vue protégée, sans session ou compte non créé
+        G-->>R: connexion ou refus
+        R-->>U: écran de connexion ou de refus
+    else vue publique, ou session ouverte et compte créé
+        G-->>R: vue admise
+        R->>C: chargerVue
         C->>S: GET assets/, fichier de la vue
         alt fichier servi
-            S-->>C: script de la vue et dépendances partagées
+            S-->>C: script de la vue
             C-->>R: composant
             R-->>U: vue affichée
         else 404 après une mise à jour, ou réseau coupé
             S-->>C: échec
             C-->>R: EchecChargementVue
-            R->>A: onError, adresseEnEchec retenue
+            R->>C: onError, adresse demandée
+            C->>A: adresseEnEchec retenue
             A-->>U: message et bouton Recharger
         end
     end
 ```
 
-Explication : le serveur sert `assets/` sans session, comme le script d'entrée ; le desktop lit le même fichier dans son dossier `ui` par `resolveUiFile`. Une fois chargé, le fichier reste en mémoire pour les ouvertures suivantes. `suivreChargementVues` ne retient que l'échec de la dernière navigation demandée, et toute navigation suivante retire le message ; « Recharger » appelle `rechargerA`, seul rechargement de la page. Le diagramme ne montre ni la reconnexion qui suit le rechargement (SEC-0057), ni la première navigation de `main.ts` (`retenirEchecInitial`).
+Explication : le suivi du chargement est `argos-ui/src/contenu/chargement-vues.ts`. Sans session, ou avec un compte non créé, aucun fichier d'une vue protégée n'est demandé. Le serveur sert `assets/` sans session, comme le script d'entrée ; le desktop lit le même fichier dans son dossier `ui` par `resolveUiFile`. Une fois chargé, le fichier reste en mémoire pour les ouvertures suivantes. `suivreChargementVues` ne retient que l'échec de la dernière navigation demandée, et toute navigation suivante retire le message ; « Recharger » appelle `rechargerA`, seul rechargement de la page. Le diagramme ne montre ni la reconnexion qui suit le rechargement (SEC-0057), ni la première navigation de `main.ts` (`retenirEchecInitial`).
 
 ## Modèle de domaine et invariants
 
@@ -103,7 +104,7 @@ Invariants vérifiables :
 
 ## Traitements et interactions
 
-Voir DC-1. La garde de session s'exécute avant la résolution du composant différé : une vue protégée n'est pas téléchargée sans session.
+Voir DC-1. La garde de session s'exécute avant la résolution du composant différé : une vue protégée n'est téléchargée ni sans session, ni avec un compte non créé.
 
 ## Règles de décision
 
@@ -114,17 +115,17 @@ Type : flowchart (activité) · Portée : existant (`scripts/verifier-budget-ihm
 ```mermaid
 flowchart TB
     debut(["node scripts/verifier-budget-ihm.mjs dossier"]) --> entree{"Dossier donné, et sous<br/>le dossier courant ?"}
-    entree -->|non| invalide(["Code 2, ligne ERREUR"])
-    entree -->|oui| cites["fichiersInitiaux :<br/>fichiers cités par index.html"]
-    cites --> lus{"index.html et chaque<br/>fichier cité lisibles ?"}
+    entree -->|non| invalide(["Code 2, message d'erreur"])
+    entree -->|oui| cites["Paquet initial : fichiers cités<br/>par index.html et leurs<br/>importations statiques"]
+    cites --> lus{"index.html, ces fichiers<br/>et assets/ lisibles ?"}
     lus -->|non| invalide
-    lus -->|oui| mesure["mesurerPaquetInitial :<br/>octets bruts et gzip niveau 9"]
-    mesure --> budget{"Brut et compressé dans<br/>BUDGET_PAQUET_INITIAL ?"}
+    lus -->|oui| mesure["Mesure du paquet initial :<br/>octets bruts et gzip niveau 9"]
+    mesure --> budget{"Dans le budget,<br/>brut et compressé ?"}
     budget -->|non| depasse(["Code 1, ligne ERREUR :<br/>mesures et budget"])
     budget -->|oui| tient(["Code 0, mesures affichées"])
 ```
 
-Le paquet initial compte les scripts et feuilles de style cités par `dist/index.html` (préchargements `modulepreload` compris) et les importations statiques de ces scripts ; un fichier de vue différée n'y entre pas. Une entrée illisible sort en code 2, jamais en succès ni en dépassement. Le budget est la constante `BUDGET_PAQUET_INITIAL`, que seul le porteur du projet relève (D2).
+Le paquet initial compte les scripts et feuilles de style cités par `dist/index.html` (préchargements `modulepreload` compris) et les importations statiques de ces scripts ; un fichier de vue différée n'y entre pas. Une entrée invalide (argument absent, page qui ne cite rien, fichier cité ou `assets/` absent) sort en code 2, jamais en succès ni en dépassement. Le budget est la constante `BUDGET_PAQUET_INITIAL`, que seul le porteur du projet relève (D2).
 
 ## États et transitions
 
@@ -171,7 +172,7 @@ Déploiement simple, sans migration ni réglage. Retour arrière : `git revert` 
 ### D1 — Vues différées et forme de leur déclaration
 
 - **Statut** : [PROPOSITION] — action d'AUD-PER-46.
-- **Choix** : différer `IntegriteImpactsView`, `SourcesOfficiellesView` (exploitation, administrateur plateforme), `EspacesView`, `EspaceView` (avec la veille réglementaire de `views/espace/`), `RadarView` (espaces), `RechercheView`, `AProposView`, `GuideView` (aide), `AffichageView`, `ReglagesPosteView` (réglages). Restent dans le paquet initial : `VeilleView` (adresse d'arrivée, `argos-ui/src/router.ts:69`), `ConnexionView`, `CompteNonCreeView` (premier affichage sans session ou refus), `AlertesView` (ouverte par une notification du poste, `argos-ui/src/App.vue:41`), `ActualitesView`, `AbonnementsView`, `GererVeilleView`, `GererActualiteView`, `InventaireView`, `SignalView`, `ProfilView`, `SourcesWebView`. Chaque vue différée est une constante nommée comme la vue (`const RechercheView = () => import('./views/RechercheView.vue')`), placée avec les importations : les tables gardent la forme `[RechercheView, { … }]` que lisent les tests, et le type `VueAdressee` accepte un composant ou sa fonction d'importation (type de composant de route de vue-router).
+- **Choix** : différer `IntegriteImpactsView`, `SourcesOfficiellesView` (exploitation, administrateur plateforme), `EspacesView`, `EspaceView` (avec la veille réglementaire de `views/espace/`), `RadarView` (espaces), `RechercheView`, `AProposView`, `GuideView` (aide), `AffichageView`, `ReglagesPosteView` (réglages). Restent dans le paquet initial : `VeilleView` (adresse d'arrivée, `argos-ui/src/router.ts:77`), `ConnexionView`, `CompteNonCreeView` (premier affichage sans session ou refus), `AlertesView` (ouverte par une notification du poste, `argos-ui/src/App.vue:42`), `ActualitesView`, `AbonnementsView`, `GererVeilleView`, `GererActualiteView`, `InventaireView`, `SignalView`, `ProfilView`, `SourcesWebView`. Chaque vue différée est une constante nommée comme la vue (`const RechercheView = () => import('./views/RechercheView.vue')`), placée avec les importations : les tables gardent la forme `[RechercheView, { … }]` que lisent les tests, et le type `VueAdressee` accepte un composant ou sa fonction d'importation (type de composant de route de vue-router).
 - **Justification** : la liste suit l'usage : les écrans d'exploitation ne servent qu'à l'administrateur plateforme, les espaces, la recherche, l'aide et les réglages sont des écrans d'occasion ; les écrans de la veille quotidienne restent immédiats. La forme nommée laisse les tables, leurs tests et leur lecture inchangés.
 - **Alternatives écartées** : différer toutes les vues — le premier affichage attendrait un second téléchargement pour « Ma veille » ou la connexion ; découper par `manualChunks` — Vite regroupe déjà les dépendances partagées, et une liste manuelle vieillit avec le code ; écrire `() => import(...)` dans les tables — casse la lecture des tables par `argos-ui/tests/support/routes.mjs`.
 - **Compromis** : la première ouverture d'une vue différée attend son morceau (local sur le desktop) ; la liste se révise sur mesure.
@@ -208,17 +209,17 @@ Voir proposal.md, « Écarts constatés » (mesure absente du constat, poids des
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| I-1 vues différées de D1 | unitaire (`node --test`) | test d'`argos-ui/tests` qui lit le routeur : vues différées et vues statiques attendues | à écrire (tâche 1.1) |
-| I-2 budget du paquet initial | script et intégration continue | test du script (dépassement, fichiers absents, paquet conforme) ; étape du job `ihm` | à écrire (tâches 2.1, 2.2) |
-| I-3 adresses et garde inchangées | unitaire et composants | `argos-ui/tests/recherche.test.mjs`, `argos-ui/tests/garde.test.mjs`, tests de `argos-ui/tests/vues/` sans modification d'assertion | à exécuter (tâche 1.3) |
-| D3 desktop | E2E | `e2e/desktop/recherche.spec.ts` (job E2E) ; `argos-desktop/test/ui-protocol.test.js` | à exécuter (tâche 3.1) |
-| Échec de chargement (Q-1) | composants | test qui simule un morceau introuvable : message, bouton « Recharger », aucun rechargement automatique | à écrire (tâche 2.4) |
+| I-1 vues différées de D1 | unitaire (`node --test`) | test d'`argos-ui/tests` qui lit le routeur : vues différées et vues statiques attendues | vert (tâche 1.1) |
+| I-2 budget du paquet initial | script et intégration continue | test du script (dépassement, fichiers absents, paquet conforme) ; étape du job `ihm` | vert (tâches 2.1 à 2.3) |
+| I-3 adresses et garde inchangées | unitaire et composants | `argos-ui/tests/recherche.test.mjs`, `argos-ui/tests/garde.test.mjs`, tests de `argos-ui/tests/vues/` sans modification d'assertion | vert (tâche 1.3) |
+| D3 desktop | E2E | `e2e/desktop/recherche.spec.ts` (job E2E) ; `argos-desktop/test/ui-protocol.test.js` | vert (tâche 3.1) |
+| Échec de chargement (Q-1) | composants | test qui simule un morceau introuvable : message, bouton « Recharger », aucun rechargement automatique | vert (tâche 2.4) |
 
 ## Documentation durable impactée
 
 - `/docs/architecture/arc42/08-concepts-transverses.md` : §8.10 (vues rares chargées à la demande, budget du paquet initial et règle de relèvement), §8.11 (tableau de l'intégration continue, ligne IHM : contrôle du budget).
 - `README.md`, « Vérifications locales » : commande du contrôle après la construction de l'IHM.
-- Diagrammes : DC-1 rejoint arc42 §8.10 et DC-2 arc42 §8.11, chacun sous un identifiant D-nn inscrit à l'inventaire `/docs/architecture/diagrams/README.md` (tâches 1.5 et 2.6) ; D-30 reste inchangé.
+- Diagrammes : DC-1 est D-33 (arc42 §8.10) et DC-2 est D-34 (arc42 §8.11), inscrits à l'inventaire `/docs/architecture/diagrams/README.md` (tâches 1.5 et 2.6) ; D-30 reste inchangé.
 
 ## Questions ouvertes
 
