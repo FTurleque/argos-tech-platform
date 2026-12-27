@@ -140,9 +140,9 @@ class LecteursTest {
         }
     }
 
-    /** R-19 : un flux de plus de 10 000 éléments est refusé ; à 10 000, il est lu. */
+    /** WEB-17-S1, WEB-17-S2, R-19 : un flux de plus de 10 000 éléments est refusé ; à 10 000, il est lu. */
     @Test
-    void fluxDePlusDeDixMilleElementsRefuse() {
+    void web17S1EtS2DixMilleElementsLusDixMilleUnRefuses() {
         assertEquals(ELEMENTS_ANALYSES_MAX, flux.lire(rssDe(ELEMENTS_ANALYSES_MAX)).elements().size());
         assertEquals(ELEMENTS_ANALYSES_MAX, flux.lire(atomDe(ELEMENTS_ANALYSES_MAX)).elements().size());
         for (byte[] contenu : List.of(rssDe(ELEMENTS_ANALYSES_MAX + 1), atomDe(ELEMENTS_ANALYSES_MAX + 1))) {
@@ -164,9 +164,9 @@ class LecteursTest {
         assertTrue(alloue < ALLOCATION_MAX, "octets alloués : " + alloue);
     }
 
-    /** R-19 : un flux imbriqué sur plus de 512 niveaux est refusé ; à 512, il est lu. */
+    /** WEB-18-S1, WEB-18-S2, R-19 : un flux imbriqué sur plus de 512 niveaux est refusé ; à 512, il est lu. */
     @Test
-    void fluxImbriqueSurPlusDe512NiveauxRefuse() {
+    void web18S1EtS2CinqCentDouzeNiveauxLusCinqCentTreizeRefuses() {
         assertEquals(1, flux.lire(rssImbrique(PROFONDEUR_FLUX_MAX)).elements().size());
         byte[] tropProfond = rssImbrique(PROFONDEUR_FLUX_MAX + 1);
 

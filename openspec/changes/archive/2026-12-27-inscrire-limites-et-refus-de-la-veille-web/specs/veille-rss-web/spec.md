@@ -37,7 +37,7 @@ Source : décision du porteur, 2026-12-24 (/docs/specifications/revue-2026-12-24
 
 ### Requirement: WEB-15 Adresse déjà suivie
 Le système DOIT (MUST) refuser par un 409 de code `SOURCE_EXISTANTE`, sans créer de source, l'ajout d'une adresse déjà suivie par le même compte à titre personnel ou par le même espace. Les adresses sont comparées sous leur forme canonique : schéma et hôte en minuscules, port par défaut et fragment retirés.
-Source : fiche de la capacité, « Règles métier » ; revue du 2026-12-24. Statut : [PROPOSITION].
+Source : fiche de la capacité, « Règles métier » ; revue du 2026-12-24. Statut : [EXIGENCE].
 
 #### Scenario: WEB-15-S1 Même adresse ajoutée deux fois
 - **GIVEN** un compte qui suit à titre personnel l'adresse d'un flux
@@ -106,7 +106,7 @@ Source : décision du porteur du projet, 2026-12-24 ; fiche de la capacité, « 
 
 ### Requirement: WEB-17 Flux de trop d'éléments
 Le système DOIT (MUST) refuser avec le motif `FLUX_TROP_LONG` un flux de plus de 10 000 éléments `item` ou `entry`, à l'ajout de la source comme à sa collecte ; un flux de 10 000 éléments est accepté.
-Source : décision du porteur, 2026-12-04 (fiche de la capacité, « Règles métier ») ; risque R-19 ; revue du 2026-12-24. Statut : [PROPOSITION].
+Source : décision du porteur, 2026-12-04 (fiche de la capacité, « Règles métier ») ; risque R-19 ; revue du 2026-12-24. Statut : [EXIGENCE].
 
 #### Scenario: WEB-17-S1 Flux de 10 000 éléments
 - **WHEN** un utilisateur ajoute l'adresse d'un flux valide de 10 000 éléments (`argos.veille-web.elements-analyses-max=10000`)
@@ -125,7 +125,7 @@ Source : décision du porteur, 2026-12-04 (fiche de la capacité, « Règles mé
 
 ### Requirement: WEB-18 Flux trop profond
 Le système DOIT (MUST) refuser avec le motif `FLUX_TROP_PROFOND` un flux dont le balisage est imbriqué sur plus de 512 niveaux, la racine au niveau 1, à l'ajout de la source comme à sa collecte ; un flux imbriqué sur 512 niveaux est accepté.
-Source : décision du porteur, 2026-12-04 (fiche de la capacité, « Règles métier ») ; risque R-19 ; revue du 2026-12-24. Statut : [PROPOSITION].
+Source : décision du porteur, 2026-12-04 (fiche de la capacité, « Règles métier ») ; risque R-19 ; revue du 2026-12-24. Statut : [EXIGENCE].
 
 #### Scenario: WEB-18-S1 Flux imbriqué sur 512 niveaux
 - **WHEN** un utilisateur ajoute l'adresse d'un flux valide dont le balisage le plus profond est au niveau 512 (`argos.veille-web.profondeur-flux-max=512`)

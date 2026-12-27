@@ -9,8 +9,14 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import io.argos.testsupport.ProprietesApplication;
+
 /** Limiteur de débit commun au serveur MCP (MCP-06) et à la veille web : fenêtre glissante par compte. */
 class LimiteurDebitTest {
+
+    private static final String CLE_VEILLE_WEB = "argos.veille-web.debit.requetes-par-minute";
+    /** Demandes de veille web admises par compte et par minute (WEB-16). */
+    private static final int DEMANDES_VEILLE_WEB = 10;
 
     /** Fenêtre glissante : un appel redevient possible une minute après le plus ancien. */
     @Test
@@ -50,6 +56,36 @@ class LimiteurDebitTest {
         limiteur.exiger(compte);
         assertThrows(LimiteDebitAtteinte.class, () -> limiteur.exiger(compte));
         assertFalse(limiteur.admettre(compte));
+    }
+
+    /** WEB-16-S1, WEB-16-S2 : à la valeur livrée de la veille web, la dixième demande est admise et la onzième refusée. */
+    @Test
+    void web16S1EtS2DixiemeAdmiseOnziemeRefuseeALaValeurLivree() {
+        int limite = Integer.parseInt(ProprietesApplication.parDefaut(CLE_VEILLE_WEB));
+        assertEquals(DEMANDES_VEILLE_WEB, limite);
+        LimiteurDebit limiteur = new LimiteurDebit(limite, () -> 0L);
+        UUID compte = UUID.randomUUID();
+        for (int demande = 1; demande <= DEMANDES_VEILLE_WEB; demande++) {
+            assertTrue(limiteur.admettre(compte), "demande " + demande);
+        }
+        assertFalse(limiteur.admettre(compte), "onzième demande de la minute");
+    }
+
+    /** WEB-16-S7 : une demande est de nouveau admise quand la plus ancienne date d'une minute exactement, pas avant. */
+    @Test
+    void web16S7DemandeAdmiseUneMinutePlusTard() {
+        long[] maintenant = {1_000_000L};
+        LimiteurDebit limiteur = new LimiteurDebit(DEMANDES_VEILLE_WEB, () -> maintenant[0]);
+        UUID compte = UUID.randomUUID();
+        assertTrue(limiteur.admettre(compte), "demande la plus ancienne");
+        maintenant[0] += 59_999;
+        for (int demande = 2; demande <= DEMANDES_VEILLE_WEB; demande++) {
+            assertTrue(limiteur.admettre(compte), "demande " + demande);
+        }
+        assertFalse(limiteur.admettre(compte), "59 999 ms après la plus ancienne");
+        maintenant[0] += 1;
+        assertTrue(limiteur.admettre(compte), "60 000 ms après la plus ancienne");
+        assertFalse(limiteur.admettre(compte), "une seule demande est sortie de la fenêtre");
     }
 
     @Test

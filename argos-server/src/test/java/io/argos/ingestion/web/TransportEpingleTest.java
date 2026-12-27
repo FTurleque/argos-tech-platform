@@ -506,28 +506,36 @@ class TransportEpingleTest {
         return recuperateur(resolveur, exceptions, Optional.empty());
     }
 
-    /** WEB-07-S4 : certificat valide pour le nom d'hôte accepté (SNI et Host d'origine), certificat d'un autre nom refusé. */
+    /** Récupération, par son nom certifié, du flux d'un serveur HTTPS local dont le certificat est de confiance. */
+    private static RecuperateurWeb.Contenu recupererParLeNomCertifie(ServeurLocal serveur, KeyStore magasin)
+            throws IOException, GeneralSecurityException {
+        GardeAdresses.Resolveur resolveur = hote -> new InetAddress[] { InetAddress.getByName(BONNE_ADRESSE) };
+        String hoteEtPort = NOM_CERTIFIE + ":" + serveur.port();
+        return recuperateur(resolveur, List.of(hoteEtPort), confiance(magasin)).recuperer("https://" + hoteEtPort + "/flux");
+    }
+
+    /** WEB-07-S4 : un certificat valide pour le nom d'hôte est accepté (SNI et Host d'origine). */
     @Test
-    void certificatVerifiePourLeNomDHote(@TempDir Path dossier) throws IOException, GeneralSecurityException,
+    void web07S4CertificatValidePourLeNomDHote(@TempDir Path dossier) throws IOException, GeneralSecurityException,
             InterruptedException {
         KeyStore magasinFlux = magasin(dossier, NOM_CERTIFIE);
-        KeyStore magasinAutre = magasin(dossier, AUTRE_NOM_CERTIFIE);
-        Optional<TrustOptions> certificatsDeTest = confiance(magasinFlux, magasinAutre);
-        GardeAdresses.Resolveur resolveur = hote -> new InetAddress[] { InetAddress.getByName(BONNE_ADRESSE) };
-
         List<String> nomsSni = new CopyOnWriteArrayList<>();
         try (ServeurLocal conforme = https(magasinFlux, nomsSni)) {
-            String adresse = "https://" + NOM_CERTIFIE + ":" + conforme.port() + "/flux";
-            RecuperateurWeb.Contenu contenu = recuperateur(resolveur, List.of(NOM_CERTIFIE + ":" + conforme.port()),
-                    certificatsDeTest).recuperer(adresse);
+            RecuperateurWeb.Contenu contenu = recupererParLeNomCertifie(conforme, magasinFlux);
             assertArrayEquals(FLUX.getBytes(StandardCharsets.UTF_8), contenu.octets());
             assertEquals(List.of(NOM_CERTIFIE), nomsSni, "indication SNI du nom d'hôte d'origine");
             assertEquals(List.of(NOM_CERTIFIE + ":" + conforme.port()), conforme.hotesRecus);
         }
+    }
+
+    /** WEB-07-S5 : un certificat de confiance, mais d'un autre nom, est refusé sans requête HTTP ; jumeau de S4. */
+    @Test
+    void web07S5CertificatDUnAutreNomRefuse(@TempDir Path dossier) throws IOException, GeneralSecurityException,
+            InterruptedException {
+        KeyStore magasinAutre = magasin(dossier, AUTRE_NOM_CERTIFIE);
         try (ServeurLocal autreNom = https(magasinAutre, new CopyOnWriteArrayList<>())) {
-            String adresse = "https://" + NOM_CERTIFIE + ":" + autreNom.port() + "/flux";
-            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> recuperateur(resolveur,
-                    List.of(NOM_CERTIFIE + ":" + autreNom.port()), certificatsDeTest).recuperer(adresse));
+            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class,
+                    () -> recupererParLeNomCertifie(autreNom, magasinAutre));
             assertEquals(Motif.ERREUR_RESEAU, refus.motif());
             assertTrue(autreNom.hotesRecus.isEmpty(), "aucune requête HTTP après l'échec de la vérification");
         }

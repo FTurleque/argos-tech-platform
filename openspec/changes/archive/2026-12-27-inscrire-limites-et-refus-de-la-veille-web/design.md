@@ -4,7 +4,7 @@
 
 ## Contexte technique
 
-Tous les faits ci-dessous sont [EXISTANT], lus dans le worktree le 2026-12-24. Aucun test n'a été exécuté pour ce changement. La motivation est dans `proposal.md`.
+Tous les faits ci-dessous sont [EXISTANT], lus dans le worktree le 2026-12-24 et relus le 2026-12-27. Les tests ciblés ont été exécutés le 2026-12-27 (tâche 5.4). La motivation est dans `proposal.md`.
 
 | Sujet | Comportement du code | Preuve |
 |---|---|---|
@@ -28,9 +28,9 @@ Tous les faits ci-dessous sont [EXISTANT], lus dans le worktree le 2026-12-24. A
 | Thème | refus quand le nom, blancs de bord retirés, compte plus de 40 caractères (points de code) | `argos-server/src/main/java/io/argos/signal/web/NomsDeTheme.java:18` et `112-114` |
 | Appelant hors de l'espace ou sans le rôle | ajout dans un espace : 404 pour un non-membre, 403 pour un membre non administrateur, après la limite de débit et avant toute récupération ; collecte : source invisible, 404 | `argos-server/src/main/java/io/argos/api/VeilleWebResource.java:129-135`, `186-190`, `257-264` et `277-283` |
 | Page surveillée | le premier instantané sert de référence sans actualité ; une empreinte égale ne crée rien | `argos-server/src/main/java/io/argos/signal/web/StockActualites.java:214-239` |
-| Certificat d'un autre nom | refus de motif `ERREUR_RESEAU`, aucune requête HTTP reçue | `argos-server/src/test/java/io/argos/ingestion/web/TransportEpingleTest.java:510-535` |
+| Certificat d'un autre nom | refus de motif `ERREUR_RESEAU`, aucune requête HTTP reçue | `ingestion/web/TransportEpingleTest#web07S5CertificatDUnAutreNomRefuse` |
 | Éléments enregistrés | la lecture d'un flux, à l'ajout comme à la collecte, ne garde que ses `elements-max` (100) premiers éléments, dans l'ordre du flux ; un flux de 100 éléments ou moins est gardé entier ; les éléments écartés ne sont pas retenus | `argos-server/src/main/java/io/argos/signal/web/CollecteWeb.java:124-125`, `302` et `361` ; `argos-server/src/main/java/io/argos/signal/web/SourcesWeb.java:148` ; `argos-server/src/main/java/io/argos/ingestion/web/LecteurFlux.java:52-55` ; `argos-server/src/main/resources/application.properties:214` |
-| Contenu externe | le contenu d'une actualité et l'extrait de son résumé sont rendus avec la nature `CITATION_EXTERNE` et `fiable = false` ; l'article piégé ne crée ni ne modifie aucun impact | `argos-server/src/main/java/io/argos/signal/web/ActualitesWeb.java:45-46` et `66-67` ; `argos-server/src/test/java/io/argos/chain/VeilleWebTest.java:184-211` |
+| Contenu externe | le contenu d'une actualité et l'extrait de son résumé sont rendus avec la nature `CITATION_EXTERNE` et `fiable = false` ; l'article piégé ne crée ni ne modifie aucun impact | `argos-server/src/main/java/io/argos/signal/web/ActualitesWeb.java:45-46` et `66-67` ; `chain/VeilleWebTest#web04S1ArticlePiegeCiteSansEffetSurLesImpacts` |
 
 ## Exigences couvertes
 
@@ -178,7 +178,7 @@ Non applicable — le changement n'écrit aucun mécanisme. Pour les tests, le s
 
 - **Statut** : [PROPOSITION].
 - **Choix** : WEB-07-S4 et WEB-12-S4 gardent leur titre et leur premier cas ; WEB-07-S5, WEB-12-S8 et WEB-12-S9 portent les autres.
-- **Justification** : un MODIFIED garde le nom de chaque scénario ; les tests existent déjà par cas (`contenuRenduApresUnSucces`, `contenuRenduApresUnRefusDeRecuperation`, `contenuRenduApresUneAttenteDePlaceDepassee`).
+- **Justification** : un MODIFIED garde le nom de chaque scénario ; les tests existent par cas (`web12S4ContenuRenduApresUnSucces`, `web12S8ContenuRenduApresUnRefusDeRecuperation`, `web12S9ContenuRenduFauteDePlaceDAnalyse`).
 - **Alternatives écartées** : renommer WEB-12-S4 — retrait puis ajout, et les références de la fiche et des archives deviendraient fausses.
 - **Compromis** : le titre « Contenu rendu quelle que soit l'issue » de WEB-12-S4 ne décrit plus que le succès.
 - **ADR** : non.
@@ -196,7 +196,7 @@ Non applicable — le changement n'écrit aucun mécanisme. Pour les tests, le s
 
 - **Statut** : [DÉCISION] (porteur du projet, 2026-12-24).
 - **Choix** : l'énoncé de WEB-04 porte trois faits observables : contenu en texte brut, nature `CITATION_EXTERNE` et `fiable = false` sur le contenu et sur l'extrait du résumé, aucun impact créé ni modifié par une consigne du contenu. WEB-04-S1 garde son titre.
-- **Justification** : ce sont les assertions du test existant (`chain/VeilleWebTest#articlePiegeCiteCommeDonneeSansEffetSurLesImpacts`) et la ligne « Actualité » de la fiche ; « ne pas interpréter comme une instruction » n'a pas de scénario d'échec.
+- **Justification** : ce sont les assertions du test existant (`chain/VeilleWebTest#web04S1ArticlePiegeCiteSansEffetSurLesImpacts`) et la ligne « Actualité » de la fiche ; « ne pas interpréter comme une instruction » n'a pas de scénario d'échec.
 - **Alternatives écartées** : garder la phrase sur la passerelle IA — le comportement d'un modèle face à la consigne n'est pas vérifiable (fiche, « Interprétations ») et le balisage du contenu transmis relève d'IAG-02.
 - **Compromis** : WEB-04 ne dit rien du résumé produit par l'IA ; `passerelle-ia` le porte.
 - **ADR** : non.
@@ -206,7 +206,7 @@ Non applicable — le changement n'écrit aucun mécanisme. Pour les tests, le s
 | Risque | Parade |
 |---|---|
 | Un test écrit pour un scénario échoue : le code ne fait pas ce que la lecture a conclu | l'écart est consigné dans la fiche (« Écarts constatés ») ; ni l'exigence ni le test ne sont adaptés |
-| Le test de WEB-21 à la borne demande un flux de 101 articles et une lecture de 100 actualités | flux produit par le test, comme les 150 éléments de `argos-server/src/test/java/io/argos/signal/web/CollecteWebTest.java:95-105` ; actualités comptées en base |
+| Le test de WEB-21 à la borne demande un flux de 101 articles et une lecture de 100 actualités | flux produit par le test, comme les 150 éléments de `signal/web/CollecteWebTest#lectureDUnFluxNeGardeQueSesPremiersElements` ; actualités comptées en base |
 
 ## Stratégie de vérification
 
