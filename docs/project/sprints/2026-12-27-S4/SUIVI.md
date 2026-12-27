@@ -7,6 +7,6 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 |---|---:|---:|---|
 | preciser-refus-et-roles-des-comptes | 7 | 44/44 | Intégré localement |
 | inscrire-cadence-et-refus-de-l-activite-des-projets | 7 | 32/32 | Intégré localement |
-| inscrire-quotas-et-refus-de-la-passerelle-ia | 7 | 2/32 | Prêt |
-| fournisseur-heimdall | 8 | 15/18 | En attente |
+| inscrire-quotas-et-refus-de-la-passerelle-ia | 7 | 31/31 | Intégré localement |
+| fournisseur-heimdall | 8 | 15/18 | Prêt |
 | heimdall-reseau-interne | 9 | 8/13 | En attente |

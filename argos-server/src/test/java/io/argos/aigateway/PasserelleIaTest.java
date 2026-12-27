@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 
 import io.argos.testsupport.Api;
 import io.argos.testsupport.StubServer;
+import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
@@ -37,6 +38,7 @@ import io.quarkus.test.junit.QuarkusTest;
 @QuarkusTestResource(StubServer.class)
 class PasserelleIaTest {
 
+    private static final String CHAT = "/ollama/api/chat";
     private static final int QUOTA_ESPACE = 100;
     private static final int QUOTA_COMPTE = 20;
     private static final int PLAFOND_INSTANCE = 1000;
@@ -63,6 +65,10 @@ class PasserelleIaTest {
     @BeforeEach
     void reset() {
         baseDeTest.reset();
+        StubServer.reset();
+        StubServer.programmer(CHAT, Stub.succes("{\"model\": \"qwen2.5:1.5b\", \"message\": {\"role\": \"assistant\","
+                + " \"content\": \"{\\\"resume\\\": \\\"Quarkus 3.40 est une version LTS.\\\"}\"}, \"done\": true,"
+                + " \"prompt_eval_count\": 30, \"eval_count\": 12}"));
     }
 
     private void quota(String portee, int appels) {
@@ -90,12 +96,12 @@ class PasserelleIaTest {
     // ------------------------------------------------------------------ 2.3 IAG-03, QS-08
 
     /**
-     * IAG-03-S1 : une réservation refusée par le quota de l'espace ou du compte annule l'incrément de l'instance déjà
+     * IAG-03-S5 : une réservation refusée par le quota de l'espace ou du compte annule l'incrément de l'instance déjà
      * fait dans la même transaction ; une réservation accordée incrémente l'instance et l'espace ; le plafond atteint
      * n'est jamais dépassé.
      */
     @Test
-    void iag03S1ReservationRefuseeAnnuleLIncrementDeLInstance() {
+    void iag03S5ReservationRefuseeAnnuleLIncrementDeLInstance() {
         UUID epuise = UUID.randomUUID();
         UUID libre = UUID.randomUUID();
         UUID compte = UUID.randomUUID();
@@ -116,6 +122,63 @@ class PasserelleIaTest {
         assertFalse(quotas.disponible(null));
         assertEquals(QuotasIa.Reservation.PLAFOND_INSTANCE, quotas.reserver(null, null, DemandeIa.SousBudget.AUCUN));
         assertEquals(PLAFOND_INSTANCE, appelsDe(QuotasIa.INSTANCE));
+    }
+
+    /** Appel envoyé par la passerelle au modèle simulé : issue rendue et requêtes reçues depuis le début du test. */
+    private void verifierDemande(DemandeIa demande, ReponseIa.Issue issue, int requetes) {
+        assertEquals(issue, passerelle.demander(demande).issue());
+        assertEquals(requetes, StubServer.received(CHAT).size(), "requêtes au fournisseur après " + issue);
+    }
+
+    private static DemandeIa demande(UUID espace, UUID compte) {
+        return new DemandeIa(RegistrePrompts.RESUME_ACTUALITE, espace, List.of(EntreeIa.publique("titre", "Quarkus 3.40")),
+                List.of(), compte);
+    }
+
+    /** IAG-03-S2 : à 99 appels, le centième est transmis ; le suivant est refusé et le compteur reste à 100. */
+    @Test
+    void iag03S2CentiemeAppelDeLEspaceAccorde() {
+        UUID espace = Api.nouvelEspace("alice", "Espace au quota");
+        quota(espace.toString(), QUOTA_ESPACE - 1);
+
+        verifierDemande(demande(espace, null), ReponseIa.Issue.PRODUIT, 1);
+        assertEquals(QUOTA_ESPACE, appelsDe(espace.toString()));
+
+        verifierDemande(demande(espace, null), ReponseIa.Issue.QUOTA_ESPACE, 1);
+        assertEquals(QUOTA_ESPACE, appelsDe(espace.toString()));
+        assertEquals(1, appelsDe(QuotasIa.INSTANCE), "le refus ne compte rien pour l'instance");
+    }
+
+    /**
+     * IAG-03-S4, IAG-03-S3 : à 999 appels, le millième est transmis ; les suivants, avec ou sans espace, sont refusés et le
+     * compteur reste à 1 000.
+     */
+    @Test
+    void iag03S4MilliemeAppelDeLInstanceAccorde() {
+        UUID espace = Api.nouvelEspace("alice", "Espace sous son quota");
+        quota(QuotasIa.INSTANCE, PLAFOND_INSTANCE - 1);
+
+        verifierDemande(demande(null, null), ReponseIa.Issue.PRODUIT, 1);
+        assertEquals(PLAFOND_INSTANCE, appelsDe(QuotasIa.INSTANCE));
+
+        verifierDemande(demande(null, null), ReponseIa.Issue.PLAFOND_INSTANCE, 1);
+        verifierDemande(demande(espace, null), ReponseIa.Issue.PLAFOND_INSTANCE, 1);
+        assertEquals(PLAFOND_INSTANCE, appelsDe(QuotasIa.INSTANCE));
+        assertEquals(0, appelsDe(espace.toString()));
+    }
+
+    /** IAG-18-S1 : à 19 appels, le vingtième du compte est transmis ; le suivant est refusé et le compteur reste à 20. */
+    @Test
+    void iag18S1VingtiemeAppelDuCompteAccorde() {
+        UUID compte = Api.compte("alice");
+        String portee = QuotasIa.porteeCompte(compte);
+        quota(portee, QUOTA_COMPTE - 1);
+
+        verifierDemande(demande(null, compte), ReponseIa.Issue.PRODUIT, 1);
+        assertEquals(QUOTA_COMPTE, appelsDe(portee));
+
+        verifierDemande(demande(null, compte), ReponseIa.Issue.QUOTA_COMPTE, 1);
+        assertEquals(QUOTA_COMPTE, appelsDe(portee));
     }
 
     /** Une réservation rendue retire un appel à chaque portée imputée : instance, espace et compte. */
