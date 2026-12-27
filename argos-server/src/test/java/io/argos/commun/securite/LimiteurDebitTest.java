@@ -88,6 +88,33 @@ class LimiteurDebitTest {
         assertFalse(limiteur.admettre(compte), "une seule demande est sortie de la fenêtre");
     }
 
+    /** PIN-08-S5 : septième collecte immédiate refusée à 59 999 ms de la première, admise à 60 000 ms. */
+    @Test
+    void pin08S5DebitRetrouveApresUneMinute() {
+        verifierDebitRetrouve("argos.forges.debit.requetes-par-minute", 6);
+    }
+
+    /** PIN-10-S5 : onzième demande de synthèse refusée à 59 999 ms de la première, admise à 60 000 ms. */
+    @Test
+    void pin10S5DebitRetrouveApresUneMinute() {
+        verifierDebitRetrouve("argos.activite.synthese.debit.requetes-par-minute", 10);
+    }
+
+    /** Vérifie la valeur livrée de la propriété, puis l'appel de trop autour de la minute qui suit le premier appel. */
+    private static void verifierDebitRetrouve(String cle, int appelsAdmis) {
+        assertEquals(appelsAdmis, Integer.parseInt(ProprietesApplication.parDefaut(cle)), "valeur livrée de " + cle);
+        long[] maintenant = {1_000_000L};
+        LimiteurDebit limiteur = new LimiteurDebit(appelsAdmis, () -> maintenant[0]);
+        UUID compte = UUID.randomUUID();
+        for (int appel = 1; appel <= appelsAdmis; appel++) {
+            assertTrue(limiteur.admettre(compte), "appel " + appel);
+        }
+        maintenant[0] += 59_999;
+        assertFalse(limiteur.admettre(compte), "59 999 ms après le premier appel");
+        maintenant[0] += 1;
+        assertTrue(limiteur.admettre(compte), "60 000 ms après le premier appel");
+    }
+
     @Test
     void limiteNulleRefusee() {
         assertThrows(IllegalArgumentException.class, () -> new LimiteurDebit(0));

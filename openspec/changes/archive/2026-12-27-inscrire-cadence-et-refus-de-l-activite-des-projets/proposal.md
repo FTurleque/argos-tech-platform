@@ -1,6 +1,6 @@
 # Proposition : inscrire la cadence et les refus de l'activité des projets
 
-Type de changement : **documentaire** (spécification), avec des tests à écrire ou à renommer. Aucun code de production n'est modifié. Partie touchée (carte des parties) : **Veilles spécialisées** (`projectintel`), exposée par les **Surfaces** (`api`) et appuyée sur le **Socle du serveur** (`commun`, limiteur de débit).
+Type de changement : **documentaire** (spécification), avec les tests qui la prouvent. Aucun code de production n'est modifié. Partie touchée (carte des parties) : **Veilles spécialisées** (`projectintel`), exposée par les **Surfaces** (`api`) et appuyée sur le **Socle du serveur** (`commun`, limiteur de débit).
 
 ## Why — Pourquoi
 
@@ -51,7 +51,7 @@ Non applicable — aucune capacité nouvelle.
 - **PIN-06 non atomique et PIN-06-S2 à deux cas** : l'énoncé et PIN-06-S2 sont recopiés sans modification ; PIN-06-S4 détaille seul le cas du quota épuisé. La limite de débit est une exigence distincte (PIN-08) pour ne pas alourdir PIN-06.
 - **Réglage propre à l'activité pour le débit des collectes** : écarté (Q-3) ; `argos.forges.debit.requetes-par-minute` reste commun à la collecte immédiate et aux imports d'inventaire, PIN-08-S7 fixant que les compteurs sont distincts.
 - **Borne de 397 jours liée au réglage de conservation** : écartée (Q-5) ; la borne reste une constante, et la fiche le consigne.
-- Mise à jour de la fiche et du registre : tâches du changement, faites par le coordinateur.
+- Mise à jour de la fiche et du registre : tâches du changement ; le tableau « Inventaire OpenSpec » du registre est tenu à l'archivage.
 
 ## Acteurs et parties prenantes
 
@@ -81,21 +81,22 @@ Chemins du serveur relatifs à `argos-server/src/main/java/io/argos/`, lus dans 
 | 429 `LIMITE_DEBIT`, `Retry-After: 60`, refus journalisé | [EXISTANT] | `api/GestionErreurs.java:88-93` |
 | Même propriété, autre compteur, pour les imports d'inventaire (INV-16) | [EXISTANT] | `api/InventoryResource.java:97-104` |
 | Conservation de 13 mois, puis suppression | [DÉCISION] | porteur du projet, 2026-11-16, Q-2, [/docs/specifications/activite-projets.md](/docs/specifications/activite-projets.md), « Questions ouvertes » |
-| Suppression des compteurs d'un jour strictement antérieur à « aujourd'hui moins 13 mois », des jalons relevés avant minuit de ce jour | [EXISTANT] | `projectintel/PurgeActivite.java:36-37` et `55-57` ; `projectintel/ActiviteStore.java:118-126` ; `projectintel/ActiviteProjetsTest#purgeDeLHistoriqueAuDelaDeTreizeMois` |
+| Suppression des compteurs d'un jour strictement antérieur à « aujourd'hui moins 13 mois », des jalons relevés avant minuit de ce jour | [EXISTANT] | `projectintel/PurgeActivite.java:36-37` et `55-57` ; `projectintel/ActiviteStore.java:118-126` ; `projectintel/ActiviteProjetsTest#pin09S1AS4HistoriqueConserveTreizeMois` |
 | Période de 1 à 397 jours, sinon 400 `PERIODE_INVALIDE` | [EXISTANT] | `projectintel/ActiviteQueries.java:37` et `56-58` |
-| Activité et synthèse : 404 pour un non-membre, refus `NON_MEMBRE` journalisé | [EXISTANT] | `api/ActiviteResource.java:128-130` ; `api/security/Access.java:87-99` ; `projectintel/ActiviteProjetsTest#cloisonnementSousArgosAppEtRefusJournalise` |
+| Activité et synthèse : 404 pour un non-membre, refus `NON_MEMBRE` journalisé | [EXISTANT] | `api/ActiviteResource.java:128-130` ; `api/security/Access.java:87-99` ; `projectintel/ActiviteProjetsTest#pin01S2AppelantDUnAutreEspace`, `#pin04S6SyntheseVueDUnAutreEspace` |
 | États `SANS_DONNEES`, `INDISPONIBLE`, `PLAFOND_ATTEINT`, `REFUSEE` de la synthèse | [EXISTANT] | `projectintel/SyntheseActivite.java:66-91` |
 | Issues `REPORTEE_QUOTA` et `ECHEC` de la collecte immédiate, données conservées | [EXISTANT] | `projectintel/CollecteActivite.java:204-236` ; `projectintel/ActiviteStore.java:96-109` |
-| Collecte planifiée : panne d'accès aux données ou erreur imprévue comptée comme échec, sans écriture ni report d'échéance ; l'erreur imprévue est retenue puis relancée à la fin du passage, la panne d'accès aux données ne l'est pas | [EXISTANT] | `projectintel/CollecteActivite.java:106-110` et `177-201` (Javadoc et `catch`) ; `projectintel/ActiviteProjetsTest#projetEnErreurImprevueNInterromptPasLePassage` ; cadence `argos.activite.cadence=1h`, `argos-server/src/main/resources/application.properties:319` |
+| Collecte planifiée : panne d'accès aux données ou erreur imprévue comptée comme échec, sans écriture ni report d'échéance ; l'erreur imprévue est retenue puis relancée à la fin du passage, la panne d'accès aux données ne l'est pas | [EXISTANT] | `projectintel/CollecteActivite.java:106-110` et `177-201` (Javadoc et `catch`) ; `projectintel/ActiviteProjetsTest#pin11S1ErreurImprevuePourUnProjet` ; cadence `argos.activite.cadence=1h`, `argos-server/src/main/resources/application.properties:319` |
 
 ## Écarts constatés
 
-- **Reprise horaire, preuve partielle** : dans un passage planifié, une panne d'accès aux données (`ErreurBase`) ou une erreur imprévue pour un projet est journalisée et comptée comme échec, mais n'écrit ni l'état `ECHEC` ni une prochaine collecte. Le projet reste échu et il est repris au passage suivant, une heure plus tard à la cadence par défaut, tant que la panne dure. PIN-11 le porte ; le test existant prouve l'échec compté et la collecte du projet suivant, pas l'état inchangé ni la reprise, et aucun test ne joue la panne d'accès aux données.
+- **Reprise horaire** : dans un passage planifié, une panne d'accès aux données (`ErreurBase`) ou une erreur imprévue pour un projet est journalisée et comptée comme échec, mais n'écrit ni l'état `ECHEC` ni une prochaine collecte. Le projet reste échu et il est repris au passage suivant, une heure plus tard à la cadence par défaut, tant que la panne dure. PIN-11 le porte ; `projectintel/ActiviteProjetsTest` prouve l'état inchangé, la reprise et la panne d'accès aux données (`pin11S1ErreurImprevuePourUnProjet` à `pin11S3PanneDAccesAuxDonnees`).
 - **Débit consommé sans requête vers la forge** : la demande est comptée avant la collecte ; une collecte d'issue `SANS_DEPOT` ou `NON_ADMIS` consomme donc le débit du compte (`api/ActiviteResource.java:124-125`). PIN-08-S1 l'écrit (« quelle qu'en soit l'issue »).
 - **Un réglage, deux compteurs** : `argos.forges.debit.requetes-par-minute` règle à la fois la collecte immédiate de l'activité et les imports d'inventaire (INV-16), chacun avec son compteur. Changer la valeur change les deux limites ; le porteur garde ce réglage commun (Q-3).
 - **Borne de 397 jours figée** : `JOURS_MAX` est une constante, alors que la conservation se règle par `argos.activite.conservation-mois`. Une conservation réglée autrement que 13 mois ne déplace pas la borne de la période. C'est la valeur voulue (Q-5) ; la fiche le consigne (tâche 3.1).
-- **Preuves manquantes** : le profil de test relève le débit à 100 000 (`argos-server/src/main/resources/application.properties:409`), donc aucun test n'atteint la limite de la collecte immédiate ; la période n'est testée hors bornes qu'à 400 jours ; `REPORTEE_QUOTA` et `ECHEC` ne sont pas testés par la route de collecte immédiate ; les états d'échec de la synthèse sont vérifiés dans le test de PIN-04-S1, sans méthode qui les nomme. Les tâches les ajoutent.
-- **Limite des synthèses, preuve manquante** : 10 demandes par minute et par compte (`api/ActiviteResource.java:66-67` et `107`), portées par PIN-10 ; le profil de test relève ce débit à 100 000 (`argos-server/src/main/resources/application.properties:405`), donc aucun test ne l'atteint. Les tâches l'ajoutent.
+- **Limite des collectes sous le profil de test** : ce profil relève le débit à 100 000 (`argos-server/src/main/resources/application.properties:409`) ; `projectintel/DebitCollecteImmediateTest` rétablit la valeur livrée par un profil dédié. Les issues `REPORTEE_QUOTA` et `ECHEC` de la route sont prouvées par `projectintel/CollecteImmediateTest`, les bornes de la période et les états de la synthèse par `projectintel/ActiviteProjetsTest`.
+- **Corps des réponses 404** : un projet d'un autre espace reçoit un corps JSON `INTROUVABLE`, un projet inexistant un corps vide, pour l'activité, la synthèse et la collecte immédiate ; l'existence du projet se déduit du corps. Aucun scénario du delta ne compare les deux réponses ; écart consigné dans la fiche, correction à décider par le porteur du projet.
+- **Limite des synthèses sous le profil de test** : 10 demandes par minute et par compte (`api/ActiviteResource.java:66-67` et `107`), portées par PIN-10 ; le profil de test relève ce débit à 100 000 (`argos-server/src/main/resources/application.properties:405`) ; `projectintel/DebitSyntheseActiviteTest` rétablit la valeur livrée par un profil dédié.
 
 ## Impact
 

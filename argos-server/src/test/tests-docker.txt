@@ -205,6 +205,8 @@ io/argos/observabilite/JournauxJsonTest.java
 io/argos/observabilite/MetriquesEtSanteTest.java
 io/argos/projectintel/ActiviteProjetsTest.java
 io/argos/projectintel/CollecteImmediateTest.java
+io/argos/projectintel/DebitCollecteImmediateTest.java
+io/argos/projectintel/DebitSyntheseActiviteTest.java
 io/argos/projectintel/ParcoursActiviteTest.java
 io/argos/regintel/CollecteReglementaireTest.java
 io/argos/releaseradar/CalendrierCyclesDeVieTest.java

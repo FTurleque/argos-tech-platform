@@ -4,7 +4,7 @@
 
 ## Contexte technique
 
-Tous les faits ci-dessous sont [EXISTANT], lus dans le worktree le 2026-12-24. Aucun test n'a été exécuté pour ce changement. La motivation est dans `proposal.md`.
+Tous les faits ci-dessous sont [EXISTANT], lus dans le worktree le 2026-12-24 ; les tests qui les prouvent sont nommés dans « Stratégie de vérification ». La motivation est dans `proposal.md`.
 
 | Sujet | Comportement du code | Preuve |
 |---|---|---|
@@ -21,7 +21,7 @@ Tous les faits ci-dessous sont [EXISTANT], lus dans le worktree le 2026-12-24. A
 | Période | `jours` de 1 à 397, 30 par défaut ; hors bornes, 400 `PERIODE_INVALIDE` sur l'attribut `jours` | `argos-server/src/main/java/io/argos/projectintel/ActiviteQueries.java:37` et `56-58` ; `argos-server/src/main/java/io/argos/api/ActiviteResource.java:90` |
 | États de la synthèse | `SANS_DONNEES` sans collecte réussie ; `INDISPONIBLE` sans adaptateur, ou si l'appel échoue ou dépasse le délai ; `PLAFOND_ATTEINT` sans appel ; `REFUSEE` pour un texte vide ou citant un nombre absent ; la mention est toujours présente | `argos-server/src/main/java/io/argos/projectintel/SyntheseActivite.java:66-91` |
 | Conservation | chaque jour, suppression des compteurs dont le jour est strictement antérieur à « aujourd'hui moins 13 mois », des jalons relevés avant minuit (fuseau commun) de ce jour, et avancée du premier jour couvert | `argos-server/src/main/java/io/argos/projectintel/PurgeActivite.java:36-57` ; `argos-server/src/main/java/io/argos/projectintel/ActiviteStore.java:117-126` ; `argos-server/src/main/resources/application.properties:331-332` |
-| Collecte planifiée après une panne | une panne d'accès aux données ou une erreur imprévue est journalisée et comptée comme échec du passage ; rien n'est écrit, l'échéance du projet ne bouge pas, il est repris au passage suivant ; l'erreur imprévue est retenue puis relancée à la fin du passage, la panne d'accès aux données non ; les autres projets de la forge sont collectés | `argos-server/src/main/java/io/argos/projectintel/CollecteActivite.java:106-110` et `177-201` ; sélection des projets échus, lignes `118-125` ; cadence, `argos-server/src/main/resources/application.properties:319` ; `argos-server/src/test/java/io/argos/projectintel/ActiviteProjetsTest.java:136-167` |
+| Collecte planifiée après une panne | une panne d'accès aux données ou une erreur imprévue est journalisée et comptée comme échec du passage ; rien n'est écrit, l'échéance du projet ne bouge pas, il est repris au passage suivant ; l'erreur imprévue est retenue puis relancée à la fin du passage, la panne d'accès aux données non ; les autres projets de la forge sont collectés | `argos-server/src/main/java/io/argos/projectintel/CollecteActivite.java:106-110` et `177-201` ; sélection des projets échus, lignes `118-125` ; cadence, `argos-server/src/main/resources/application.properties:319` ; `projectintel/ActiviteProjetsTest#pin11S1ErreurImprevuePourUnProjet` |
 | Débit des synthèses | `argos.activite.synthese.debit.requetes-par-minute`, 10 par défaut, 100 000 sous le profil de test ; limiteur propre aux synthèses, dont la clé est le compte ; la demande est comptée après le contrôle d'appartenance (404) et la lecture de l'activité (400 pour une période hors bornes), avant la production : une synthèse d'état `SANS_DONNEES` consomme le débit | `argos-server/src/main/java/io/argos/api/ActiviteResource.java:66-67`, `72-73`, `80` et `104-109` ; `argos-server/src/main/resources/application.properties:404-405` |
 
 ## Exigences couvertes
@@ -43,7 +43,7 @@ Non applicable — aucun comportement exécutable ne change, donc aucune vue nou
 | Vue exigée par les règles | Fait qui la rend sans objet |
 |---|---|
 | Composants | aucune partie ni dépendance ne change |
-| Séquence nominale et refus | DF-PIN-2 montre déjà la collecte immédiate et ses refus 404, 403 et 429, dans l'ordre du code, avec chaque issue ; seule sa phrase sur la limite « portée par aucune exigence » est à corriger (tâche 3.2) |
+| Séquence nominale et refus | DF-PIN-2 montre déjà la collecte immédiate et ses refus 404, 403 et 429, dans l'ordre du code, avec chaque issue ; son explication cite PIN-08 (tâche 3.2) |
 | Activité ou décision | la purge est une comparaison de dates, sans embranchement à dessiner |
 | Domaine | aucun type, port ni record public ne change ; DF-PIN-4 décrit déjà `Periode` et `Synthese` |
 | États | DF-PIN-3 montre déjà les états de la collecte, les issues qui ne les changent pas et la panne sans écriture de la collecte planifiée |
@@ -122,7 +122,7 @@ Non applicable.
 
 ## Recherche dans l'existant
 
-Non applicable — le changement n'écrit aucun mécanisme. Pour les tests, le socle fournit déjà ce qu'il faut : un profil de test qui ramène le débit à une valeur atteignable (`argos-server/src/test/java/io/argos/chain/BornesImportsTest.java:40-55`), l'horloge remplaçable du limiteur (`argos-server/src/main/java/io/argos/commun/securite/LimiteurDebit.java:43`, employée par `argos-server/src/test/java/io/argos/commun/securite/LimiteurDebitTest.java`), les forges simulées par `StubServer` et la synthèse simulée `SimulatedSyntheseIa` (`argos-server/src/test/java/io/argos/projectintel/ActiviteProjetsTest.java`).
+Non applicable — le changement n'écrit aucun mécanisme. Pour les tests, le socle fournit déjà ce qu'il faut : un profil de test qui ramène le débit à une valeur atteignable (`argos-server/src/test/java/io/argos/chain/BornesImportsTest.java`), l'horloge remplaçable du limiteur (`argos-server/src/main/java/io/argos/commun/securite/LimiteurDebit.java:43`, employée par `argos-server/src/test/java/io/argos/commun/securite/LimiteurDebitTest.java`), les forges simulées par `StubServer` et la synthèse simulée `SimulatedSyntheseIa` (`argos-server/src/test/java/io/argos/projectintel/ActiviteProjetsTest.java`).
 
 ## Décisions, alternatives et compromis
 
@@ -139,7 +139,7 @@ Non applicable — le changement n'écrit aucun mécanisme. Pour les tests, le s
 
 - **Statut** : [DÉCISION] pour la durée (porteur du projet, 2026-11-16, Q-2) ; [PROPOSITION] pour la formulation de la borne.
 - **Choix** : PIN-09 écrit la borne telle que le code l'applique : un compteur daté de 13 mois exactement est conservé, celui de la veille est supprimé.
-- **Justification** : la décision existe et le test de borne aussi (`projectintel/ActiviteProjetsTest#purgeDeLHistoriqueAuDelaDeTreizeMois`) ; seule l'exigence manquait.
+- **Justification** : la décision existe et le test de borne aussi (`projectintel/ActiviteProjetsTest#pin09S1AS4HistoriqueConserveTreizeMois`) ; seule l'exigence manquait.
 - **Alternatives écartées** : rattacher la durée à EXP-26 — cette exigence énumère les versions d'avis, les alertes et les impacts résolus, pas l'activité.
 - **Compromis** : la durée figure dans PIN-09 et dans la propriété `argos.activite.conservation-mois` ; les scénarios nomment le réglage.
 - **ADR** : non.
@@ -176,18 +176,18 @@ Non applicable — le changement n'écrit aucun mécanisme. Pour les tests, le s
 - Un test de débit instable si la minute s'écoule pendant le test (PIN-08-S1 à S4, S6, S7) → n'envoyer que sept requêtes légères par cas, sur des projets sans dépôt quand l'issue n'importe pas.
 - PIN-08-S5 ne peut pas être prouvé par l'API sans attendre une minute : le limiteur de la route lit l'horloge de la JVM → preuve au niveau unitaire, par l'horloge remplaçable du limiteur.
 - Un test du débit qui relève la limite du profil de test pour toute la classe → profil de test dédié, pour ne pas ralentir ni faire échouer les autres classes ; même parade pour le débit des synthèses (PIN-10).
-- PIN-11-S3 demande une panne d'accès aux données propre à un projet → doublure qui lève `ErreurBase` à la lecture du dépôt, sur le modèle de la doublure de `ActiviteProjetsTest#projetEnErreurImprevueNInterromptPasLePassage`, sans arrêter la base de test.
+- PIN-11-S3 demande une panne d'accès aux données propre à un projet → doublure qui lève `ErreurBase` à la lecture du dépôt, sur le modèle de la doublure de `ActiviteProjetsTest#pin11S1ErreurImprevuePourUnProjet`, sans arrêter la base de test.
 
 ## Écarts code / tests / specs / documentation
 
 | Écart | Sources comparées | Traitement |
 |---|---|---|
-| Reprise horaire de la collecte planifiée : état inchangé, reprise et panne d'accès aux données non testés | `argos-server/src/main/java/io/argos/projectintel/CollecteActivite.java:177-201` ; `argos-server/src/test/java/io/argos/projectintel/ActiviteProjetsTest.java:136-167` ; PIN-11 | tâches 2.14 à 2.16 |
-| Limite de 10 synthèses par minute, sans test | `argos-server/src/main/java/io/argos/api/ActiviteResource.java:66-67` et `107` ; `argos-server/src/main/resources/application.properties:405` ; PIN-10 | tâches 2.10 à 2.13 |
+| Reprise horaire de la collecte planifiée : état inchangé, reprise et panne d'accès aux données | `argos-server/src/main/java/io/argos/projectintel/CollecteActivite.java:177-201` ; `projectintel/ActiviteProjetsTest#pin11S1ErreurImprevuePourUnProjet` ; PIN-11 | tâches 2.14 à 2.16 |
+| Limite de 10 synthèses par minute, relevée par le profil de test | `argos-server/src/main/java/io/argos/api/ActiviteResource.java:66-67` et `107` ; `argos-server/src/main/resources/application.properties:405` ; PIN-10 | tâches 2.10 à 2.13 |
 | Une propriété pour deux compteurs | `argos-server/src/main/java/io/argos/api/ActiviteResource.java:69` ; `argos-server/src/main/java/io/argos/api/InventoryResource.java:97` ; INV-16 | réglage commun gardé (Q-3) ; PIN-08-S7 |
-| Borne de 397 jours indépendante de `argos.activite.conservation-mois` | `argos-server/src/main/java/io/argos/projectintel/ActiviteQueries.java:37` ; `argos-server/src/main/java/io/argos/projectintel/PurgeActivite.java:36` | valeur voulue (Q-5) ; à consigner dans la fiche (tâche 3.1) |
-| La fiche dit la limite de collecte « portée par aucune exigence » | fiche, DF-PIN-2 et « Écarts constatés » ; PIN-08 | tâches 3.1 et 3.2 |
-| Aucun test n'atteint la limite de débit | `argos-server/src/main/resources/application.properties:409` | tâches 2.1 à 2.6 |
+| Borne de 397 jours indépendante de `argos.activite.conservation-mois` | `argos-server/src/main/java/io/argos/projectintel/ActiviteQueries.java:37` ; `argos-server/src/main/java/io/argos/projectintel/PurgeActivite.java:36` | valeur voulue (Q-5) ; consignée dans la fiche (tâche 3.1) |
+| Limite de collecte citée par la fiche avec son exigence | fiche, DF-PIN-2 et « Écarts constatés » ; PIN-08 | tâches 3.1 et 3.2 |
+| Limite de débit relevée par le profil de test | `argos-server/src/main/resources/application.properties:409` | tâches 2.1 à 2.6 |
 
 ## Stratégie de vérification
 
@@ -195,24 +195,24 @@ Niveau « intégration » : application démarrée et base réelle, comme `argos
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| PIN-01-S2 | intégration | assertions présentes dans `projectintel/ActiviteProjetsTest#cloisonnementSousArgosAppEtRefusJournalise` ; à extraire | à renommer |
-| PIN-01-S3, PIN-01-S4 | intégration | méthodes à écrire dans `ActiviteProjetsTest` ; seule la valeur 400 est testée aujourd'hui | à écrire |
-| PIN-04-S2 à PIN-04-S5 | intégration | assertions présentes dans `projectintel/ActiviteProjetsTest#pin04S1SyntheseMarqueeEtFondeeSurLesIndicateurs` ; à extraire | à renommer |
-| PIN-04-S6 | intégration | assertion 404 présente dans `cloisonnementSousArgosAppEtRefusJournalise` ; à extraire et compléter (aucun appel au modèle) | à renommer et compléter |
-| PIN-06-S4, PIN-06-S5 | intégration | méthodes à écrire dans `CollecteImmediateTest` ; le traitement est prouvé hors route par `ActiviteProjetsTest#pin05S1QuotaEpuiseCollecteReporteeEtAgeAffiche` et `#echecDeForgeSansJetonDansLeMotifEtCollecteIdempotente` | à écrire |
-| PIN-06-S6 | intégration | méthode à écrire dans `CollecteImmediateTest` | à écrire |
-| PIN-08-S1 à S4, S6, S7 | intégration | classe de test à écrire, profil au débit de 6 | à écrire |
-| PIN-08-S5 | unitaire | `commun/securite/LimiteurDebitTest#fenetreGlissante` (60,001 s) ; cas à 60 s exactement et à 59,999 s à ajouter | à compléter |
-| PIN-09-S1 à PIN-09-S4 | intégration et unitaire | `projectintel/ActiviteProjetsTest#purgeDeLHistoriqueAuDelaDeTreizeMois`, `projectintel/PurgeActiviteTest#conservationDeTreizeMoisJusquAMinuitDuJourLimiteAParis` ; à renommer | à renommer |
-| PIN-10-S1 à S4, S6, S7 | intégration | classe de test à écrire, profil au débit de 10 | à écrire |
-| PIN-10-S5 | unitaire | cas à ajouter à `commun/securite/LimiteurDebitTest`, limite de 10 | à écrire |
-| PIN-11-S1 | intégration | `projectintel/ActiviteProjetsTest#projetEnErreurImprevueNInterromptPasLePassage` ; à compléter (état de collecte et échéance inchangés) | à renommer et compléter |
-| PIN-11-S2, PIN-11-S3 | intégration | méthodes à écrire dans `ActiviteProjetsTest` | à écrire |
+| PIN-01-S2 | intégration | `projectintel/ActiviteProjetsTest#pin01S2AppelantDUnAutreEspace` | écrit |
+| PIN-01-S3, PIN-01-S4 | intégration | `projectintel/ActiviteProjetsTest#pin01S3PeriodeAuxBornes`, `#pin01S4PeriodeHorsBornes` | écrit |
+| PIN-04-S2 à PIN-04-S5 | intégration | `projectintel/ActiviteProjetsTest` (`pin04S2AucuneCollecteReussie`, `pin04S3TexteFondeSurUnChiffreAbsent`, `pin04S4ModeleIndisponible` pour un modèle en erreur, lent et absent, `pin04S5PlafondAtteint`) | écrit |
+| PIN-04-S6 | intégration | `projectintel/ActiviteProjetsTest#pin04S6SyntheseVueDUnAutreEspace` | écrit |
+| PIN-06-S4, PIN-06-S5 | intégration | `projectintel/CollecteImmediateTest#pin06S4QuotaEpuiseALaDemande`, `#pin06S5ErreurDeForgeALaDemande` | écrit |
+| PIN-06-S6 | intégration | `projectintel/CollecteImmediateTest#pin06S6ProjetInexistant` | écrit |
+| PIN-08-S1 à S4, S6, S7 | intégration | `projectintel/DebitCollecteImmediateTest`, profil au débit livré (6) | écrit |
+| PIN-08-S5 | unitaire | `commun/securite/LimiteurDebitTest#pin08S5DebitRetrouveApresUneMinute` (59,999 s et 60 s) | écrit |
+| PIN-09-S1 à PIN-09-S4 | intégration et unitaire | `projectintel/ActiviteProjetsTest#pin09S1AS4HistoriqueConserveTreizeMois`, `projectintel/PurgeActiviteTest#conservationDeTreizeMoisJusquAMinuitDuJourLimiteAParis` | écrit |
+| PIN-10-S1 à S4, S6, S7 | intégration | `projectintel/DebitSyntheseActiviteTest`, profil au débit livré (10) | écrit |
+| PIN-10-S5 | unitaire | `commun/securite/LimiteurDebitTest#pin10S5DebitRetrouveApresUneMinute` | écrit |
+| PIN-11-S1 | intégration | `projectintel/ActiviteProjetsTest#pin11S1ErreurImprevuePourUnProjet`, sur une ligne `activite_collecte` échue posée avant le passage | écrit |
+| PIN-11-S2, PIN-11-S3 | intégration | `projectintel/ActiviteProjetsTest#pin11S2RepriseAuPassageSuivant`, `#pin11S3PanneDAccesAuxDonnees` | écrit |
 
 ## Documentation durable impactée
 
 - [/docs/specifications/activite-projets.md](/docs/specifications/activite-projets.md) : en-tête (changement cité), règles métier (PIN-08 à PIN-11), droits d'accès, explication de DF-PIN-3 (PIN-11), explication de DF-PIN-2, écarts constatés, critères d'acceptation, traçabilité.
-- [/docs/specifications/README.md](/docs/specifications/README.md) : ligne de la capacité et inventaire OpenSpec.
+- [/docs/specifications/README.md](/docs/specifications/README.md) : ligne de la capacité ; l'inventaire OpenSpec est tenu à l'archivage.
 - Aucune vue dessinée : rien à reporter vers une fiche ni vers arc42.
 
 ## Questions ouvertes
