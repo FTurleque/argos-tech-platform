@@ -72,6 +72,13 @@ public class ReglementaireResource {
     /** Période des échéances listées sans date de fin, en jours. */
     private static final int PERIODE_PAR_DEFAUT_JOURS = 365;
 
+    private static final String RESERVE_ADMINISTRATEUR = "Réservé à un administrateur de l'espace";
+    private static final String RESERVE_EXPERT = "Réservé à un expert d'un des domaines de la fiche";
+    private static final String RESERVE_PLATEFORME = "Réservé à l'administrateur plateforme";
+    private static final String ESPACE_INTROUVABLE = "Espace inconnu ou hors périmètre";
+    private static final String DOMAINE_INTROUVABLE = "Espace inconnu ou hors périmètre, ou domaine absent de l'espace";
+    private static final String FICHE_INTROUVABLE = "Fiche inconnue, hors périmètre ou non validée pour un non-expert";
+
     @Schema(name = "DomaineMetier")
     public record DomaineVue(String code, String libelle, List<DictionnaireMetier.Regle> regles,
             List<DictionnaireMetier.Expert> experts) {
@@ -153,7 +160,7 @@ public class ReglementaireResource {
     @Path("/espaces/{espaceId}/domaines")
     @Operation(summary = "Domaines métier de l'espace, avec leurs règles de rattachement et leurs experts")
     @APIResponse(responseCode = "200", description = "Domaines de l'espace, dans l'ordre de leur code")
-    @APIResponse(responseCode = "404", description = "Espace inconnu ou hors périmètre",
+    @APIResponse(responseCode = "404", description = ESPACE_INTROUVABLE,
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public List<DomaineVue> domaines(@PathParam("espaceId") UUID espaceId) {
         Caller caller = access.member(espaceId);
@@ -167,7 +174,9 @@ public class ReglementaireResource {
     @APIResponse(responseCode = "200", description = "Domaine enregistré")
     @APIResponse(responseCode = "400", description = "Code ou libellé invalide",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
-    @APIResponse(responseCode = "403", description = "Réservé à un administrateur de l'espace",
+    @APIResponse(responseCode = "403", description = RESERVE_ADMINISTRATEUR,
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "404", description = ESPACE_INTROUVABLE,
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public DomaineVue enregistrerDomaine(@PathParam("espaceId") UUID espaceId, @PathParam("code") String code,
             SaisieDomaine saisie) {
@@ -179,6 +188,12 @@ public class ReglementaireResource {
     @Path("/espaces/{espaceId}/domaines/{code}")
     @Operation(summary = "Supprime un domaine métier, ses règles, ses experts et ses rattachements (administrateur de l'espace)")
     @APIResponse(responseCode = "204", description = "Domaine supprimé")
+    @APIResponse(responseCode = "400", description = "Code de domaine invalide",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "403", description = RESERVE_ADMINISTRATEUR,
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "404", description = DOMAINE_INTROUVABLE,
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
     public RestResponse<Void> supprimerDomaine(@PathParam("espaceId") UUID espaceId, @PathParam("code") String code) {
         Caller caller = access.administrator(espaceId);
         dictionnaire.supprimerDomaine(caller.accountId(), espaceId, code);
@@ -190,7 +205,11 @@ public class ReglementaireResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Remplace les règles de rattachement déterministes du domaine (administrateur de l'espace)")
     @APIResponse(responseCode = "200", description = "Domaine et ses règles enregistrées")
-    @APIResponse(responseCode = "400", description = "Règle invalide",
+    @APIResponse(responseCode = "400", description = "Code de domaine ou règle invalide",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "403", description = RESERVE_ADMINISTRATEUR,
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "404", description = DOMAINE_INTROUVABLE,
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public DomaineVue remplacerRegles(@PathParam("espaceId") UUID espaceId, @PathParam("code") String code, Regles corps) {
         Caller caller = access.administrator(espaceId);
@@ -202,7 +221,12 @@ public class ReglementaireResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Désigne les experts métier du domaine parmi les membres contributeurs ou administrateurs")
     @APIResponse(responseCode = "200", description = "Domaine et ses experts désignés")
-    @APIResponse(responseCode = "400", description = "Compte non membre contributeur ou administrateur de l'espace",
+    @APIResponse(responseCode = "400", description = "Code de domaine invalide, plus de comptes qu'admis, ou compte non membre contributeur ou"
+            + " administrateur de l'espace",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "403", description = RESERVE_ADMINISTRATEUR,
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "404", description = DOMAINE_INTROUVABLE,
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public DomaineVue remplacerExperts(@PathParam("espaceId") UUID espaceId, @PathParam("code") String code, Experts corps) {
         Caller caller = access.administrator(espaceId);
@@ -212,6 +236,9 @@ public class ReglementaireResource {
     @GET
     @Path("/espaces/{espaceId}/rappels")
     @Operation(summary = "Jours de rappel avant une entrée en vigueur (J-90, J-30 et J-7 par défaut)")
+    @APIResponse(responseCode = "200", description = "Jours de rappel de l'espace")
+    @APIResponse(responseCode = "404", description = ESPACE_INTROUVABLE,
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
     public Rappels rappels(@PathParam("espaceId") UUID espaceId) {
         Caller caller = access.member(espaceId);
         return new Rappels(echeances.parametres(caller.accountId(), espaceId));
@@ -222,7 +249,11 @@ public class ReglementaireResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Règle les jours de rappel de l'espace (administrateur de l'espace)")
     @APIResponse(responseCode = "200", description = "Jours de rappel enregistrés")
-    @APIResponse(responseCode = "400", description = "De 1 à 10 jours entre 0 et 365",
+    @APIResponse(responseCode = "400", description = "Liste vide, de plus de 10 jours, doublons compris, ou jour hors de 0 à 365",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "403", description = RESERVE_ADMINISTRATEUR,
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "404", description = ESPACE_INTROUVABLE,
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public Rappels modifierRappels(@PathParam("espaceId") UUID espaceId, Rappels corps) {
         Caller caller = access.administrator(espaceId);
@@ -239,6 +270,8 @@ public class ReglementaireResource {
                     description = "Présent, de valeur true, quand d'autres fiches visibles répondent aux critères ; absent sinon",
                     schema = @Schema(type = SchemaType.BOOLEAN)))
     @APIResponse(responseCode = "400", description = "Critère invalide",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "404", description = ESPACE_INTROUVABLE,
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public RestResponse<List<FicheAnalyse>> listerFiches(@QueryParam("espace") UUID espace, @QueryParam("domaine") String domaine,
             @QueryParam("etat") String etat,
@@ -268,7 +301,7 @@ public class ReglementaireResource {
     @Path("/fiches/{id}")
     @Operation(summary = "Fiche d'analyse et son historique")
     @APIResponse(responseCode = "200", description = "Fiche et son historique")
-    @APIResponse(responseCode = "404", description = "Fiche inconnue, hors périmètre ou non validée pour un non-expert",
+    @APIResponse(responseCode = "404", description = FICHE_INTROUVABLE,
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public FicheAnalyse fiche(@PathParam("id") UUID id) {
         Caller caller = access.authenticated();
@@ -282,9 +315,13 @@ public class ReglementaireResource {
     @Operation(summary = "Corrige une fiche en attente : résumé, date d'effet, domaines (expert du domaine) ;"
             + " chaque correction est historisée")
     @APIResponse(responseCode = "200", description = "Fiche corrigée")
-    @APIResponse(responseCode = "403", description = "Réservé à un expert d'un des domaines de la fiche",
+    @APIResponse(responseCode = "400", description = "Aucun champ à corriger, valeur invalide ou domaine inconnu de l'espace",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
-    @APIResponse(responseCode = "409", description = "Fiche déjà validée ou rejetée",
+    @APIResponse(responseCode = "403", description = RESERVE_EXPERT,
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "404", description = FICHE_INTROUVABLE,
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "409", description = "Fiche déjà validée ou rejetée, ou aucun domaine de l'expert conservé",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public FicheAnalyse corriger(@PathParam("id") UUID id, CorrectionFiche corps) {
         Caller caller = access.authenticated();
@@ -297,9 +334,11 @@ public class ReglementaireResource {
     @Path("/fiches/{id}/validation")
     @Operation(summary = "Valide une fiche : elle devient visible des membres de l'espace et le texte passe en analyse")
     @APIResponse(responseCode = "200", description = "Fiche validée")
-    @APIResponse(responseCode = "403", description = "Réservé à un expert d'un des domaines de la fiche",
+    @APIResponse(responseCode = "403", description = RESERVE_EXPERT,
             content = @Content(schema = @Schema(implementation = Erreur.class)))
-    @APIResponse(responseCode = "409", description = "Fiche déjà décidée, ou résumé à rédiger",
+    @APIResponse(responseCode = "404", description = FICHE_INTROUVABLE,
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "409", description = "Fiche déjà décidée, résumé à rédiger ou domaine à rattacher",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public FicheAnalyse valider(@PathParam("id") UUID id) {
         Caller caller = access.authenticated();
@@ -310,6 +349,15 @@ public class ReglementaireResource {
     @Path("/fiches/{id}/rejet")
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Rejette une fiche en attente : elle n'est jamais diffusée")
+    @APIResponse(responseCode = "200", description = "Fiche rejetée")
+    @APIResponse(responseCode = "400", description = "Motif absent ou de plus de 500 caractères",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "403", description = RESERVE_EXPERT,
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "404", description = FICHE_INTROUVABLE,
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "409", description = "Fiche déjà validée ou rejetée",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
     public FicheAnalyse rejeter(@PathParam("id") UUID id, Rejet corps) {
         Caller caller = access.authenticated();
         return expertise.rejeter(caller.accountId(), id, corps == null ? null : corps.motif(), horloge.instant());
@@ -320,6 +368,12 @@ public class ReglementaireResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Fait avancer le texte dans son cycle de vie : SANS_IMPACT, IMPACT_PRODUIT, SPECIFIE, LIVRE")
     @APIResponse(responseCode = "200", description = "Fiche à son nouvel état de suivi")
+    @APIResponse(responseCode = "400", description = "État inconnu (ETAT_INCONNU)",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "403", description = RESERVE_EXPERT,
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "404", description = FICHE_INTROUVABLE,
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
     @APIResponse(responseCode = "409", description = "Transition hors de l'ordre du cycle de vie",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public FicheAnalyse transition(@PathParam("id") UUID id, Transition corps) {
@@ -342,6 +396,12 @@ public class ReglementaireResource {
     @APIResponse(responseCode = "400", description = "Adresse non reconnue (DEMANDE_INVALIDE), demande inexistante"
             + " (DEMANDE_INTROUVABLE) ou propriétaire du dépôt non admis par l'exploitant (DEMANDE_NON_ADMISE)",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "403", description = RESERVE_EXPERT,
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "404", description = FICHE_INTROUVABLE,
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "409", description = "Texte qui n'est ni « impact produit », ni « spécifié », ni « livré » (IMPACT_PRODUIT_REQUIS)",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public FicheAnalyse associerDemande(@PathParam("id") UUID id, DemandeEvolution corps) {
@@ -356,6 +416,8 @@ public class ReglementaireResource {
             + " d'effet puis référence du texte (liste paginée)")
     @APIResponse(responseCode = "200", description = "Page du calendrier et nombre exact de fiches de la période")
     @APIResponse(responseCode = "400", description = "Période invalide, ou paramètre page ou size non entier (DONNEE_INVALIDE)",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "404", description = ESPACE_INTROUVABLE,
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public Page<FicheAnalyse> calendrier(@QueryParam("espace") UUID espace, @QueryParam("depuis") String depuis,
             @QueryParam("jusqua") String jusqua, @BeanParam DemandePage demande) {
@@ -378,7 +440,7 @@ public class ReglementaireResource {
     @Path("/collecte")
     @Operation(summary = "État de la source JORF et des jours collectés (administrateur plateforme)")
     @APIResponse(responseCode = "200", description = "État de la source et jours collectés")
-    @APIResponse(responseCode = "403", description = "Réservé à l'administrateur plateforme",
+    @APIResponse(responseCode = "403", description = RESERVE_PLATEFORME,
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public CollecteReglementaire.EtatSource etatCollecte() {
         access.operator();
@@ -390,6 +452,10 @@ public class ReglementaireResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Lance la collecte du jour et des jours manqués, ou rejoue un jour (administrateur plateforme)")
     @APIResponse(responseCode = "200", description = "Rapport de la collecte")
+    @APIResponse(responseCode = "400", description = "Jour rejoué hors de l'année écoulée",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "403", description = RESERVE_PLATEFORME,
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public CollecteReglementaire.Rapport collecter(CollecteDemandee corps) {

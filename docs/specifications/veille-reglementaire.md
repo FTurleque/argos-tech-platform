@@ -412,8 +412,6 @@ Scénarios REG-01-S1 à REG-14-S2 de la [spec de référence](/openspec/specs/ve
 
 - ADR-0018 nomme les MKP et les modules RH d'un éditeur ; BE-0030 (Accepté) le remplace (expert métier, domaines par espace, données ouvertes JORF).
 - Le connecteur lit les seules archives JORF de la DILA, sans l'API PISTE (Q-1) ; le titre de la tâche 2.1 le précise.
-- Le message du refus `IMPACT_PRODUIT_REQUIS` ne cite que « impact produit », alors qu'une fiche « spécifié » ou « livré » admet aussi une demande d'évolution (`ExpertiseFiches.exigerImpactProduit`, REG-09).
-- Le contrat OpenAPI ne déclare pas tous les codes de refus, par exemple le 409 du rejet d'une fiche ou le 403 du remplacement des règles et des experts (`ReglementaireResource.rejeter`, `remplacerRegles`, `remplacerExperts`).
 
 ## Questions ouvertes
 

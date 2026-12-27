@@ -243,7 +243,7 @@ public class ExpertiseFiches {
 
     /**
      * Contrôle, sans appel à la forge, que la fiche est visible de l'appelant (sinon 404, comme une fiche
-     * inexistante), qu'il en est l'expert (sinon 403) et qu'elle est à l'état « impact produit » (sinon 409).
+     * inexistante), qu'il en est l'expert (sinon 403) et qu'elle est à l'état « impact produit » ou au-delà (sinon 409).
      */
     private void controlerAvantForge(UUID compte, UUID id) {
         base.executer(contexteDeFiche(compte, id), connexion -> {
@@ -348,7 +348,7 @@ public class ExpertiseFiches {
         if (!"VALIDEE".equals(fiche.etatValidation()) || (fiche.etatSuivi() != CycleVie.Etat.IMPACT_PRODUIT
                 && fiche.etatSuivi() != CycleVie.Etat.SPECIFIE && fiche.etatSuivi() != CycleVie.Etat.LIVRE)) {
             throw new RegleViolee("IMPACT_PRODUIT_REQUIS",
-                    "Une demande d'évolution s'associe à un texte qualifié « impact produit ».");
+                    "Une demande d'évolution s'associe à un texte « impact produit », « spécifié » ou « livré ».");
         }
     }
 

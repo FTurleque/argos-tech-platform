@@ -346,7 +346,7 @@ Scénarios RAD-01-S1 à RAD-06-S1 du changement archivé ; RAD-07-S1 à RAD-07-S
 - La durée de la tâche quotidienne du radar dépend des appels à la passerelle IA (un par technologie en fin de support sans suggestion en attente), bornés par les quotas et le délai de la passerelle (IAG-03).
 - Une suggestion rejetée par un administrateur peut être proposée de nouveau au passage suivant si la version recommandée reste en fin de support : seul l'état `EN_ATTENTE` empêche une nouvelle demande.
 - Un rappel n'est calculé que pour le jour exact (aujourd'hui + N) : un jour où la tâche ne s'exécute pas, ses rappels ne sont pas rattrapés le lendemain.
-- L'aide de la saisie de l'IHM annonce « De 1 à 10 nombres distincts » (`argos-ui/src/views/espace/RappelsJours.vue`) et la réponse 400 du contrat REST « De 1 à 10 jours distincts » (`argos-server/src/main/java/io/argos/api/RadarResource.java`), alors que les doublons sont acceptés puis retirés (RAD-12) ; le texte de l'IHM est gardé (Q-8).
+- L'aide de la saisie de l'IHM annonce « De 1 à 10 nombres distincts » (`argos-ui/src/views/espace/RappelsJours.vue`), alors que les doublons sont acceptés puis retirés (RAD-12) ; le texte de l'IHM est gardé (Q-8).
 - Aucune exigence ne dit que `GET …/echeances` sans paramètre vaut l'horizon `30j`, ni que ce paramètre se lit sans tenir compte de la casse et des espaces (`argos-server/src/main/java/io/argos/api/RadarResource.java`, `echeances`).
 
 ## Questions ouvertes
