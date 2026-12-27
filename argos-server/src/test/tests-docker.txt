@@ -34,6 +34,7 @@ io/argos/api/ListesPagineesTest.java
 io/argos/api/ListesRadarPagineesTest.java
 io/argos/api/OpenApiContractTest.java
 io/argos/api/ParametresPaginationTest.java
+io/argos/api/RechercheEntitesResourceTest.java
 io/argos/api/SujetsRequetesConstantesTest.java
 io/argos/api/SujetsResourceTest.java
 io/argos/api/SystemInfoResourceTest.java

@@ -1245,7 +1245,7 @@ erDiagram
 - **`media_article`** garde l'article d'un média collecté par son flux (ENT-08) : unique par média et clé, extrait borné à 300 caractères, lien http(s), nom du média qui le rapporte. L'index `media_article_media_collecte` sert la lecture des articles d'un média.
 - **`entite_article.element_id`** désigne l'article collecté (`media_article.id`), sans clé étrangère : l'article peut être purgé avant son rattachement.
 - **`entite_signalement`** copie le média et le titre de l'article signalé : la liste des titres signalés d'un média survit à la purge de l'article (`articles-medias`, 90 jours).
-- **`cache_musicbrainz`** garde la réponse de MusicBrainz par identifiant et par ressource, remplacée à chaque lecture et purgée à 30 jours (ENT-17) ; elle ne porte aucun lien avec les autres tables et appartient à `ingestion`.
+- **`cache_musicbrainz`** garde la réponse de MusicBrainz par identifiant et par ressource, remplacée à chaque lecture et purgée à 30 jours (ENT-25) ; elle ne porte aucun lien avec les autres tables et appartient à `ingestion`.
 
 Quatre fonctions `SECURITY DEFINER`, exécutables par le seul rôle technique, lisent les abonnements sans rendre aucun compte : `argos_entites_a_collecter`, `argos_suiveurs_entites` (seuil de 5 comptes distincts, univers et médias seulement), `argos_marquer_entites_suivies` et `argos_entites_non_suivies`. Ces tables ne portent ni espace ni compte : elles sont hors RLS, et `argos_app` n'a aucun droit sur elles ; le module `entites` les lit et les écrit sous le rôle technique.
 

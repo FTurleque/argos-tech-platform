@@ -35,7 +35,7 @@ Source : décision du porteur du projet, 2026-12-24 (borne validée à sa valeur
 
 ### Requirement: ENT-24 Filtre de la recherche par type d'entité
 La recherche d'entités DOIT (MUST) accepter un paramètre `type` facultatif, lu sans casse, parmi `PERSONNE`, `FILM`, `COLLECTION`, `SERIE`, `SOCIETE`, `PLATEFORME`, `UNIVERS`, `MEDIA`, `ARTISTE` et `LABEL`, ne restituer alors que les entités de ce type, et refuser tout autre type par une réponse 400 `DONNEE_INVALIDE` qui nomme le paramètre `type`.
-Source : fiche, sections « Entrées, sorties et validations » et « Musique » ; ENT-12 ; revue du 2026-12-24. Statut : [PROPOSITION].
+Source : fiche, sections « Entrées, sorties et validations » et « Musique » ; ENT-12 ; revue du 2026-12-24. Statut : [EXIGENCE].
 
 #### Scenario: ENT-24-S1 Recherche restreinte aux films
 - **GIVEN** le film « Alien » et l'univers « Alien », tous deux connus

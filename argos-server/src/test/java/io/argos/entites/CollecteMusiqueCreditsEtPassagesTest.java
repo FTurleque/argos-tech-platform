@@ -202,11 +202,11 @@ class CollecteMusiqueCreditsEtPassagesTest extends AppuiCollecteMusique {
                 "un sous-label sans date de relation n'est pas interrogé");
     }
 
-    // --- ENT-17 : une lecture par entité, reprise sans perte ------------------------------------------------------------
+    // --- ENT-26, ENT-17 : une lecture par entité, reprise sans perte ------------------------------------------------------------
 
-    /** ENT-17 : deux abonnés au même artiste, une seule lecture de ses groupes de parutions par passage. */
+    /** ENT-26-S1 : deux abonnés au même artiste, une seule lecture de ses groupes de parutions par passage. */
     @Test
-    void ent17UnArtisteSuiviParDeuxAbonnesEstLuUneSeuleFois() {
+    void ent26S1ArtisteSuiviParDeuxComptesLuUneFois() {
         suivreArtiste(ARTISTE, "Nirvana");
         suivre("paul", "mb-artiste:" + ARTISTE, "ARTISTE", "Nirvana");
         programmerArtisteConnu();
@@ -217,9 +217,9 @@ class CollecteMusiqueCreditsEtPassagesTest extends AppuiCollecteMusique {
         assertEquals(1, StubServer.received(RACINE + "/release?").size());
     }
 
-    /** Une entité qu'aucun abonnement ne désigne n'est pas collectée ; une entité du cinéma ne l'est pas non plus. */
+    /** ENT-26-S2 : une entité qu'aucun abonnement ne désigne n'est pas collectée ; une entité du cinéma ne l'est pas non plus. */
     @Test
-    void uneEntiteSansAbonnementOuDuCinemaNEstPasCollectee() {
+    void ent26S2EntiteSansAbonnementNonCollectee() {
         entite("mb-artiste:" + ARTISTE, "ARTISTE", "Nirvana");
         suivre(COMPTE, "tmdb-film:348", "FILM", "Alien");
         programmerArtisteConnu();

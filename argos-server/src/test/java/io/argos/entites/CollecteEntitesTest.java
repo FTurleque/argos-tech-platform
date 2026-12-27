@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import jakarta.inject.Inject;
@@ -45,7 +46,7 @@ import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 
 /**
- * Collecte des flux des médias (ENT-08-S2, S3) : un média n'est lu que par son flux, l'article garde un extrait borné,
+ * Collecte des flux des médias (ENT-08-S2 à S5) : un média n'est lu que par son flux, l'article garde un extrait borné,
  * le nom du média qui le rapporte et son lien ; un flux en erreur laisse les articles déjà collectés et n'arrête pas
  * les autres médias. Le serveur de flux est simulé : aucun média réel n'est joint.
  */
@@ -105,6 +106,35 @@ class CollecteEntitesTest {
         assertEquals("Entretien avec Sigourney Weaver", baseDeTest.string("SELECT titre FROM media_article"));
         assertEquals(EXTRAIT_MAX, baseDeTest.string("SELECT extrait FROM media_article").length());
         assertEquals("https://media.exemple.invalid/entretien-1", baseDeTest.string("SELECT lien FROM media_article"));
+    }
+
+    /** Texte brut d'une seule suite de lettres, dont chaque position se reconnaît : une coupe décalée se verrait. */
+    private static String lettres(int nombre) {
+        return IntStream.range(0, nombre).mapToObj(rang -> String.valueOf((char) ('a' + rang % 26)))
+                .collect(Collectors.joining());
+    }
+
+    /** ENT-08-S4 : un texte de 300 caractères exactement est gardé entier. */
+    @Test
+    void ent08S4TexteDeTroisCentsCaracteresGardeEntier() {
+        String texte = lettres(300);
+        servir("/flux/mad-movies", flux(item("Texte à la borne", "borne-300", texte)));
+
+        collecte.collecterMedia(media());
+
+        assertEquals(texte, baseDeTest.string("SELECT extrait FROM media_article"));
+    }
+
+    /** ENT-08-S5 : un texte de 301 caractères est coupé à ses 300 premiers ; l'article garde son titre et son lien. */
+    @Test
+    void ent08S5TexteDeTroisCentUnCaracteresCoupe() {
+        servir("/flux/mad-movies", flux(item("Texte au-delà de la borne", "borne-301", lettres(301))));
+
+        collecte.collecterMedia(media());
+
+        assertEquals(lettres(300), baseDeTest.string("SELECT extrait FROM media_article"));
+        assertEquals("Texte au-delà de la borne", baseDeTest.string("SELECT titre FROM media_article"));
+        assertEquals("https://media.exemple.invalid/borne-301", baseDeTest.string("SELECT lien FROM media_article"));
     }
 
     /** WEB-04 : le contenu d'un flux est réduit à du texte brut, sans balise ni script. */

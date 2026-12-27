@@ -4,7 +4,7 @@ Type de changement : **documentaire** (spécification), avec des tests à écrir
 
 ## Why — Pourquoi
 
-La [revue des spécifications du 24 décembre 2026](/docs/specifications/revue-2026-12-24.md), section « entites-suivies », relève deux contradictions entre exigences (ENT-01-S3 et ENT-12 sur les sources d'identifiant ; ENT-03-S4 et ENT-14, ENT-15 sur les types d'événements cochés par défaut), un écart entre le contrat OpenAPI et le code (paramètre `type` de la recherche), et des bornes et des refus que le code applique sans scénario. Le porteur a décidé de traiter la revue par un changement par capacité, contradictions et écarts avec le code d'abord [DÉCISION — porteur du projet, 2026-12-24]. Pour une exigence contredite par une exigence plus récente ou par le code, le texte le plus récent et le code l'emportent [DÉCISION — porteur du projet, 2026-12-24] : ce changement réécrit ENT-01-S3 et ENT-03-S4, restreint le cache d'ENT-17 aux réponses qui ne changent pas, et inscrit ce que le code fait déjà.
+La [revue des spécifications du 24 décembre 2026](/docs/specifications/revue-2026-12-24.md), section « entites-suivies », relève deux contradictions entre exigences (ENT-01-S3 et ENT-12 sur les sources d'identifiant ; ENT-03-S4 et ENT-14, ENT-15 sur les types d'événements cochés par défaut), un écart entre la description OpenAPI du paramètre `type` de la recherche et le code, corrigé dans le code, et des bornes et des refus que le code applique sans scénario. Le porteur a décidé de traiter la revue par un changement par capacité, contradictions et écarts avec le code d'abord [DÉCISION — porteur du projet, 2026-12-24]. Pour une exigence contredite par une exigence plus récente ou par le code, le texte le plus récent et le code l'emportent [DÉCISION — porteur du projet, 2026-12-24] : ce changement réécrit ENT-01-S3 et ENT-03-S4, restreint le cache d'ENT-17 aux réponses qui ne changent pas, et inscrit ce que le code fait déjà.
 
 ## What Changes — Changements
 
@@ -22,7 +22,7 @@ La [revue des spécifications du 24 décembre 2026](/docs/specifications/revue-2
 - **ENT-25 ajoutée** : cache par MBID des seules réponses de MusicBrainz qui ne changent pas, l'identité d'un artiste ou d'un label et le groupe de parutions d'une édition ; les autres réponses sont relues à chaque passage.
 - **ENT-26 ajoutée** : un artiste ou un label est collecté une seule fois par passage, quel que soit le nombre de comptes qui le suivent.
 
-Aucune rupture de contrat : chaque comportement écrit est celui du code livré. Le seul correctif de code, la description OpenAPI du paramètre `type`, part dans une pull request à part (Q-3).
+Aucune rupture de contrat : chaque comportement écrit est celui du code livré. Le seul correctif de code, la description OpenAPI du paramètre `type`, est livré à part (Q-3, tâche 5.1).
 
 ## Capabilities — Capacités
 
@@ -42,7 +42,7 @@ Non applicable — aucune capacité nouvelle.
 |---|---|---|
 | ENT-01-S3 : liste fermée de 8 sources, contre ENT-12 (`mb-artiste`, `mb-label`) | d | ENT-01-S3 réécrit avec les dix sources (Q-1) |
 | ENT-03-S4 : « tous cochés », contre ENT-14 et ENT-15 « décochés par défaut » (F-Q47 de la fiche) | d | ENT-03-S4 réécrit, ENT-03-S8 ajouté (Q-2) |
-| ENT-12 : la description OpenAPI du paramètre `type` omet `ARTISTE` et `LABEL` | g | ENT-24 écrit la liste que le code accepte ; le correctif de code part dans une pull request à part (Q-3, tâche 5.1) |
+| ENT-12 : la description OpenAPI du paramètre `type` omettait `ARTISTE` et `LABEL` à la date de la revue | g | ENT-24 écrit la liste que le code accepte ; la description nomme les dix types, correctif livré à part (Q-3, tâche 5.1) |
 | ENT-02 : borne de 2 caractères sans scénario ; borne de 100 hors spec | b | ENT-02-S4, ENT-02-S5 ; ENT-23 |
 | ENT-03 : refus 404 sans scénario | a | ENT-03-S5, ENT-03-S6 ; autre compte : ENT-03-S7 |
 | ENT-08-S3 : « au plus 300 caractères » sans borne exacte | b | ENT-08-S4, ENT-08-S5 |
@@ -54,7 +54,7 @@ Non applicable — aucune capacité nouvelle.
 ### Exclu
 
 - **Réécriture des énoncés de ENT-14 et de ENT-15** : « décochés par défaut » y reste écrit et s'accorde avec ENT-03-S4 et ENT-03-S8.
-- **Correctif de la description OpenAPI du paramètre `type`** : c'est une modification de code (`argos-server/src/main/java/io/argos/api/EntitesResource.java:83`, puis régénération de `argos-ui/src/api/openapi.json`), livrée par une pull request à part avec son test (Q-3) ; la tâche 5.1 la porte, non cochée.
+- **Correctif de la description OpenAPI du paramètre `type`** : c'est une modification de code (`argos-server/src/main/java/io/argos/api/EntitesResource.java:83` et `argos-ui/src/api/openapi.json`), livrée à part avec son test, `DescriptionTypeEntiteTest` (Q-3, tâche 5.1).
 - **Durée du cache MusicBrainz** (30 jours dans le code, `argos-server/src/main/java/io/argos/ingestion/musicbrainz/ClientMusicBrainz.java:65`) : absente d'ENT-25, elle reste la question F-Q53 de la fiche.
 - **ENT-09 non atomique** (règle des deux indices, motif, restitution unique, signalement de l'exploitant dans les scénarios ENT-09-S3 et ENT-09-S4 sans phrase dans l'énoncé) : la scission déplacerait deux scénarios vers une exigence nouvelle, donc des retraits et des ajouts sous d'autres noms ; hors périmètre.
 - **ENT-11 non atomique et tournure « NE DOIT … que »** : reformuler change le texte d'une exigence sans décision ; seuls des scénarios sont ajoutés. L'arrondi par palier du nombre (C-Q21 de la fiche) reste ouvert.
@@ -83,40 +83,40 @@ Surfaces : l'API REST porte tous les refus décrits. L'IHM et le client desktop,
 | Recommandation de chaque proposition suivie ; un correctif de code part dans une pull request à part, avec son test | [DÉCISION] | porteur du projet, 2026-12-24, même section, « Autres questions des propositions » |
 | Dix sources d'identifiant, dont `mb-artiste` et `mb-label` | [EXISTANT] | `argos-server/src/main/java/io/argos/entites/SourceEntite.java:10-20` ; `IdentifiantEntiteTest#ent01S3SourcesDIdentifiant` |
 | Types cochés par défaut : tous pour le cinéma, `ACTUALITES` et `PARUTIONS` pour un artiste ou un label, aucun format | [EXISTANT] | `argos-server/src/main/java/io/argos/entites/FamilleEvenement.java:16-37` ; `argos-server/src/main/java/io/argos/entites/OptionsSuivi.java:39-62` ; `OptionsSuiviTest#ent14EtEnt15LesOptionsMusicalesSontDecocheesParDefaut` |
-| Texte cherché de 2 à 100 caractères, espaces de bord retirés, sans caractère de contrôle : 400, paramètre `q` | [EXISTANT] | `argos-server/src/main/java/io/argos/api/EntitesResource.java:87-95` ; `argos-server/src/main/java/io/argos/entites/RechercheEntites.java:52-55` ; `EntitesResourceTest#leTexteCompteDeDeuxACentCaracteres` |
-| Filtre `type` lu sans casse parmi les dix valeurs de `TypeEntite`, 400 sinon | [EXISTANT] | `argos-server/src/main/java/io/argos/api/EntitesResource.java:98-107` ; `argos-server/src/main/java/io/argos/entites/TypeEntite.java:5` ; `EntitesResourceTest#leTypeRestreintLaRecherche` |
-| Description OpenAPI du paramètre `type` : huit types, sans `ARTISTE` ni `LABEL` | [EXISTANT] | `argos-server/src/main/java/io/argos/api/EntitesResource.java:83` ; `argos-ui/src/api/openapi.json:4726` ; le schéma `TypeEntite` du même contrat porte les dix valeurs (ligne 3956) |
-| Entité inconnue ou identifiant mal formé : 404 | [EXISTANT] | `argos-server/src/main/java/io/argos/api/EntitesResource.java:188-191` ; `argos-server/src/main/java/io/argos/api/SuiviDesEntites.java:84-115` ; `EntitesResourceTest#uneEntiteInconnueOuMalFormeeEstIntrouvable` |
-| Suivi personnel, invisible et non supprimable par un autre compte | [EXISTANT] | `argos-server/src/main/java/io/argos/api/SuiviDesEntites.java:111-115` et `175-183` ; `EntitesResourceTest#lesSuivisSontPersonnels` |
-| Nombre de comptes rendu à partir de 5, pour un univers ou un média seulement | [EXISTANT] | `argos-server/src/main/resources/db/migration/V43__entites_suivies.sql:242-253` ; `EntitesSuivieesTest#leSeuilEstDeCinqComptes` |
+| Texte cherché de 2 à 100 caractères, espaces de bord retirés, sans caractère de contrôle : 400, paramètre `q` | [EXISTANT] | `argos-server/src/main/java/io/argos/api/EntitesResource.java:87-95` ; `argos-server/src/main/java/io/argos/entites/RechercheEntites.java:52-55` ; `RechercheEntitesResourceTest`, scénarios ENT-02-S4, S5 et ENT-23 |
+| Filtre `type` lu sans casse parmi les dix valeurs de `TypeEntite`, 400 sinon | [EXISTANT] | `argos-server/src/main/java/io/argos/api/EntitesResource.java:98-107` ; `argos-server/src/main/java/io/argos/entites/TypeEntite.java:5` ; `RechercheEntitesResourceTest`, scénarios ENT-24 |
+| Description OpenAPI du paramètre `type` : les dix types | [EXISTANT] | `argos-server/src/main/java/io/argos/api/EntitesResource.java:83` ; `argos-ui/src/api/openapi.json:4726` ; `DescriptionTypeEntiteTest#laDescriptionDuTypeNommeChaqueTypeDEntite` ; le schéma `TypeEntite` du même contrat porte les dix valeurs (ligne 3956) |
+| Entité inconnue ou identifiant mal formé : 404 | [EXISTANT] | `argos-server/src/main/java/io/argos/api/EntitesResource.java:188-191` ; `argos-server/src/main/java/io/argos/api/SuiviDesEntites.java:84-115` ; `EntitesResourceTest#ent03S5EntiteInconnueIntrouvable`, `#ent03S6IdentifiantMalFormeIntrouvable` |
+| Suivi personnel, invisible et non supprimable par un autre compte | [EXISTANT] | `argos-server/src/main/java/io/argos/api/SuiviDesEntites.java:111-115` et `175-183` ; `EntitesResourceTest#ent03S7NePlusSuivreNeToucheQueSonPropreSuivi`, `#ent11S5SuiviInvisibleDUnAutreCompte` |
+| Nombre de comptes rendu à partir de 5, pour un univers ou un média seulement | [EXISTANT] | `argos-server/src/main/resources/db/migration/V43__entites_suivies.sql:242-253` ; `EntitesSuivieesTest#ent11S3MediaSuiviParCinqComptes`, `#ent11S4UniversSuiviParQuatreComptes` |
 | Extrait d'un article coupé à ses 300 premiers caractères | [EXISTANT] | `argos-server/src/main/java/io/argos/entites/CollecteEntites.java:54` et `175` ; `argos-server/src/main/java/io/argos/commun/Conversions.java:35-37` |
-| Option musicale inconnue ou hors de son type : 400 qui nomme l'option | [EXISTANT] | `argos-server/src/main/java/io/argos/entites/OptionsSuivi.java:43-62` ; `EntitesResourceTest#uneOptionMusicaleInconnuePourLeTypeEstRefusee` |
-| Cache MusicBrainz : seules l'identité d'une entité et le groupe d'une édition sont gardés, 30 jours | [EXISTANT] | `argos-server/src/main/java/io/argos/ingestion/musicbrainz/ClientMusicBrainz.java:65`, `146-177` et `216-229` ; `ClientMusicBrainzTest#lIdentiteEstMiseEnCacheParIdentifiant`, `#leGroupeDUneEditionVientDuCacheLaSecondeFois` |
-| Un artiste suivi par deux comptes est lu une seule fois par passage | [EXISTANT] | `CollecteMusiqueCreditsEtPassagesTest#ent17UnArtisteSuiviParDeuxAbonnesEstLuUneSeuleFois`, `#uneEntiteSansAbonnementOuDuCinemaNEstPasCollectee` |
+| Option musicale inconnue ou hors de son type : 400 qui nomme l'option | [EXISTANT] | `argos-server/src/main/java/io/argos/entites/OptionsSuivi.java:43-62` ; `EntitesResourceTest#ent14S2FormatInconnuRefuse`, `#ent14S3OptionsMusicalesRefuseesPourUnFilm`, `#ent15S2ParticipationsRefuseesPourUnLabel` |
+| Cache MusicBrainz : seules l'identité d'une entité et le groupe d'une édition sont gardés, 30 jours | [EXISTANT] | `argos-server/src/main/java/io/argos/ingestion/musicbrainz/ClientMusicBrainz.java:65`, `146-177` et `216-229` ; `ClientMusicBrainzTest#ent25S1IdentiteRelueDepuisLeCache`, `#ent25S2GroupeDUneEditionReluDepuisLeCache`, `#ent25S3PageDeGroupesRelueALaSource` |
+| Un artiste suivi par deux comptes est lu une seule fois par passage | [EXISTANT] | `CollecteMusiqueCreditsEtPassagesTest#ent26S1ArtisteSuiviParDeuxComptesLuUneFois`, `#ent26S2EntiteSansAbonnementNonCollectee` |
 | Texte sans caractère une fois sans accents refusé avant toute lecture | [EXISTANT] | `argos-server/src/main/java/io/argos/api/EntitesResource.java:87-95` ; `argos-server/src/test/java/io/argos/entites/TexteChercheMinimalTest.java` |
 
 ## Écarts constatés
 
 - **ENT-01-S3 et ENT-12.** La spec de référence énumère huit sources dans ENT-01-S3 ; ENT-12 exige `mb-artiste:<MBID>` et `mb-label:<MBID>`, et le code connaît dix sources (`IdentifiantEntiteTest#ent01S3SourcesDIdentifiant`). Le delta écrit les dix dans ENT-01-S3 [DÉCISION — porteur du projet, 2026-12-24].
 - **ENT-03-S4, ENT-14 et ENT-15.** La spec de référence dit « tous les types d'événements du type d'entité sont cochés » ; ENT-14 et ENT-15 disent trois options décochées par défaut, et le code coche tous les types pour le cinéma et, pour un artiste ou un label, `ACTUALITES` et `PARUTIONS` seulement, sans aucun format. Le delta écrit « les types cochés par défaut du type d'entité » et ajoute ENT-03-S8 [DÉCISION — porteur du projet, 2026-12-24] ; F-Q47 de la fiche est close par la tâche 3.1.
-- **Contrat OpenAPI du paramètre `type`.** La description publiée cite huit types ; le code en accepte dix, et la fiche le dit (« types `ARTISTE` et `LABEL` en plus de ceux du cinéma »). Le paramètre est une chaîne libre dans le contrat, alors que le schéma `TypeEntite` du même contrat énumère les dix valeurs. L'écart demeure jusqu'au correctif de code de la tâche 5.1 (Q-3).
+- **Contrat OpenAPI du paramètre `type`.** Clos : la description publiée citait huit types à la date de la revue ; elle nomme les dix que le code accepte (tâche 5.1, `DescriptionTypeEntiteTest`). Le paramètre reste une chaîne libre dans le contrat, alors que le schéma `TypeEntite` du même contrat énumère les dix valeurs.
 - **ENT-17, cache par MBID.** La spec de référence exige de « mettre en cache les réponses par MBID ». Le code ne garde que l'identité d'un artiste ou d'un label et le groupe de parutions d'une édition ; les pages de groupes de parutions, d'éditions, les crédits et les sous-labels sont relus à chaque passage. ENT-25 écrit ce cache restreint [DÉCISION — porteur du projet, 2026-12-24]. La durée de 30 jours n'est dans aucune exigence (F-Q53 de la fiche, toujours ouverte).
 - **Borne de 100 caractères.** Elle figure dans le code (`argos-server/src/main/java/io/argos/entites/RechercheEntites.java:55`), dans le contrat et dans DF-ENT-5 de la fiche ; ENT-23 la porte en [EXIGENCE] [DÉCISION — porteur du projet, 2026-12-24].
-- **Preuves manquantes** : aucun test ne joue un texte de 100 caractères exactement, un type en minuscules, un extrait de 300 ou de 301 caractères, ni un identifiant musical mal formé par l'API (le test unitaire `IdentifiantEntiteTest#ent12UnIdentifiantMusicalEstUnMbid` le prouve sur l'analyse seule), ni les options par défaut d'un artiste ou d'un label par l'API (`OptionsSuiviTest#ent14EtEnt15LesOptionsMusicalesSontDecocheesParDefaut` les prouve sur la lecture des options), ni la relecture d'une page de groupes de parutions sans cache. Les tâches les ajoutent.
+- **Preuves ajoutées par ce changement** : texte de 100 caractères exactement, type en minuscules, extrait de 300 et de 301 caractères, identifiant musical mal formé et options par défaut d'un artiste et d'un label par l'API, absence de lecture lors d'un refus ENT-22, relecture d'une page de groupes de parutions sans cache. Tous ces tests passent sur le code livré : aucun écart nouveau.
 
 ## Impact
 
 - **Composants** (noms de arc42 §5) : `entites` et la couche `api`, sans modification de code ; tests de `argos-server`.
-- **Contrats d'interface** (OpenAPI, MCP, webhooks, événements) : aucun changement ici ; la description du paramètre `type` reste fausse jusqu'au correctif de la tâche 5.1.
+- **Contrats d'interface** (OpenAPI, MCP, webhooks, événements) : aucun changement ici ; la description du paramètre `type` est juste (tâche 5.1).
 - **Données et persistance** : aucune migration.
 - **Sécurité, confidentialité, droits** : aucun changement ; ENT-03-S7 et ENT-11-S5 écrivent le cloisonnement existant entre comptes.
 - **Exploitation et observabilité** : aucun changement.
-- **Documentation durable à mettre à jour** : fiche [/docs/specifications/entites-suivies.md](/docs/specifications/entites-suivies.md) (en-tête, règles métier, « Écarts constatés », questions F-Q47 et F-Q53, traçabilité) ; registre [/docs/specifications/README.md](/docs/specifications/README.md) (ligne de la capacité, inventaire OpenSpec).
+- **Documentation durable à mettre à jour** : fiche [/docs/specifications/entites-suivies.md](/docs/specifications/entites-suivies.md) (en-tête, règles métier, « Écarts constatés », questions F-Q47 et F-Q53, traçabilité) ; registre [/docs/specifications/README.md](/docs/specifications/README.md) (ligne de la capacité ; l'inventaire OpenSpec se met à jour à l'archivage) ; renvois du cache `cache_musicbrainz` à ENT-25 dans arc42 §8.7 et D-13.
 - **ADR** : aucun. ADR-0045 est appliqué tel quel. Aucun effet coûteux à inverser : ni migration, ni contrat, ni droit, ni dépendance.
 
 ## Conception requise
 
-Non applicable — le changement ne modifie aucun comportement exécutable : il écrit dans la spec ce que le code fait déjà, et prévoit des tests. Les vues en vigueur de la fiche (DF-ENT-1, DF-ENT-4, DF-ENT-5) décrivent déjà ces comportements ; `design.md` porte les preuves `chemin:ligne`.
+Non applicable — le changement ne modifie aucun comportement exécutable : il écrit dans la spec ce que le code fait déjà, et y ajoute des tests. Les vues en vigueur de la fiche (DF-ENT-1, DF-ENT-4, DF-ENT-5) décrivent déjà ces comportements ; `design.md` porte les preuves `chemin:ligne`.
 
 ## Questions ouvertes
 
