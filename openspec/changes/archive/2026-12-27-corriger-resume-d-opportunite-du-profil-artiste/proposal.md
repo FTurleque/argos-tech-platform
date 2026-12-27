@@ -31,7 +31,7 @@ Aucune.
 ### Exclu
 
 - Les autres constats de la revue pour cette capacité (bornes sans scénario, refus non écrits) : ils restent au rapport.
-- Tout changement de code.
+- Tout changement du code de production, dont le retrait du champ `mentionIa` de la vue, que le serveur n'envoie pas.
 
 ## Acteurs et parties prenantes
 
@@ -43,7 +43,7 @@ Aucune.
 
 | Exigence | Fait | Preuve |
 |---|---|---|
-| ART-07-S3 | [EXISTANT] le résumé est un gabarit sans IA, suivi d'une mention fixe | `argos-server/src/main/java/io/argos/impact/ResumeOpportunite.java:10-18` |
+| ART-07-S3 | [EXISTANT] le résumé est un gabarit sans IA, suivi d'une mention fixe | `argos-server/src/main/java/io/argos/impact/ResumeOpportunite.java` (`depuis`, `MENTION`) |
 
 ## Écarts constatés
 
@@ -52,7 +52,8 @@ Aucun écart entre le code et le texte proposé.
 ## Impact
 
 - **API, IHM, desktop, MCP, base, configuration** : aucun.
-- **Documentation durable** : en-tête de la fiche `docs/specifications/profil-artiste.md` et registre `docs/specifications/README.md`.
+- **Tests** : une assertion de `argos-ui/tests/vues/profil-artiste.spec.ts` (le résumé se termine par la mention sur l'éligibilité).
+- **Documentation durable** : fiche `docs/specifications/profil-artiste.md` et, à l'archivage, registre `docs/specifications/README.md`.
 
 ## Conception requise
 

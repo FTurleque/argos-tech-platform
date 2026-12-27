@@ -248,7 +248,7 @@ describe('ProfilView, profil artiste : opportunité de l’adresse', () => {
 
   test('sans mention de l’IA, le résumé n’est pas marqué « produit par l’IA »', async () => {
     const { wrapper } = await monterOpportunite(RESUME)
-    expect(wrapper.find('[data-resume]').exists()).toBe(true)
+    expect(texte(wrapper, '[data-resume] > :last-child')).toBe(RESUME.mention)
     expect(wrapper.find('[data-mention="ia"]').exists()).toBe(false)
   })
 })

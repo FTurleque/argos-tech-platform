@@ -10,7 +10,7 @@ ART-07-S3 attend un résumé « marqué comme produit par l'IA lorsqu'il l'est �
 
 | Exigence | Fait du code | Preuve |
 |---|---|---|
-| ART-07-S3 | le résumé est un gabarit sans IA, suivi d'une mention fixe | `argos-server/src/main/java/io/argos/impact/ResumeOpportunite.java:10-18` |
+| ART-07-S3 | le résumé est un gabarit sans IA, suivi d'une mention fixe | `argos-server/src/main/java/io/argos/impact/ResumeOpportunite.java` (`depuis`, `MENTION`) |
 
 ## Vues du changement
 
@@ -99,18 +99,20 @@ Aucun : le comportement livré ne change pas.
 
 ## Écarts code / tests / specs / documentation
 
-Aucun après ce changement pour ART-07.
+Aucun après ce changement pour ART-07. La vue garde un champ facultatif `mentionIa` que le serveur n'envoie pas : code sans effet, consigné dans la fiche.
 
 ## Stratégie de vérification
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| ART-07 | relecture | `openspec validate corriger-resume-d-opportunite-du-profil-artiste --strict` ; faits de « Exigences couvertes » | à jouer |
+| ART-07 | relecture | `openspec validate corriger-resume-d-opportunite-du-profil-artiste --strict` ; faits de « Exigences couvertes » | réussi |
+| ART-07-S3 | vue de l'IHM | `argos-ui/tests/vues/profil-artiste.spec.ts`, « opportunité de l’adresse » : opportunité mise en avant, résumé terminé par la mention, sans marque de l'IA | réussi |
+| ART-07-S3 | unité et intégration (API) | `StrategieDisciplineTerritoireTest#art06LeGabaritDeResumeNeSePrononcePasSurLEligibilite` ; `ProfilArtisteTest#art03RapprochementParDisciplineTerritoireEtDateLimite` : mention du résumé servi | réussi |
 
 ## Documentation durable impactée
 
-- `docs/specifications/profil-artiste.md` : en-tête.
-- `docs/specifications/README.md` : registre.
+- `docs/specifications/profil-artiste.md` : en-tête, règle ART-07, critères d'acceptation, écarts, traçabilité.
+- `docs/specifications/README.md` : registre, à l'archivage.
 
 ## Questions ouvertes
 
