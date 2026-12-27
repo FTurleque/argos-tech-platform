@@ -1,6 +1,7 @@
 package io.argos.chain;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
@@ -9,7 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
@@ -25,11 +28,14 @@ import io.argos.inventory.ProjectDirectory;
 import io.argos.scm.RepositoryRef;
 import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.Api;
+import io.argos.testsupport.HorlogeReglable;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.common.QuarkusTestResource;
+import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.response.ValidatableResponse;
 
 /**
  * Inventaire SBOM (tâches 3.1 à 3.4) : import CycloneDX, transitivité, remplacement, âge,
@@ -38,6 +44,9 @@ import io.quarkus.test.junit.QuarkusTest;
 @QuarkusTest
 @QuarkusTestResource(StubServer.class)
 class InventoryTest {
+
+    /** Instant de consultation des tests aux bornes du seuil d'obsolescence. */
+    private static final Instant CONSULTATION = Instant.parse("2026-12-15T09:00:00Z");
 
     @Inject
     TestDb baseDeTest;
@@ -186,12 +195,45 @@ class InventoryTest {
     }
 
     @Test
-    void sbomDePlusDeTrenteJoursObsolete() {
+    void inv03S3SbomObsolete() {
         UUID project = projects.create(espace, "ancien", null, null);
         inventories.importSbom(project, bytes(Fixtures.cyclonedx("1.5", Instant.now().minus(31, ChronoUnit.DAYS).toString(),
                 java.util.Collections.singletonList(new String[] {"a", "pkg:npm/lodash@4.17.20"}), List.of("a"))), "ci");
         member().when().get("/api/v1/projects/" + project + "/inventory")
                 .then().statusCode(200).body("inventory.obsolete", equalTo(true)).body("inventory.ageDays", equalTo(31));
+    }
+
+    /** SBOM d'un composant générée à cette date, importée puis lue sous l'horloge fixée à {@link #CONSULTATION}. */
+    private ValidatableResponse inventaireDUneSbomGeneree(String dateGeneration) {
+        QuarkusMock.installMockForType(new HorlogeReglable(CONSULTATION, ZoneOffset.UTC), Clock.class);
+        UUID project = projects.create(espace, "date", null, null);
+        InventoryService.ImportResult result = inventories.importSbom(project, bytes(Fixtures.cyclonedx("1.6", dateGeneration,
+                java.util.Collections.singletonList(new String[] {"a", "pkg:npm/lodash@4.17.20"}), List.of("a"))), "ci");
+        assertEquals(StatutImport.IMPORTED, result.status());
+        return member().when().get("/api/v1/projects/" + project + "/inventory").then().statusCode(200)
+                .body("inventory.origin", equalTo("SBOM"));
+    }
+
+    /** INV-03-S4 : à 30 jours exacts, la SBOM n'est pas obsolète. */
+    @Test
+    void inv03S4SbomDeTrenteJoursExactsNonObsolete() {
+        inventaireDUneSbomGeneree(CONSULTATION.minus(30, ChronoUnit.DAYS).toString())
+                .body("inventory.ageDays", equalTo(30)).body("inventory.obsolete", equalTo(false));
+    }
+
+    /** INV-03-S5 : une seconde de plus rend la SBOM obsolète, l'âge affiché restant de 30 jours entiers. */
+    @Test
+    void inv03S5SbomDeTrenteJoursEtUneSecondeObsolete() {
+        inventaireDUneSbomGeneree(CONSULTATION.minus(30, ChronoUnit.DAYS).minusSeconds(1).toString())
+                .body("inventory.ageDays", equalTo(30)).body("inventory.obsolete", equalTo(true));
+    }
+
+    /** INV-03-S6 : sans date de génération, la fraîcheur ne se prouve pas ; la SBOM est obsolète et n'a pas d'âge. */
+    @Test
+    void inv03S6SbomSansDateDeGenerationObsolete() {
+        inventaireDUneSbomGeneree(null)
+                .body("inventory.sourceDate", nullValue())
+                .body("inventory.ageDays", nullValue()).body("inventory.obsolete", equalTo(true));
     }
 
     @Test
@@ -221,6 +263,7 @@ class InventoryTest {
                 .body("inventory.components.items[0].version", equalTo("4.17.21"));
     }
 
+    /** INV-05-S1 : un document qui n'est pas du CycloneDX exploitable est refusé, son motif est consultable. */
     @Test
     void inv05S1SbomNonConformeRefuseeEtMotifConsultable() {
         UUID project = projects.create(espace, "api", null, null);
@@ -236,6 +279,37 @@ class InventoryTest {
         member().when().get("/api/v1/projects/" + project + "/inventory")
                 .then().statusCode(200).body("inventory.components.items", hasSize(1))
                 .body("inventory.components.items[0].packageKey", equalTo("pkg:maven/org.exemple/a"));
+
+        InventoryService.ImportResult autreFormat = inventories.importSbom(project, bytes("{\"bomFormat\":\"SPDX\"}"), "ci#3");
+
+        assertEquals(StatutImport.REJECTED, autreFormat.status());
+        member().when().get("/api/v1/projects/" + project + "/inventory/failures")
+                .then().statusCode(200).body("items", hasSize(2)).body("items[0].sourceRef", equalTo("ci#3"))
+                .body("items[0].reason", containsString("bomFormat"));
+        member().when().get("/api/v1/projects/" + project + "/inventory")
+                .then().statusCode(200).body("inventory.components.items", hasSize(1))
+                .body("inventory.components.items[0].packageKey", equalTo("pkg:maven/org.exemple/a"));
+    }
+
+    /** INV-05-S2 : une version de schéma non acceptée est refusée avec un motif qui cite les versions admises. */
+    @Test
+    void inv05S2VersionDeSchemaNonAcceptee() {
+        UUID project = projects.create(espace, "api", null, null);
+        inventories.importSbom(project, bytes(Fixtures.cyclonedx("1.5", "2026-11-01T00:00:00Z",
+                java.util.Collections.singletonList(new String[] {"a", "pkg:maven/org.exemple/a@1.0.0"}), List.of("a"))), "ci#1");
+
+        InventoryService.ImportResult rejected = inventories.importSbom(project, bytes(Fixtures.cyclonedx("1.4",
+                "2026-11-02T00:00:00Z", java.util.Collections.singletonList(new String[] {"x", "pkg:npm/x@1"}), List.of("x"))), "ci#2");
+
+        assertEquals(StatutImport.REJECTED, rejected.status());
+        member().when().get("/api/v1/projects/" + project + "/inventory/failures")
+                .then().statusCode(200).body("items", hasSize(1)).body("items[0].sourceRef", equalTo("ci#2"))
+                .body("items[0].reason", containsString("'1.4'"))
+                .body("items[0].reason", containsString("1.5"))
+                .body("items[0].reason", containsString("1.6"));
+        member().when().get("/api/v1/projects/" + project + "/inventory")
+                .then().statusCode(200).body("inventory.specVersion", equalTo("1.5"))
+                .body("inventory.components.items.purl", contains("pkg:maven/org.exemple/a@1.0.0"));
     }
 
     @Test

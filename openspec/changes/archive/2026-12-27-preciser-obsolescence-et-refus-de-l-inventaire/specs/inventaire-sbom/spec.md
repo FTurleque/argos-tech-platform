@@ -34,6 +34,7 @@ Source : BE-0058 (décision 3) ; baseline v2.3 §6 critère 2 ; décision du 202
 - **WHEN** un utilisateur autorisé consulte le projet
 - **THEN** la SBOM est signalée obsolète
 - **AND** aucun âge n'est affiché
+
 ### Requirement: INV-05 Rejet d'une SBOM non conforme
 Le système DOIT (MUST) refuser l'import d'une SBOM qui n'est pas un document CycloneDX exploitable et rendre l'échec visible avec son motif.
 Source : arc42 §8.3 (validation des entrées externes) ; arc42 §11.2 (pas de suppression silencieuse d'erreur). Statut : [EXIGENCE].
@@ -202,16 +203,10 @@ Source : AUD-QUA-01 ; INV-08 ; décisions du porteur du projet, 2026-11-26 et 20
 - **AND** l'inventaire en place est conservé et l'échec apparaît dans les imports refusés du projet
 
 #### Scenario: INV-13-S11 Manifestes refusés sur un inventaire issu d'une SBOM
-- **GIVEN** un projet dont l'inventaire du dépôt principal provient d'une SBOM ([DÉCISION] du porteur du projet, 2026-12-24)
+- **GIVEN** un projet dont l'inventaire du dépôt principal provient d'une SBOM
 - **WHEN** un contributeur envoie un `package.json` lisible
 - **THEN** la réponse est 200 avec le statut `REJECTED` et un motif qui dit que l'inventaire provient d'une SBOM
 - **AND** l'inventaire issu de la SBOM reste en place, avec l'origine `SBOM`, et l'échec apparaît dans les imports refusés du projet
-
-#### Scenario: INV-13-S12 Corps HTTP au-delà de la limite du serveur
-- **GIVEN** un projet doté d'un inventaire et la limite configurée du corps d'une requête HTTP (`quarkus.http.limits.max-body-size`)
-- **WHEN** un contributeur envoie une SBOM dont le corps dépasse cette limite
-- **THEN** la réponse est 413
-- **AND** l'inventaire en place est conservé et aucun échec d'import n'est enregistré pour le projet
 
 ### Requirement: INV-17 Plafond de composants et de profondeur des documents importés
 Le système DOIT (MUST) refuser, pour tout import manuel ou depuis une forge, un document dont le nombre de composants ou la profondeur d'imbrication dépasse le plafond configuré ; l'import est `REJECTED` avec son motif et l'inventaire en place est conservé.
@@ -238,11 +233,6 @@ Source : AUD-SEC-35 (/docs/project/audits/2026-11-28/findings.md) ; INV-05 ; INV
 - **WHEN** le passage quotidien importe ce projet
 - **THEN** l'issue de ce dépôt est `REJECTED` avec son motif et son inventaire est conservé
 - **AND** l'autre dépôt est importé et les projets suivants du passage sont traités
-
-#### Scenario: INV-17-S5 Document au plafond
-- **GIVEN** un plafond de 10 000 composants
-- **WHEN** un contributeur importe une SBOM qui déclare exactement 10 000 composants
-- **THEN** le statut est `IMPORTED`
 
 #### Scenario: INV-17-S6 Imbrication au plafond
 - **GIVEN** une profondeur d'imbrication maximale de 64

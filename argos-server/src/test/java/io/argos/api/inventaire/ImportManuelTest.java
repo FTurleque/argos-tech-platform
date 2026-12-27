@@ -1,5 +1,6 @@
 package io.argos.api.inventaire;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
@@ -15,6 +16,7 @@ import jakarta.inject.Inject;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -34,6 +36,9 @@ import io.argos.testsupport.TestDb;
 class ImportManuelTest {
 
     private static final String GITHUB_SBOM = "/github/repos/org/app/contents/sbom/bom.json?ref=main";
+
+    /** Taille maximale par défaut d'un document importé (argos.inventory.max-document-bytes), 20 Mio. */
+    private static final long TAILLE_MAX = 20_971_520;
 
     @Inject
     TestDb baseDeTest;
@@ -118,19 +123,31 @@ class ImportManuelTest {
      */
     @Test
     void inv13S11ManifestesRefusesSurUnInventaireIssuDUneSbom() {
-        Api.enTantQue("hugo").contentType(ContentType.JSON).body(sbom("alpha", "beta", "gamma"))
-                .when().post(chemin("/sbom"))
-                .then().statusCode(200).body("status", equalTo("IMPORTED"));
+        verifierManifestesRefusesSurUneSbom();
+    }
 
-        Api.enTantQue("hugo").contentType(ContentType.JSON)
-                .body(Map.of("manifestes", List.of(Map.of("chemin", "package.json", "contenu",
-                        "{\"dependencies\":{\"express\":\"4.18.2\"}}"))))
-                .when().post(chemin("/manifests"))
-                .then().statusCode(200).body("status", equalTo("REJECTED")).body("reason", containsString("SBOM"));
+    /** INV-13-S11 : même refus quand l'inventaire issu d'une SBOM est celui du dépôt principal du projet. */
+    @Test
+    void inv13S11ManifestesRefusesSurLaSbomDuDepotPrincipal() {
+        projets.ajouterDepot(projet, new RepositoryRef("GITHUB", "org/app", "main", null, "sbom/bom.json"), null);
+
+        verifierManifestesRefusesSurUneSbom();
+
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM repository_inventory i JOIN project_repository r"
+                + " ON r.id = i.repository_id WHERE r.project_id = ? AND r.principal AND i.origin = 'SBOM'", projet));
+    }
+
+    private void verifierManifestesRefusesSurUneSbom() {
+        importerSbom("hugo", sbom("alpha", "beta", "gamma")).body("status", equalTo("IMPORTED"));
+
+        envoyerManifeste("hugo", chemin("/manifests")).statusCode(200).body("status", equalTo("REJECTED"))
+                .body("reason", containsString("l'inventaire provient d'une SBOM"));
 
         Api.enTantQue("hugo").when().get(chemin("/components")).then().statusCode(200).body("total", equalTo(3));
+        verifierComposants("alpha", "beta", "gamma");
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM inventory WHERE project_id = ? AND origin = 'SBOM'", projet));
-        Api.enTantQue("hugo").when().get(chemin("/failures")).then().statusCode(200).body("items", hasSize(1));
+        Api.enTantQue("hugo").when().get(chemin("/failures")).then().statusCode(200).body("items", hasSize(1))
+                .body("items[0].reason", containsString("l'inventaire provient d'une SBOM"));
     }
 
     @Test
@@ -151,11 +168,94 @@ class ImportManuelTest {
     void inv13S6Lecteur() {
         Api.enTantQue("ines").contentType(ContentType.JSON).body(sbom("alpha")).when().post(chemin("/sbom")).then().statusCode(403);
         Api.enTantQue("ines").when().post(chemin("/refresh")).then().statusCode(403);
-        Api.enTantQue("jules").when().post(chemin("/refresh")).then().statusCode(404);
-        Api.enTantQue("hugo").when().post("/api/v1/projects/" + UUID.randomUUID() + "/inventory/refresh").then().statusCode(404);
 
         assertEquals(2, refus("ines", "ROLE_INSUFFISANT"));
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM inventory"));
+    }
+
+    /** INV-13-S7 : un non-membre reçoit 404 pour chaque import, refus journalisé, sans échec d'import enregistré. */
+    @Test
+    void inv13S7AppelantDUnAutreEspace() {
+        importerSbom("hugo", sbom("alpha", "beta")).body("status", equalTo("IMPORTED"));
+
+        envoyerSbom("jules", chemin("/sbom"), sbom("intrus")).statusCode(404);
+        envoyerManifeste("jules", chemin("/manifests")).statusCode(404);
+        Api.enTantQue("jules").when().post(chemin("/refresh")).then().statusCode(404);
+
+        assertEquals(3, refus("jules", "NON_MEMBRE"));
+        verifierComposants("alpha", "beta");
+        assertEquals(0, echecs());
+    }
+
+    /** INV-13-S8 : un projet inconnu répond 404 sans refus journalisé, faute d'espace à protéger. */
+    @Test
+    void inv13S8ProjetInconnu() {
+        String inconnu = "/api/v1/projects/" + UUID.randomUUID() + "/inventory";
+
+        envoyerSbom("hugo", inconnu + "/sbom", sbom("alpha")).statusCode(404);
+        envoyerManifeste("hugo", inconnu + "/manifests").statusCode(404);
+        Api.enTantQue("hugo").when().post(inconnu + "/refresh").then().statusCode(404);
+
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM refus_acces"));
+    }
+
+    /** INV-13-S9 : une SBOM conforme de 20 Mio exactement est importée. */
+    @Test
+    void inv13S9DocumentALaTailleMaximale() {
+        importerSbom("hugo", sbomDeTaille(TAILLE_MAX, "alpha")).body("status", equalTo("IMPORTED")).body("components", equalTo(1));
+        verifierComposants("alpha");
+    }
+
+    /** INV-13-S10 : un octet de plus et la même SBOM est refusée, motif et échec citant sa taille. */
+    @Test
+    void inv13S10DocumentDUnOctetAuDelaDeLaTailleMaximale() {
+        importerSbom("hugo", sbom("alpha", "beta")).body("status", equalTo("IMPORTED"));
+
+        importerSbom("hugo", sbomDeTaille(TAILLE_MAX + 1, "gamma")).body("status", equalTo("REJECTED"))
+                .body("reason", containsString("20971521 octets"));
+
+        verifierComposants("alpha", "beta");
+        Api.enTantQue("hugo").when().get(chemin("/failures")).then().statusCode(200)
+                .body("items", hasSize(1)).body("items[0].reason", containsString("20971521 octets"));
+    }
+
+    /** INV-17-S6 : au plafond de production, une SBOM imbriquée sur 64 niveaux, objet racine compris, est importée. */
+    @Test
+    void inv17S6ImbricationAuPlafondImportee() {
+        String imbriquee = "{\"extension\":" + "[".repeat(63) + "]".repeat(63) + "," + sbom("alpha").substring(1);
+
+        importerSbom("hugo", imbriquee).body("status", equalTo("IMPORTED")).body("components", equalTo(1));
+    }
+
+    /** SBOM conforme de cette taille en octets, atteinte par des espaces entre deux jetons. */
+    private static String sbomDeTaille(long octets, String nom) {
+        String document = sbom(nom);
+        return "{" + " ".repeat(Math.toIntExact(octets - document.length())) + document.substring(1);
+    }
+
+    private static ValidatableResponse envoyerSbom(String utilisateur, String adresse, String document) {
+        return Api.enTantQue(utilisateur).contentType(ContentType.JSON).body(document).when().post(adresse).then();
+    }
+
+    private ValidatableResponse importerSbom(String utilisateur, String document) {
+        return envoyerSbom(utilisateur, chemin("/sbom"), document).statusCode(200);
+    }
+
+    private static ValidatableResponse envoyerManifeste(String utilisateur, String adresse) {
+        return Api.enTantQue(utilisateur).contentType(ContentType.JSON)
+                .body(Map.of("manifestes", List.of(Map.of("chemin", "package.json", "contenu",
+                        "{\"dependencies\":{\"express\":\"4.18.2\"}}"))))
+                .when().post(adresse).then();
+    }
+
+    /** L'inventaire en place compte exactement ces composants. */
+    private void verifierComposants(String... noms) {
+        Api.enTantQue("hugo").when().get(chemin("/components")).then().statusCode(200).body("items.name", contains(noms));
+    }
+
+    /** Échecs d'import enregistrés pour le projet. */
+    private long echecs() {
+        return baseDeTest.count("SELECT count(*) FROM inventory_import_failure WHERE project_id = ?", projet);
     }
 
     /** Refus journalisés pour le compte de l'utilisateur, avec le motif donné. */

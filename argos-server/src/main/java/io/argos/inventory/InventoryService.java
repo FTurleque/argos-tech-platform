@@ -127,8 +127,8 @@ public class InventoryService {
 
     /**
      * Import manuel d'un inventaire de repli à partir de manifestes (chemin → contenu), même cible que la SBOM. Sur un
-     * inventaire issu d'une SBOM (INV-04) ou au-delà du plafond de composants (INV-17), l'import entier est refusé
-     * ({@code REJECTED}) et l'inventaire en place conservé.
+     * inventaire issu d'une SBOM (INV-04, INV-13-S11) ou au-delà du plafond de composants (INV-17), l'import entier est
+     * refusé ({@code REJECTED}), l'échec enregistré et l'inventaire en place conservé.
      */
     public ImportResult importManifests(UUID projectId, Map<String, byte[]> manifests) {
         requireProject(projectId);
@@ -193,8 +193,10 @@ public class InventoryService {
     }
 
     /**
-     * Détache un dépôt du projet et reconstitue l'inventaire (INV-10-S3) ; aucune API ne l'expose ([PROPOSITION]
-     * P-7).
+     * Détache un dépôt du projet et reconstitue l'inventaire (INV-10-S3), à la demande d'un administrateur de l'espace
+     * par {@code DELETE /api/v1/projects/{projectId}/repositories/{repositoryId}} (INV-12).
+     *
+     * @return {@code false} si le projet ne porte pas ce dépôt : rien n'est modifié (INV-12-S7)
      */
     public boolean detacherDepot(UUID projectId, UUID repositoryId) {
         requireProject(projectId);

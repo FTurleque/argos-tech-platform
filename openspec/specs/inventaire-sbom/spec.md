@@ -38,8 +38,8 @@ Source : BE-0058 (critère 3) ; baseline v2.3 §4 et §6 critère 2. Statut : [E
 - **AND** B est indiqué comme dépendance transitive
 
 ### Requirement: INV-03 Âge de l'inventaire visible
-Le système DOIT (MUST) afficher pour chaque projet l'âge de la SBOM à l'origine de son inventaire, signaler une SBOM obsolète, c'est-à-dire générée depuis plus de 30 jours, et signaler un projet suivi qui ne dispose d'aucune SBOM.
-Source : BE-0058 (décision 3) ; baseline v2.3 §6 critère 2 ; décision du 2026-11-16 (question Q-3). Statut : [EXIGENCE].
+Le système DOIT (MUST) afficher pour chaque projet l'âge de la SBOM à l'origine de son inventaire, signaler une SBOM obsolète et signaler un projet suivi sans SBOM. Une SBOM est obsolète quand sa date de génération est absente ou remonte à strictement plus de 30 jours ; à 30 jours exacts, elle ne l'est pas.
+Source : BE-0058 (décision 3) ; baseline v2.3 §6 critère 2 ; décision du 2026-11-16 (Q-3) ; décision du porteur du projet, 2026-12-24 ; COR-06 (même règle). Statut : [EXIGENCE].
 
 #### Scenario: INV-03-S1 Projet avec SBOM
 - **GIVEN** un projet dont l'inventaire provient d'une SBOM produite à une date connue
@@ -55,6 +55,22 @@ Source : BE-0058 (décision 3) ; baseline v2.3 §6 critère 2 ; décision du 202
 - **GIVEN** un projet dont l'inventaire provient d'une SBOM générée il y a 31 jours
 - **WHEN** un utilisateur autorisé consulte le projet
 - **THEN** l'âge de la SBOM est affiché et la SBOM est signalée obsolète
+
+#### Scenario: INV-03-S4 SBOM de 30 jours exacts
+- **GIVEN** un projet dont l'inventaire provient d'une SBOM générée 30 jours exactement avant la consultation, avec le seuil par défaut (`argos.inventory.sbom-max-age=P30D`)
+- **WHEN** un utilisateur autorisé consulte le projet
+- **THEN** un âge de 30 jours est affiché et la SBOM n'est pas signalée obsolète
+
+#### Scenario: INV-03-S5 SBOM de 30 jours et une seconde
+- **GIVEN** un projet dont l'inventaire provient d'une SBOM générée 30 jours et une seconde avant la consultation, avec le seuil par défaut (`argos.inventory.sbom-max-age=P30D`)
+- **WHEN** un utilisateur autorisé consulte le projet
+- **THEN** un âge de 30 jours est affiché et la SBOM est signalée obsolète
+
+#### Scenario: INV-03-S6 SBOM sans date de génération
+- **GIVEN** un projet dont l'inventaire provient d'une SBOM importée la veille de la consultation, qui ne déclare aucune date de génération (`metadata.timestamp` absent)
+- **WHEN** un utilisateur autorisé consulte le projet
+- **THEN** la SBOM est signalée obsolète
+- **AND** aucun âge n'est affiché
 
 ### Requirement: INV-04 Repli sur les manifestes
 Le système DOIT (MUST), lorsqu'aucune SBOM n'est disponible pour un projet, constituer un inventaire de repli à partir de la lecture de ses manifestes de dépendances, et indiquer que l'inventaire provient de ce repli.
@@ -81,9 +97,15 @@ Source : arc42 §8.3 (validation des entrées externes) ; arc42 §11.2 (pas de s
 - **THEN** l'import est refusé et son motif est enregistré et consultable
 - **AND** aucun composant issu de ce fichier n'est ajouté à l'inventaire
 
+#### Scenario: INV-05-S2 Version de schéma non acceptée
+- **GIVEN** un projet doté d'un inventaire et un document JSON dont `bomFormat` vaut `CycloneDX` et `specVersion` vaut `1.4`
+- **WHEN** le système tente de l'importer
+- **THEN** l'import est refusé et son motif, consultable parmi les imports refusés du projet, cite la version `1.4` et les versions acceptées 1.5 et 1.6
+- **AND** l'inventaire en place est conservé
+
 ### Requirement: INV-06 Consultation de l'inventaire par projet
-Le système DOIT (MUST) proposer le choix du projet parmi ceux des espaces de l'utilisateur, fournir la synthèse de l'inventaire de référence sans la liste des composants et lister les composants inventoriés du projet par pages de taille bornée, dans un ordre stable par nom puis version.
-Source : décisions F1, F5 et G5 du porteur du projet, 2026-11-19 ; SEC-0055 ; arc42 §8.10. Statut : [EXIGENCE].
+Le système DOIT (MUST) proposer le choix du projet parmi ceux des espaces de l'utilisateur, fournir la synthèse de l'inventaire de référence sans la liste des composants et lister les composants inventoriés du projet par pages de 1 à 200, 50 par défaut, une taille hors bornes étant ramenée à la borne la plus proche, dans un ordre stable par nom puis version.
+Source : décisions du porteur du projet, 2026-11-19 (F1, F5, G5) et 2026-12-24 (bornes) ; SEC-0055 ; arc42 §8.10. Statut : [EXIGENCE].
 
 #### Scenario: INV-06-S1 Projets visibles limités aux espaces de l'utilisateur
 - **GIVEN** un utilisateur membre de l'espace A, des projets dans l'espace A et un projet dans l'espace B dont il n'est pas membre
@@ -108,6 +130,27 @@ Source : décisions F1, F5 et G5 du porteur du projet, 2026-11-19 ; SEC-0055 ; a
 - **WHEN** l'utilisateur ouvre la vue d'inventaire de ce projet
 - **THEN** la synthèse affiche l'origine, la date de la source, le nombre de 25 composants inventoriés et les composants écartés
 - **AND** seule la page de composants affichée est transférée, jamais la liste complète des composants
+
+#### Scenario: INV-06-S5 Taille de page à la borne haute
+- **GIVEN** un projet visible de l'utilisateur dont l'inventaire de référence compte 201 composants
+- **WHEN** l'utilisateur demande la première page des composants avec une taille de 200
+- **THEN** la page porte la taille 200 et liste 200 composants
+
+#### Scenario: INV-06-S6 Taille de page au-delà de la borne haute
+- **GIVEN** un projet visible de l'utilisateur dont l'inventaire de référence compte 201 composants
+- **WHEN** l'utilisateur demande la première page des composants avec une taille de 201
+- **THEN** la demande est acceptée, la taille est ramenée à 200 et la page liste 200 composants
+- **AND** le nombre total de 201 composants est restitué
+
+#### Scenario: INV-06-S7 Taille de page sous la borne basse
+- **GIVEN** un projet visible de l'utilisateur dont l'inventaire de référence compte 201 composants
+- **WHEN** l'utilisateur demande la première page des composants avec une taille de 0
+- **THEN** la demande est acceptée, la taille est ramenée à 1 et la page liste un seul composant
+
+#### Scenario: INV-06-S8 Taille de page non précisée
+- **GIVEN** un projet visible de l'utilisateur dont l'inventaire de référence compte 201 composants
+- **WHEN** l'utilisateur demande la première page des composants sans préciser de taille
+- **THEN** la page porte la taille 50 et liste 50 composants
 
 ### Requirement: INV-07 Import périodique depuis les dépôts configurés
 Le système DOIT (MUST) importer, à une cadence configurable, quotidienne par défaut, l'inventaire de chaque dépôt GitHub ou GitLab configuré d'un projet, en interrogeant la forge en lecture seule selon INV-01, INV-04 et INV-05 ; il NE DOIT PAS (MUST NOT) exposer de point d'entrée entrant (webhook) pour déclencher un import.
@@ -256,9 +299,15 @@ Source : AUD-QUA-01 ; INV-10 ; SEC-0055 (Accepté) ; décision du porteur du pro
 - **WHEN** il crée un projet sans nom, ou rattache un dépôt d'une forge autre que GitHub ou GitLab, ou sans identifiant de dépôt
 - **THEN** la réponse est 400 `DONNEE_INVALIDE` avec l'attribut en cause et rien n'est enregistré
 
+#### Scenario: INV-12-S7 Détachement d'un dépôt inconnu
+- **GIVEN** un administrateur de l'espace E et un projet de E dont le seul dépôt est importé
+- **WHEN** il demande le détachement par un identifiant qu'aucun dépôt de ce projet ne porte
+- **THEN** la réponse est 404
+- **AND** le dépôt du projet reste rattaché et l'inventaire du projet est inchangé
+
 ### Requirement: INV-13 Import manuel par l'API et l'IHM
-Le système DOIT (MUST) permettre à un contributeur ou à un administrateur de l'espace d'un projet d'importer une SBOM CycloneDX JSON, d'importer des manifestes de dépendances et de relancer l'import depuis les dépôts du projet, par l'API et l'IHM, avec les mêmes règles que l'import planifié (INV-01, INV-05, INV-08, INV-09).
-Source : AUD-QUA-01 ; INV-08 ; décision du porteur du projet, 2026-11-26. Statut : [EXIGENCE].
+Le système DOIT (MUST) permettre à un contributeur ou à un administrateur de l'espace d'un projet d'importer une SBOM CycloneDX JSON, d'importer des manifestes de dépendances et de relancer l'import depuis les dépôts du projet, par l'API et l'IHM, avec les mêmes règles que l'import planifié (INV-01, INV-04, INV-05, INV-08, INV-09).
+Source : AUD-QUA-01 ; INV-08 ; décisions du porteur du projet, 2026-11-26 et 2026-12-24 (manifestes refusés sur un inventaire issu d'une SBOM). Statut : [EXIGENCE].
 
 #### Scenario: INV-13-S1 Import d'une SBOM conforme
 - **GIVEN** un projet de l'espace E et un contributeur de E
@@ -292,6 +341,35 @@ Source : AUD-QUA-01 ; INV-08 ; décision du porteur du projet, 2026-11-26. Statu
 - **GIVEN** un lecteur de l'espace du projet
 - **WHEN** il tente un import ou une relance
 - **THEN** la réponse est 403 et le refus est journalisé
+
+#### Scenario: INV-13-S7 Appelant d'un autre espace
+- **GIVEN** un projet de l'espace E doté d'un inventaire et un utilisateur qui n'est pas membre de E
+- **WHEN** il envoie une SBOM, envoie des manifestes ou relance l'import de ce projet
+- **THEN** la réponse est 404 et le refus est journalisé (motif `NON_MEMBRE`)
+- **AND** l'inventaire en place est conservé et aucun échec d'import n'est enregistré pour le projet
+
+#### Scenario: INV-13-S8 Projet inconnu
+- **GIVEN** un utilisateur authentifié
+- **WHEN** il envoie une SBOM, envoie des manifestes ou relance l'import pour un identifiant qu'aucun projet ne porte
+- **THEN** la réponse est 404
+- **AND** aucun refus n'est journalisé
+
+#### Scenario: INV-13-S9 Document à la taille maximale
+- **GIVEN** la taille maximale par défaut des documents importés (`argos.inventory.max-document-bytes=20971520`)
+- **WHEN** un contributeur envoie une SBOM CycloneDX conforme de 20 971 520 octets exactement
+- **THEN** la réponse est 200 avec le statut `IMPORTED`
+
+#### Scenario: INV-13-S10 Document d'un octet au-delà de la taille maximale
+- **GIVEN** un projet doté d'un inventaire et la taille maximale par défaut des documents importés (`argos.inventory.max-document-bytes=20971520`)
+- **WHEN** un contributeur envoie une SBOM de 20 971 521 octets
+- **THEN** la réponse est 200 avec le statut `REJECTED` et un motif qui cite la taille du document
+- **AND** l'inventaire en place est conservé et l'échec apparaît dans les imports refusés du projet
+
+#### Scenario: INV-13-S11 Manifestes refusés sur un inventaire issu d'une SBOM
+- **GIVEN** un projet dont l'inventaire du dépôt principal provient d'une SBOM
+- **WHEN** un contributeur envoie un `package.json` lisible
+- **THEN** la réponse est 200 avec le statut `REJECTED` et un motif qui dit que l'inventaire provient d'une SBOM
+- **AND** l'inventaire issu de la SBOM reste en place, avec l'origine `SBOM`, et l'échec apparaît dans les imports refusés du projet
 
 ### Requirement: INV-14 Document inchangé conservé et écriture par lot
 Le système DOIT (MUST) conserver sans écriture l'inventaire d'un dépôt lorsque le document lu sur sa forge (SBOM ou manifestes) est identique à celui de son dernier import réussi. Un import DOIT (MUST) écrire ses composants en un nombre d'instructions indépendant de leur nombre, et NE DOIT PAS (MUST NOT) réécrire un composant inchangé.
@@ -401,9 +479,9 @@ Source : AUD-SEC-35 (/docs/project/audits/2026-11-28/findings.md) ; INV-05 ; INV
 - **THEN** l'issue de ce dépôt est `REJECTED` avec son motif et son inventaire est conservé
 - **AND** l'autre dépôt est importé et les projets suivants du passage sont traités
 
-#### Scenario: INV-17-S5 Document au plafond
-- **GIVEN** un plafond de 10 000 composants
-- **WHEN** un contributeur importe une SBOM qui déclare exactement 10 000 composants
+#### Scenario: INV-17-S6 Imbrication au plafond
+- **GIVEN** une profondeur d'imbrication maximale de 64
+- **WHEN** un contributeur importe une SBOM CycloneDX conforme dont le JSON est imbriqué sur 64 niveaux exactement, objet racine compris
 - **THEN** le statut est `IMPORTED`
 
 ### Requirement: INV-15 Dépôts limités aux propriétaires admis
