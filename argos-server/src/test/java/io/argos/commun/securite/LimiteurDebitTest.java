@@ -18,7 +18,7 @@ class LimiteurDebitTest {
     /** Demandes de veille web admises par compte et par minute (WEB-16). */
     private static final int DEMANDES_VEILLE_WEB = 10;
 
-    /** Fenêtre glissante : un appel redevient possible une minute après le plus ancien. */
+    /** Fenêtre glissante : un appel redevient possible une minute après le plus ancien (SUJ-16-S5). */
     @Test
     void fenetreGlissante() {
         long[] maintenant = {1_000_000L};

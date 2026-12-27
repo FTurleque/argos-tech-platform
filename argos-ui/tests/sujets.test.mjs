@@ -43,12 +43,21 @@ test('SUJ-06-S2 : sans nombre de comptes dans la réponse, la vignette n’affic
   assert.equal(vignetteSujet(sansComptes).suiveurs, null)
 })
 
-test('l’activité se dit au singulier, à zéro et avant le premier recalcul', () => {
+test('SUJ-06-S3 : au seuil exact, la vignette affiche « 5 personnes suivent »', () => {
+  assert.equal(vignetteSujet({ ...PYTHON, comptes: 5 }).suiveurs, '5 personnes suivent')
+})
+
+test('l’activité se dit au singulier et à zéro', () => {
   assert.equal(vignetteSujet({ ...PYTHON, elements30j: 1 }).activite, '1 élément sur 30 jours')
   assert.equal(vignetteSujet({ ...PYTHON, elements30j: 0 }).activite, 'Aucun élément sur 30 jours')
-  const { elements30j, ...sansActivite } = PYTHON
-  assert.equal(elements30j, 12)
-  assert.equal(vignetteSujet(sansActivite).activite, 'Activité sur 30 jours : pas encore calculée')
+})
+
+test('SUJ-06-S5 : avant le premier recalcul, la vignette n’a aucune valeur et dit que l’activité n’est pas encore calculée', () => {
+  const { elements30j, comptes, ...sansIndicateur } = PYTHON
+  assert.deepEqual([elements30j, comptes], [12, 41])
+  const vignette = vignetteSujet(sansIndicateur)
+  assert.equal(vignette.activite, 'Activité sur 30 jours : pas encore calculée')
+  assert.equal(vignette.suiveurs, null)
 })
 
 test('SUJ-05 : un sujet inclus par l’équipe est dit « Inclus » et précise que l’équipe le suit', () => {

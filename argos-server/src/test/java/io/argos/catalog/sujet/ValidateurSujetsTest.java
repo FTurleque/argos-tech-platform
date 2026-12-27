@@ -8,7 +8,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-/** Fiche de sujet et contrôles du catalogue (SUJ-01-S1 à S5, SUJ-09-S2 et S5). */
+/** Fiche de sujet et contrôles du catalogue (SUJ-01-S1 à S6, SUJ-09-S2 à S5). */
 class ValidateurSujetsTest {
 
     private static final Set<String> PROFILS = Set.of("developpeur", "expert-metier");
@@ -62,11 +62,21 @@ class ValidateurSujetsTest {
         assertEquals(List.of(), erreurs(openjdk));
     }
 
-    /** SUJ-01-S2 : sans technologie, paquet, source ni produit, l'erreur nomme le fichier et le champ. */
+    /** SUJ-01-S2 : sans technologie, paquet, source, produit ni source éditoriale, l'erreur nomme le fichier et le champ. */
     @Test
     void suj01S2UneFicheSansCritereEstRefusee() {
         assertErreur(erreurs(fiche("vide", new CriteresSujet(null, null, null, null))),
                 "catalog/sujets/vide.json", "criteres");
+    }
+
+    /** SUJ-01-S6 : une source éditoriale suffit comme unique critère ; la même fiche sans elle est refusée. */
+    @Test
+    void suj01S6UneSourceEditorialeSuffitCommeCritere() {
+        assertEquals(List.of(), erreurs(fiche("quarkus", new CriteresSujet(null, null, null, null, List.of("quarkus-blog")))));
+
+        List<String> sansCritere = erreurs(fiche("quarkus", new CriteresSujet(null, null, null, null, List.of())));
+        assertEquals(1, sansCritere.size(), "une seule erreur : " + sansCritere);
+        assertErreur(sansCritere, "catalog/sujets/quarkus.json", "criteres");
     }
 
     /** SUJ-01-S2 : chaque champ obligatoire absent est nommé. */

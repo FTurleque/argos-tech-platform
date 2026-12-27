@@ -30,6 +30,7 @@ io/argos/api/EntitesResourceTest.java
 io/argos/api/LimiteDebitBarometresTest.java
 io/argos/api/LimiteDebitEntitesTest.java
 io/argos/api/LimiteDebitSujetsTest.java
+io/argos/api/LimiteDebitSujetsValeurTest.java
 io/argos/api/ListesPagineesTest.java
 io/argos/api/ListesRadarPagineesTest.java
 io/argos/api/OpenApiContractTest.java
