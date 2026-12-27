@@ -1,15 +1,15 @@
 # Conception : préciser l'obsolescence d'une SBOM et les refus des transitions d'un impact
 
-**Niveau de conception** : non applicable — le changement ne modifie aucun comportement exécutable. Il inscrit dans la spec `correlation-impact` des comportements que le code applique déjà, et prévoit des tests. Ce document porte les preuves `chemin:ligne` de chaque exigence et la stratégie de vérification ; les autres sections du gabarit sont sans objet.
+**Niveau de conception** : non applicable — le changement ne modifie aucun comportement exécutable. Il inscrit dans la spec `correlation-impact` des comportements que le code applique déjà, et les prouve par des tests. Ce document porte les preuves `chemin:ligne` de chaque exigence et la stratégie de vérification ; les autres sections du gabarit sont sans objet.
 
 ## Contexte technique
 
-Tous les faits ci-dessous sont [EXISTANT], lus dans le worktree le 2026-12-24. Aucun test n'a été exécuté pour ce changement. La motivation est dans `proposal.md`.
+Tous les faits ci-dessous sont [EXISTANT], relus dans le worktree le 2026-12-27. La motivation est dans `proposal.md`.
 
 | Sujet | Comportement du code | Preuve |
 |---|---|---|
-| Seuil d'obsolescence | une SBOM est obsolète si `date de génération + seuil` est strictement antérieure à l'instant de l'horloge ; à l'égalité, elle ne l'est pas | `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:457-459` |
-| SBOM sans date de génération | importée (`metadata.timestamp` facultatif), puis tenue pour obsolète : le candidat de la corrélation est dégradé | `argos-server/src/main/java/io/argos/inventory/CycloneDxParser.java:88-94` ; `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:369` et `457-459` |
+| Seuil d'obsolescence | une SBOM est obsolète si `date de génération + seuil` est strictement antérieure à l'instant de l'horloge ; à l'égalité, elle ne l'est pas | `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:470-472` |
+| SBOM sans date de génération | importée (`metadata.timestamp` facultatif), puis tenue pour obsolète : le candidat de la corrélation est dégradé | `argos-server/src/main/java/io/argos/inventory/CycloneDxParser.java:89-100` ; `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:369` et `457-459` |
 | Valeur du seuil | `argos.inventory.sbom-max-age`, 30 jours par défaut | `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:154-155` ; `argos-server/src/main/resources/application.properties:114` |
 | Effet sur le niveau | un candidat de la corrélation est « dégradé » si son inventaire n'est pas une SBOM ou si la SBOM est obsolète ; le niveau est alors `PROBABLE` au lieu de `EXACT` | `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:369` ; `argos-server/src/main/java/io/argos/impact/MatchRules.java:57-65` |
 | Consultation d'un impact | impact invisible de l'appelant : refus journalisé `NON_MEMBRE` s'il existe dans un autre espace, simple 404 sinon | `argos-server/src/main/java/io/argos/api/ImpactResource.java:124-133` ; `argos-server/src/main/java/io/argos/api/security/Access.java:96-99` |
@@ -18,7 +18,7 @@ Tous les faits ci-dessous sont [EXISTANT], lus dans le worktree le 2026-12-24. A
 | Impact sans composant | les états `OUVERT` et `CONFIRME` sortent des transitions possibles ; la demande reçoit 409 avec les transitions restantes, et la consultation ne les propose pas | `argos-server/src/main/java/io/argos/impact/EtatImpact.java:39-46` ; `argos-server/src/main/java/io/argos/impact/TraitementImpacts.java:134-138` ; `argos-server/src/main/java/io/argos/api/ImpactResource.java:136-142` |
 | Demandes concurrentes | la mise à jour porte `WHERE state = :de` ; si aucune ligne n'est modifiée et que l'état a changé, la demande reçoit 409 avec les transitions possibles depuis l'état relu ; l'historique n'est écrit qu'après une mise à jour réussie | `argos-server/src/main/java/io/argos/impact/TraitementImpacts.java:139-142`, `167-170` et `243-246` |
 | Transition vers l'état courant | aucun état ne figure dans ses propres suivants : 409 | `argos-server/src/main/java/io/argos/impact/EtatImpact.java:24-28` |
-| Filtre `etat` | une valeur inconnue donne 400 `DONNEE_INVALIDE`, attribut `etat`, pour la liste d'un signal comme pour celle d'un projet | `argos-server/src/main/java/io/argos/api/SignalResource.java:99-110` ; `argos-server/src/main/java/io/argos/api/ProjectResource.java:102` |
+| Filtre `etat` | une valeur inconnue donne 400 `DONNEE_INVALIDE`, attribut `etat`, pour la liste d'un signal comme pour celle d'un projet | `argos-server/src/main/java/io/argos/api/SignalResource.java:98-111` ; `argos-server/src/main/java/io/argos/api/ProjectResource.java:102` |
 | Impacts d'un projet d'un autre espace | l'appartenance à l'espace du projet est contrôlée avant la lecture du filtre : 404 et refus `NON_MEMBRE` | `argos-server/src/main/java/io/argos/api/ProjectResource.java:101` ; `argos-server/src/main/java/io/argos/api/security/Access.java:87-94` |
 
 ## Exigences couvertes
@@ -41,7 +41,7 @@ Non applicable — aucun comportement exécutable ne change, donc aucune vue nou
 |---|---|
 | Composants | aucune partie ni dépendance ne change |
 | Séquence nominale et refus | DF-COR-5 montre déjà la transition demandée et ses refus 404, 403, 400 et 409, texte trop long, impact sans composant et concurrence compris |
-| Activité ou décision | DF-COR-3 montre déjà la détermination du niveau ; seule sa phrase d'explication sur le seuil est à préciser (tâche 3.2) |
+| Activité ou décision | DF-COR-3 montre déjà la détermination du niveau ; sa phrase d'explication porte le seuil strict (tâche 3.2) |
 | Domaine | aucun type, port ni record public ne change |
 | États | DF-COR-4 montre déjà les états et les transitions ; la règle de l'impact sans composant figure dans le tableau de DF-COR-5 |
 | Persistance, paquets, cas d'utilisation, déploiement, contexte externe | ni table, ni dépendance entre modules, ni acteur, route ou outil, ni conteneur, ni système externe ne change |
@@ -152,7 +152,7 @@ Non applicable — le changement n'écrit aucun mécanisme. Pour les tests, le s
 
 ## Risques
 
-- Un test de concurrence instable (COR-19-S1, S2) → faire partir les deux demandes ensemble avec `EnParallele` et n'affirmer que l'invariant (une acceptée, une refusée, une transition historisée), jamais l'ordre.
+- Un test de concurrence instable (COR-19-S1, S2) → retenir les deux demandes, lancées avec `EnParallele`, par un verrou de la ligne `project_impact`, attendre qu'elles soient bloquées dans `pg_locks`, puis n'affirmer que l'invariant (une acceptée, une refusée, une transition historisée), jamais l'ordre.
 - Un test de borne qui dépend de l'heure réelle (COR-06-S2, S3) → horloge fixée par `HorlogeReglable` ; `Instant.now()` rendrait le cas « 30 jours exacts » faux d'une fraction de seconde.
 - Archivage avant l'arbitrage de P-6 → sans effet : le bloc COR-11 du delta garde le texte en vigueur.
 
@@ -160,8 +160,8 @@ Non applicable — le changement n'écrit aucun mécanisme. Pour les tests, le s
 
 | Écart | Sources comparées | Traitement |
 |---|---|---|
-| SBOM sans date de génération tenue pour obsolète, sans test de corrélation | `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:458` ; COR-06, INV-03 | inscrit dans COR-06 (décision du porteur du projet, 2026-12-24, Q-1) ; COR-06-S4, tâche 1.5 |
-| Explication de DF-COR-3 : « obsolète 30 jours après sa date de génération » | fiche ; décision du 2026-12-24 | tâche 3.2 |
+| SBOM sans date de génération tenue pour obsolète | `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:471` ; COR-06, INV-03 | inscrit dans COR-06 (décision du porteur du projet, 2026-12-24, Q-1) ; prouvé par COR-06-S4, tâche 1.5 |
+| Explication de DF-COR-3 sans la borne stricte ni la SBOM sans date | fiche ; décision du 2026-12-24 | corrigée, tâche 3.2 |
 | P-6 (réouverture d'un impact résolu par un utilisateur) | COR-11 ; `argos-server/src/main/java/io/argos/impact/TraitementImpacts.java:177-187` | hors périmètre, arbitrage du porteur attendu |
 
 ## Stratégie de vérification
@@ -170,18 +170,15 @@ Niveau « intégration » : application démarrée et base réelle, comme `argos
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| COR-06-S2, COR-06-S3 | intégration | deux méthodes à écrire dans `CorrelationTest`, horloge fixée | à écrire |
-| COR-06-S4 | intégration | méthode à écrire dans `CorrelationTest` : SBOM sans `metadata.timestamp` | à écrire |
-| COR-08-S2 | intégration | `chain/CorrelationTest#cor08S1EtS2ConsultationFiltreeEtRefusJournalise` (404, `NON_MEMBRE`) | écrit, non exécuté pour ce changement |
-| COR-08-S3 | intégration | assertions présentes dans la même méthode ; à extraire dans une méthode qui nomme le scénario | à renommer |
-| COR-11-S1 | intégration | preuve inchangée (`CorrelationTest`), durée prouvée par EXP-26-S5 | écrit, non exécuté pour ce changement |
-| COR-12-S3, COR-12-S4 | intégration | assertions présentes dans `EtatTraitementImpactTest#cor12S2ListeFiltreeParEtat` ; à extraire, avec l'attribut `etat` sur la liste du projet et le refus journalisé | à renommer et compléter |
-| COR-17-S1, S2, S4, S5 | intégration | méthodes à écrire dans `EtatTraitementImpactTest` ; la règle du module est prouvée par `argos-server/src/test/java/io/argos/impact/ValidationTextesImpactTest.java` | à écrire |
-| COR-17-S3 | intégration | assertion présente dans `EtatTraitementImpactTest#cor10S4EcarterSansMotifEtDonneesInvalides` ; à extraire | à renommer |
-| COR-18-S1, COR-18-S2 | intégration | `EtatTraitementImpactTest#invC3ImpactSansComposantNeRedevientPasActif` ; à renommer | à renommer |
-| COR-18-S3 à COR-18-S6 | intégration | méthodes à écrire dans `EtatTraitementImpactTest` | à écrire |
-| COR-19-S1, COR-19-S2 | intégration | méthodes à écrire dans `EtatTraitementImpactTest`, demandes lancées ensemble | à écrire |
-| COR-19-S3 | intégration | assertion présente dans `EtatTraitementImpactTest#cor10S3TransitionNonPrevueEt409Idempotent` ; à extraire | à renommer |
+| COR-06-S2, COR-06-S3 | intégration | `chain/CorrelationTest#cor06S2SbomDeTrenteJoursExactsNiveauExact`, `#cor06S3SbomDeTrenteJoursEtUneSecondeNiveauProbable`, horloge fixée | passe |
+| COR-06-S4 | intégration | `chain/CorrelationTest#cor06S4SbomSansDateDeGenerationNiveauProbable` : SBOM sans `metadata.timestamp` | passe |
+| COR-08-S2, COR-08-S3 | intégration | `chain/CorrelationTest#cor08S1EtS2ConsultationFiltreeEtRefusJournalise`, `#cor08S3ImpactInexistantSansRefusJournalise` | passe |
+| COR-11-S1 | intégration | `chain/CorrelationTest#composantRevenuRouvreLImpactSansDoublon` ; durée prouvée par EXP-26-S5 | passe |
+| COR-12-S3, COR-12-S4 | intégration | `EtatTraitementImpactTest#cor12S3EtatDeFiltreInconnu`, `#cor12S4ImpactsDuProjetDUnAutreEspace` | passe |
+| COR-17-S1 à COR-17-S5 | intégration | `EtatTraitementImpactTest`, méthodes `cor17S1` à `cor17S5` ; règle du module : `argos-server/src/test/java/io/argos/impact/ValidationTextesImpactTest.java` | passe |
+| COR-18-S1 à COR-18-S6 | intégration | `EtatTraitementImpactTest`, méthodes `cor18S1EtS2` à `cor18S6` | passe |
+| COR-19-S1, COR-19-S2 | intégration | `EtatTraitementImpactTest#cor19S1DeuxConfirmationsSimultanees`, `#cor19S2DemandesSimultaneesVersDeuxEtats`, dix passages chacune, demandes retenues par un verrou de la ligne | passe |
+| COR-19-S3 | intégration | `EtatTraitementImpactTest#cor19S3DemandeRepeteeVersLEtatCourant` | passe |
 
 ## Documentation durable impactée
 

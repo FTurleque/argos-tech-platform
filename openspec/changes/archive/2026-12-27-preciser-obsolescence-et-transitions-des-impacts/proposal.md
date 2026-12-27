@@ -1,6 +1,6 @@
 # Proposition : préciser l'obsolescence d'une SBOM et les refus des transitions d'un impact
 
-Type de changement : **documentaire** (spécification), avec des tests à écrire ou à renommer. Aucun code de production n'est modifié. Partie touchée (carte des parties) : **Corrélation et impacts** (`impact`), lue par les **Surfaces** (`api`).
+Type de changement : **documentaire** (spécification), avec des tests écrits ou extraits. Aucun code de production n'est modifié. Partie touchée (carte des parties) : **Corrélation et impacts** (`impact`), lue par les **Surfaces** (`api`).
 
 ## Why — Pourquoi
 
@@ -72,22 +72,22 @@ Surfaces : l'API REST porte tous les refus décrits. L'IHM et le client desktop,
 |---|---|---|
 | SBOM obsolète strictement au-delà de 30 jours, pas à 30 jours exacts | [DÉCISION] | porteur du projet, 2026-12-24, [/docs/specifications/revue-2026-12-24.md](/docs/specifications/revue-2026-12-24.md), « Décisions du porteur » |
 | Le délai de 30 jours court depuis la date de génération de la SBOM, non depuis son import | [DÉCISION] | décision du porteur du projet, 2026-12-24, même section (second tableau, « SBOM obsolète ») |
-| Une SBOM sans date de génération est obsolète | [DÉCISION] | décision du porteur du projet, 2026-12-24, même section ; `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:457-459` (`sourceDate == null`) ; date facultative à l'import, `argos-server/src/main/java/io/argos/inventory/CycloneDxParser.java:88-94` |
-| Le code compare `date de génération + 30 jours` à l'instant courant par `isBefore` | [EXISTANT] | `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:457-459` ; seuil `argos.inventory.sbom-max-age=P30D`, lignes 154-155 |
+| Une SBOM sans date de génération est obsolète | [DÉCISION] | décision du porteur du projet, 2026-12-24, même section ; `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:470-472` (`sourceDate == null`) ; date facultative à l'import, `argos-server/src/main/java/io/argos/inventory/CycloneDxParser.java:89-100` |
+| Le code compare `date de génération + 30 jours` à l'instant courant par `isBefore` | [EXISTANT] | `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:470-472` ; seuil `argos.inventory.sbom-max-age=P30D`, lignes 154-155 |
 | Un candidat issu d'un repli ou d'une SBOM obsolète n'obtient pas `exact` | [EXISTANT] | `argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:369` ; `argos-server/src/main/java/io/argos/impact/MatchRules.java:57-65` |
-| Impact d'un autre espace : 404 et refus `NON_MEMBRE` ; identifiant inconnu : 404 sans refus | [EXISTANT] | `argos-server/src/main/java/io/argos/api/ImpactResource.java:124-133` ; `argos-server/src/test/java/io/argos/chain/CorrelationTest.java:399-422` |
+| Impact d'un autre espace : 404 et refus `NON_MEMBRE` ; identifiant inconnu : 404 sans refus | [EXISTANT] | `argos-server/src/main/java/io/argos/api/ImpactResource.java:124-133` ; `chain/CorrelationTest#cor08S1EtS2ConsultationFiltreeEtRefusJournalise`, `#cor08S3ImpactInexistantSansRefusJournalise` |
 | Motif et commentaire bornés à 1 000 caractères | [EXISTANT] | conception archivée [/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/design.md](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/design.md), « Contrats d'interface » et « Sécurité et isolation » ; `argos-server/src/main/java/io/argos/impact/TraitementImpacts.java:44` et `150-161` ; `argos-server/src/main/java/io/argos/api/ImpactResource.java:152-157` |
 | Impact sans composant : `ouvert` et `confirmé` refusés (409) et non proposés | [DÉCISION] | décision K1 du porteur du projet, 2026-11-19 (P-13, PI-3), [/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/proposal.md](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/proposal.md) ; `argos-server/src/main/java/io/argos/impact/EtatImpact.java:39-46` |
 | Mise à jour conditionnée par l'état lu, 409 pour la seconde demande | [EXISTANT] | même conception, « Transactions, concurrence et idempotence » ; `argos-server/src/main/java/io/argos/impact/TraitementImpacts.java:139-141`, `167-170` et `243-246` |
-| Filtre `etat` inconnu : 400 `DONNEE_INVALIDE` | [EXISTANT] | `argos-server/src/main/java/io/argos/api/SignalResource.java:99-110` |
+| Filtre `etat` inconnu : 400 `DONNEE_INVALIDE` | [EXISTANT] | `argos-server/src/main/java/io/argos/api/SignalResource.java:98-111` |
 | Impacts du projet d'un autre espace : 404, refus `NON_MEMBRE` | [EXISTANT] | `argos-server/src/main/java/io/argos/api/ProjectResource.java:101` ; `argos-server/src/main/java/io/argos/api/security/Access.java:87-99` |
 | Durée de conservation des impacts résolus | [EXIGENCE] | EXP-26, scénario EXP-26-S5 |
 
 ## Écarts constatés
 
-- **SBOM sans date de génération** : le code la tient pour obsolète (`argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:458`, `sourceDate == null`). COR-06 l'énonce (décision du porteur du projet, 2026-12-24, Q-1) ; aucun test de corrélation ne le prouve (COR-06-S4, tâche 1.5).
+- **SBOM sans date de génération** : le code la tient pour obsolète (`argos-server/src/main/java/io/argos/inventory/InventoryQueries.java:471`, `sourceDate == null`). COR-06 l'énonce (décision du porteur du projet, 2026-12-24, Q-1), prouvé par COR-06-S4 (tâche 1.5) ; aucun écart.
 - **Référence du délai** : la spec et le code comptent depuis la date de génération de la SBOM (`metadata.timestamp`), non depuis la date d'import : confirmé (décision du porteur du projet, 2026-12-24, Q-2) ; aucun écart.
-- **Preuves manquantes** : le seuil n'est testé qu'à 31 jours (`argos-server/src/test/java/io/argos/chain/InventoryTest.java:189-195`, sur l'affichage, pas sur le niveau) ; la borne de 1 000 caractères n'est testée par l'API que pour un commentaire de 1 001 caractères (`argos-server/src/test/java/io/argos/chain/EtatTraitementImpactTest.java:243-244`) ; aucun test ne joue deux demandes concurrentes. Les tâches les ajoutent.
+- **Preuves** : les bornes de 30 jours et de 1 000 caractères, les demandes concurrentes et les refus sans scénario sont prouvés par les tests de la matrice de `tasks.md` ; aucun n'a révélé d'écart avec le code.
 - **P-6** : inchangé, voir « Exclu ».
 
 ## Impact

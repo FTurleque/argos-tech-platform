@@ -4,7 +4,7 @@
 
 ### Requirement: COR-17 Longueur du motif et du commentaire d'une transition
 Le système DOIT (MUST) refuser sans effet, par une réponse 400 `DONNEE_INVALIDE` qui nomme le champ, une demande de transition dont le motif ou le commentaire dépasse 1 000 caractères, espaces de début et de fin non comptés ; à 1 000 caractères, le texte est accepté.
-Source : conception du changement archivé `2026-11-20-automatiser-chaine-veille` (« Sécurité et isolation ») ; revue du 2026-12-24. Statut : [PROPOSITION].
+Source : conception du changement archivé `2026-11-20-automatiser-chaine-veille` (« Sécurité et isolation ») ; revue du 2026-12-24. Statut : [EXIGENCE].
 
 #### Scenario: COR-17-S1 Motif et commentaire de 1 000 caractères
 - **GIVEN** un impact `ouvert` d'un projet de l'espace A et un membre `CONTRIBUTEUR` de l'espace A
@@ -38,7 +38,7 @@ Source : conception du changement archivé `2026-11-20-automatiser-chaine-veille
 
 ### Requirement: COR-18 Impact sans composant jamais réactivé par un utilisateur
 Le système DOIT (MUST) refuser sans effet, par une réponse 409 `TRANSITION_INTERDITE`, la demande d'un utilisateur de passer à `ouvert` ou à `confirmé` un impact dont le composant a quitté l'inventaire, et NE DOIT PAS (MUST NOT) proposer ces transitions à la consultation de cet impact.
-Source : décision K1 du porteur du projet, 2026-11-19 (P-13, PI-3) ; invariant INV-C3 de la conception du changement archivé `2026-11-20-automatiser-chaine-veille`. Statut : [PROPOSITION].
+Source : décision K1 du porteur du projet, 2026-11-19 (P-13, PI-3) ; invariant INV-C3 de la conception du changement archivé `2026-11-20-automatiser-chaine-veille`. Statut : [EXIGENCE].
 
 #### Scenario: COR-18-S1 Impact résolu sans composant
 - **GIVEN** un impact `résolu` par le système avec le motif `COMPOSANT_RETIRE` et un membre `CONTRIBUTEUR` de l'espace du projet
@@ -77,7 +77,7 @@ Source : décision K1 du porteur du projet, 2026-11-19 (P-13, PI-3) ; invariant 
 
 ### Requirement: COR-19 Une seule transition appliquée depuis un même état
 Le système DOIT (MUST) n'appliquer qu'une seule de deux demandes de transition concurrentes qui portent sur le même impact lu dans le même état, et refuser l'autre par une réponse 409 `TRANSITION_INTERDITE` qui nomme les transitions possibles depuis l'état atteint ; il NE DOIT PAS (MUST NOT) historiser la demande refusée.
-Source : conception du changement archivé `2026-11-20-automatiser-chaine-veille` (« Transactions, concurrence et idempotence ») ; revue du 2026-12-24. Statut : [PROPOSITION].
+Source : conception du changement archivé `2026-11-20-automatiser-chaine-veille` (« Transactions, concurrence et idempotence ») ; revue du 2026-12-24. Statut : [EXIGENCE].
 
 #### Scenario: COR-19-S1 Deux confirmations simultanées
 - **GIVEN** un impact `ouvert` et deux membres `CONTRIBUTEUR` de l'espace du projet
