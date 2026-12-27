@@ -4,28 +4,28 @@
 
 ## Contexte technique
 
-Motivation : voir `proposal.md`. [EXISTANT] Le comportement décrit par le delta est déjà en place ; aucun test n'a été exécuté pour ce relevé, qui repose sur la lecture du code et des tests. Les chemins sont relatifs à `argos-server/src/main/java/io/argos/`, sauf mention contraire.
+Motivation : voir `proposal.md`. [EXISTANT] Le comportement décrit par le delta est déjà en place ; ce relevé repose sur la lecture du code ; les tests cités le prouvent (« Stratégie de vérification »). Les chemins sont relatifs à `argos-server/src/main/java/io/argos/`, sauf mention contraire.
 
-| Exigence | Fait | Preuve dans le code | Test existant |
+| Exigence | Fait | Preuve dans le code | Test |
 |---|---|---|---|
-| RAD-01 | version obligatoire pour ADOPT, refus sur le champ `versionRecommandee` | `catalog/standard/SaisieStandard.java:49-51` | `catalog/standard/SaisieStandardTest#rad01S2JustificationManquante` |
+| RAD-01 | version obligatoire pour ADOPT, refus sur le champ `versionRecommandee` | `catalog/standard/SaisieStandard.java:49-51` | `catalog/standard/SaisieStandardTest#rad01S3AdoptSansVersion` |
 | RAD-02, RAD-13, RAD-14 | non-membre : refus `NON_MEMBRE` (404) ; membre d'un autre rôle : refus `ROLE_INSUFFISANT` (403) ; les deux journalisés | `api/security/Access.java:47-53`, `59-61`, `72-77`, `97-104` | `chain/RadarStandardsTest#rad02S1Lecteur` |
 | RAD-03 | horizon `30j` : du jour courant au jour courant plus 30 jours ; `6m` : plus 6 mois ; `1a` : plus 1 an ; autre valeur : 400 sur `horizon` | `api/RadarResource.java:185-193`, `releaseradar/CalendrierSorties.java:23` | `chain/RadarStandardsTest#rad03S1Horizon30Jours` |
-| RAD-03 | une échéance est retenue du premier au dernier jour de la fenêtre, bornes incluses | `releaseradar/CalendrierEndoflife.java:147-148` | aucun aux bornes |
-| RAD-04 | jours de rappel : ceux de l'espace, sinon `[30, 7, 0]` | `alerting/RappelsRadar.java:60`, `211-214` | `chain/RadarStandardsTest#rappelsParametrablesParEspace` |
+| RAD-03 | une échéance est retenue du premier au dernier jour de la fenêtre, bornes incluses | `releaseradar/CalendrierEndoflife.java:147-148` | `chain/RadarBornesEtRefusTest#rad03BornesDesHorizons` |
+| RAD-04 | jours de rappel : ceux de l'espace, sinon `[30, 7, 0]` | `alerting/RappelsRadar.java:60`, `211-214` | `chain/RadarStandardsTest#rad04S4JoursReglesParLEspace` |
 | RAD-04 | un rappel n'est calculé que pour une échéance datée du jour courant plus un jour de rappel | `alerting/RappelsRadar.java:143-155`, `impact/RadarProjets.java:209-211` | `chain/RadarStandardsTest#rad04S1RappelAJ30` |
-| RAD-04 | les échéances de nature `CORRECTIF` sont écartées des rappels ; le radar les présente (RAD-03) | `impact/RadarProjets.java:209-210`, `releaseradar/CalendrierSorties.java:26`, `releaseradar/CalendrierEndoflife.java:138-140` | aucun |
+| RAD-04 | les échéances de nature `CORRECTIF` sont écartées des rappels ; le radar les présente (RAD-03) | `impact/RadarProjets.java:209-210`, `releaseradar/CalendrierSorties.java:26`, `releaseradar/CalendrierEndoflife.java:138-140` | `chain/RadarBornesEtRefusTest#rad04S7CorrectifNonRappele` |
 | RAD-04 | un rappel par membre de l'espace, une seule fois par échéance et jour de rappel (clé `cle_radar`) | `alerting/RappelsRadar.java:237-241`, `282-284` | `chain/RadarStandardsTest#rad04S1RappelAJ30` |
 | RAD-05 | dette dès que la fin de support n'est pas postérieure au jour courant | `impact/RadarProjets.java:188` | `chain/RadarStandardsTest#rad05S1VersionPlusMaintenue` |
 | RAD-06 | annonce seulement si le statut ou la version recommandée d'une entrée existante change | `catalog/standard/ReferentielEspace.java:201-206` | `chain/RadarStandardsTest#rad06S1PassageEnHold` |
-| RAD-06 | aucune annonce si aucun projet de l'espace n'utilise la technologie | `impact/RadarProjets.java:241-248` | aucun |
+| RAD-06 | aucune annonce si aucun projet de l'espace n'utilise la technologie | `impact/RadarProjets.java:241-248` | `chain/RadarBornesEtRefusTest#rad06S4TechnologieSansProjet` |
 | RAD-09 | commandes « Accepter » et « Refuser » pour l'administrateur ; le refus du serveur s'affiche, la liste n'est pas relue | `argos-ui/src/contenu/SuggestionsEnAttente.vue`, `argos-ui/src/views/RadarView.vue` (`decider`) | `argos-ui/tests/vues/radar.spec.ts` |
 | RAD-11 | l'IHM affiche les jours du plus lointain au jour même, refuse une saisie qui n'est pas une suite d'entiers et laisse le serveur juger des bornes | `argos-ui/src/contenu/espaces.ts` (`libelleRappels`, `joursDeSaisie`), `argos-ui/src/views/espace/RappelsJours.vue` (`enregistrer`) | `argos-ui/tests/vues/espaces.spec.ts`, `argos-ui/tests/espaces.test.mjs` |
-| RAD-12 | 1 à 10 valeurs (compte avant retrait des doublons), chacune de 0 à 365 ; doublons retirés ; tri du plus lointain au plus proche ; refus `DONNEE_INVALIDE` sur `rappelsJours` | `regintel/EcheancesReglementaires.java:42-44`, `168-181` | `chain/RadarStandardsTest.java:367-370` |
-| RAD-12 | la validation précède l'écriture : un refus ne modifie rien | `alerting/RappelsRadar.java:198-208` | aucun sur l'état conservé |
-| RAD-13 | lecture par un membre, remplacement par l'administrateur | `api/RadarResource.java:227-229`, `241-245` | `chain/RadarStandardsTest.java:177-178`, `366` |
-| RAD-14 | décision `ACCEPTER` ou `REJETER`, autre valeur : 400 sur `decision` ; administrateur seulement | `api/RadarResource.java:166-175` | `chain/RadarStandardsTest#rad02S2SuggestionDeLIa` |
-| RAD-14 | acceptation appliquée avec l'origine `SUGGESTION` ; suggestion qui n'est plus en attente : `SUGGESTION_DECIDEE` ; suggestion absente de l'espace : introuvable | `catalog/standard/ReferentielEspace.java:147-170`, `251-258` | `chain/RadarStandardsTest#rad02S2SuggestionDeLIa` |
+| RAD-12 | 1 à 10 valeurs (compte avant retrait des doublons), chacune de 0 à 365 ; doublons retirés ; tri du plus lointain au plus proche ; refus `DONNEE_INVALIDE` sur `rappelsJours` | `regintel/EcheancesReglementaires.java:42-44`, `168-181` | `chain/RadarBornesEtRefusTest#rad12BornesDesJoursDeRappel`, `chain/RadarStandardsTest#rad04S4JoursReglesParLEspace` |
+| RAD-12 | la validation précède l'écriture : un refus ne modifie rien | `alerting/RappelsRadar.java:198-208` | `chain/RadarBornesEtRefusTest#rad12BornesDesJoursDeRappel` |
+| RAD-13 | lecture par un membre, remplacement par l'administrateur | `api/RadarResource.java:227-229`, `241-245` | `chain/RadarStandardsTest#rad02S1Lecteur`, `rad04S4JoursReglesParLEspace`, `chain/RadarBornesEtRefusTest#rad13AppelantDUnAutreEspace` |
+| RAD-14 | décision `ACCEPTER` ou `REJETER`, autre valeur : 400 sur `decision` ; administrateur seulement | `api/RadarResource.java:166-175` | `chain/RadarStandardsTest#rad02S2SuggestionDeLIa`, `chain/RadarBornesEtRefusTest#rad14S4DecisionInconnue` |
+| RAD-14 | acceptation appliquée avec l'origine `SUGGESTION` ; suggestion qui n'est plus en attente : `SUGGESTION_DECIDEE` ; suggestion absente de l'espace : introuvable | `catalog/standard/ReferentielEspace.java:147-170`, `251-258` | `chain/RadarStandardsTest#rad02S2SuggestionDeLIa`, `chain/RadarBornesEtRefusTest#rad14S7SuggestionDUnAutreEspace` |
 
 ## Exigences couvertes
 
@@ -199,7 +199,7 @@ Non applicable — le changement n'écrit aucun mécanisme.
 - **Choix** : RAD-03 reçoit un scénario au terme de chaque horizon et un autre le lendemain, un au jour courant et un à la veille ; RAD-05 un à la veille, un au jour et un au lendemain de la fin de support ; RAD-12 un à chaque borne de nombre et de valeur.
 - **Justification** : la revue relève ces bornes comme non couvertes (constat b).
 - **Alternatives écartées** : un scénario qui réunit la borne et son dépassement, comme RAD-03-S1 — un échec ne dirait pas laquelle est fausse.
-- **Compromis** : RAD-03 passe de 1 à 11 scénarios ; un test paramétré peut les porter.
+- **Compromis** : RAD-03 passe de 1 à 11 scénarios ; un seul test, `rad03BornesDesHorizons`, porte les huit bornes.
 - **ADR** : non : décision locale.
 
 ### D3 — La décision sur une suggestion reçoit son exigence serveur
@@ -227,17 +227,17 @@ Non applicable — le changement n'écrit aucun mécanisme.
 
 ## Écarts code / tests / specs / documentation
 
-Voir `proposal.md`, « Écarts constatés » : aide de la saisie laissée telle quelle (Q-5), horizon par défaut sans exigence, preuves partielles de trois tests, absence de test pour RAD-04-S7 et RAD-12-S9. Les correctifs non rappelés et le compte des valeurs avant le retrait des doublons sont inscrits dans RAD-04 et RAD-12 (D4).
+Voir `proposal.md`, « Écarts constatés » : aide de la saisie laissée telle quelle (Q-5), horizon par défaut sans exigence. Les correctifs non rappelés et le compte des valeurs avant le retrait des doublons sont inscrits dans RAD-04 et RAD-12 (D4).
 
 ## Stratégie de vérification
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| RAD-01-S3 | unitaire | `catalog/standard/SaisieStandardTest` | écrit, à scinder (tâche 1.1) |
-| RAD-02-S3, RAD-03-S10, S11, RAD-04-S2 à S5, RAD-05-S2 à S6, RAD-06-S2, S3, RAD-12-S1, RAD-13-S1, S2, RAD-14-S1, S3, S5 | intégration, application démarrée et base réelle | `chain/RadarStandardsTest` | écrits, à renommer ou à compléter (groupe 1) |
-| RAD-02-S4, RAD-03-S2 à S9, RAD-04-S6, S7, RAD-06-S4, S5, RAD-12-S2 à S9, RAD-13-S3, S4, RAD-14-S2, S4, S6, S7 | intégration, application démarrée et base réelle | `chain/RadarStandardsTest` | à écrire (groupe 2) |
-| RAD-09-S3, S4, RAD-11-S4, S5 | composant de l'IHM (Vitest) | `argos-ui/tests/vues/radar.spec.ts`, `argos-ui/tests/vues/espaces.spec.ts` | à écrire (groupe 2) |
-| RAD-09-S5 | composant de l'IHM (Vitest) | `argos-ui/tests/vues/radar.spec.ts` | écrit, à renommer et à compléter (tâche 1.7) |
+| RAD-01-S3 | unitaire | `catalog/standard/SaisieStandardTest` | écrit : `rad01S3AdoptSansVersion` |
+| RAD-02-S3, RAD-03-S10, S11, RAD-04-S2 à S5, RAD-05-S2 à S6, RAD-06-S2, S3, RAD-12-S1, RAD-13-S1, S2, RAD-14-S1, S3, S5 | intégration, application démarrée et base réelle | `chain/RadarStandardsTest` | écrits (groupe 1) |
+| RAD-02-S4, RAD-03-S2 à S9, RAD-04-S6, S7, RAD-06-S4, S5, RAD-12-S2 à S9, RAD-13-S3, S4, RAD-14-S2, S4, S6, S7 | intégration, application démarrée et base réelle | `chain/RadarBornesEtRefusTest` | écrits (groupe 2) |
+| RAD-09-S3, S4, RAD-11-S4, S5 | composant de l'IHM (Vitest) | `argos-ui/tests/vues/radar.spec.ts`, `argos-ui/tests/vues/espaces.spec.ts` | écrits (groupe 2) |
+| RAD-09-S5 | composant de l'IHM (Vitest) | `argos-ui/tests/vues/radar.spec.ts` | écrit (tâche 1.7) |
 
 ## Documentation durable impactée
 

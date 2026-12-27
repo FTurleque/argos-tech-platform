@@ -2,19 +2,17 @@ package io.argos.chain;
 
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.charset.StandardCharsets;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -25,32 +23,23 @@ import java.util.concurrent.CountDownLatch;
 import jakarta.inject.Inject;
 
 import org.awaitility.Awaitility;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.argos.alerting.EnvoiAlertes;
 import io.argos.alerting.RappelsRadar;
-import io.argos.catalog.standard.ReferentielEspace;
-import io.argos.catalog.sujet.CataloguesDeTest;
 import io.argos.commun.ErreurBase;
 import io.argos.horloge.LectureHeure;
 import io.argos.impact.RadarProjets;
-import io.argos.inventory.InventoryService;
-import io.argos.inventory.ProjectDirectory;
 import io.argos.releaseradar.ClientEndoflife;
 import io.argos.releaseradar.CyclesDeVie;
 import io.argos.execution.ExecuteurEvenements;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.argos.testsupport.Api;
-import io.argos.testsupport.Asynchrone;
-import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.Pannes;
 import io.argos.testsupport.RadarFixtures;
 import io.argos.testsupport.RadarFixtures.Cycle;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.Substitution;
-import io.argos.testsupport.TestDb;
 import io.argos.commun.ContexteBase;
 import io.argos.commun.ContexteBase.Contexte;
 import io.quarkus.mailer.Mail;
@@ -58,7 +47,6 @@ import io.quarkus.mailer.MockMailbox;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
-import io.restassured.response.ValidatableResponse;
 
 /**
  * Référentiel des standards et radar des sorties (changement {@code construire-radar-et-standards},
@@ -68,43 +56,16 @@ import io.restassured.response.ValidatableResponse;
  */
 @QuarkusTest
 @QuarkusTestResource(StubServer.class)
-class RadarStandardsTest {
+class RadarStandardsTest extends AppuiRadarStandards {
 
-    private static final String SPRING = "pkg:maven/org.springframework.boot/spring-boot";
-    private static final String BIBLIO = "pkg:npm/biblio-ui";
-    private static final String POSTGRES = "pkg:generic/postgresql";
     private static final String ANNONCE = "AnnonceStandard";
     private static final Duration ATTENTE_MAX = Duration.ofSeconds(30);
-
-    @Inject
-    TestDb baseDeTest;
 
     @Inject
     ContexteBase base;
 
     @Inject
-    ReferentielEspace referentiel;
-
-    @Inject
-    RadarProjets radar;
-
-    @Inject
-    RappelsRadar rappels;
-
-    @Inject
-    ProjectDirectory projets;
-
-    @Inject
-    Clock horloge;
-
-    @Inject
-    InventoryService inventaires;
-
-    @Inject
     MockMailbox mailbox;
-
-    @Inject
-    Asynchrone asynchrone;
 
     @Inject
     ExecuteurEvenements evenements;
@@ -120,30 +81,6 @@ class RadarStandardsTest {
 
     @Inject
     ClientEndoflife clientEndoflife;
-
-    private UUID espace;
-    private UUID compteAdmin;
-    private UUID compteLecteur;
-    private UUID compteExterieur;
-
-    private Substitution sansSujets;
-
-    @BeforeEach
-    void preparer() {
-        // Ces scénarios portent sur le référentiel de l'espace : les produits des fiches de sujets n'y sont pas synchronisés.
-        sansSujets = Substitution.remplacer(radar, "sujets", CataloguesDeTest.vide());
-        baseDeTest.reset();
-        espace = Api.nouvelEspace("nina", "Radar de Nina");
-        Api.ajouterMembre("nina", espace.toString(), "paul", "LECTEUR");
-        compteAdmin = Api.compte("nina");
-        compteLecteur = Api.compte("paul");
-        compteExterieur = Api.compte("marc");
-    }
-
-    @AfterEach
-    void retablirLesSujets() {
-        sansSujets.close();
-    }
 
     // ------------------------------------------------------------------ RAD-01
 
@@ -166,18 +103,21 @@ class RadarStandardsTest {
 
     // ------------------------------------------------------------------ RAD-02
 
-    /** RAD-02-S1 : un lecteur ne modifie pas le référentiel (403 journalisé) ; un non-membre reçoit 404. */
+    /**
+     * RAD-02-S1 : un lecteur ne modifie pas le référentiel (403 journalisé) ; RAD-02-S3 : un non-membre reçoit 404 à la
+     * lecture, refus journalisé ; RAD-13-S2 : un lecteur ne remplace pas les jours de rappel, qui restent 30, 7 et 0.
+     */
     @Test
     void rad02S1Lecteur() {
         enregistrer("nina", saisie(SPRING, "Spring Boot", "ADOPT", "3.5", "Socle", "Validé", "2027-06-30", null)).statusCode(200);
-        long refus = baseDeTest.count("SELECT count(*) FROM refus_acces");
+        long refus = refusJournalises();
 
         enregistrer("paul", saisie(SPRING, "Spring Boot", "HOLD", null, "Socle", "Abandon", "2027-06-30", null))
                 .statusCode(403).body("code", equalTo("INTERDIT"));
-        Api.enTantQue("paul").contentType(ContentType.JSON).body(Map.of("rappelsJours", List.of(3)))
-                .put(chemin("/parametres")).then().statusCode(403);
+        regler("paul", List.of(3)).statusCode(403);
         Api.enTantQue("marc").get(chemin("/standards")).then().statusCode(404);
-        assertEquals(refus + 3, baseDeTest.count("SELECT count(*) FROM refus_acces"));
+        assertEquals(refus + 3, refusJournalises());
+        Api.enTantQue("nina").get(chemin("/parametres")).then().statusCode(200).body("rappelsJours", equalTo(List.of(30, 7, 0)));
         Api.enTantQue("nina").get(chemin("/standards")).then().body("[0].statut", equalTo("ADOPT"));
     }
 
@@ -204,7 +144,11 @@ class RadarStandardsTest {
         assertEquals("ADOPT", baseDeTest.string("SELECT statut FROM standard_technologie"));
     }
 
-    /** RAD-02-S2 : la suggestion de l'IA reste en attente, statut inchangé ; seul un administrateur l'applique. */
+    /**
+     * RAD-02-S2 : la suggestion de l'IA reste en attente, statut inchangé ; seul un administrateur l'applique. RAD-14-S5 : un
+     * lecteur reçoit 403, sans effet ; RAD-14-S1 : acceptée, elle s'applique avec l'origine SUGGESTION ; RAD-14-S3 : déjà
+     * décidée, elle est refusée en 409.
+     */
     @Test
     void rad02S2SuggestionDeLIa() {
         enregistrer("nina", saisie(POSTGRES, "PostgreSQL", "ADOPT", "14", "DBA", "Version courante", "2027-06-30", "postgresql"))
@@ -218,22 +162,27 @@ class RadarStandardsTest {
                 .body("items[0].origine", equalTo("IA")).body("items[0].statut", equalTo("HOLD"));
         Api.enTantQue("paul").get(chemin("/standards")).then().body("[0].statut", equalTo("ADOPT"));
 
-        Api.enTantQue("paul").contentType(ContentType.JSON).body(Map.of("decision", "ACCEPTER"))
-                .post(chemin("/suggestions/" + suggestion + "/decision")).then().statusCode(403);
-        Api.enTantQue("nina").contentType(ContentType.JSON).body(Map.of("decision", "ACCEPTER"))
-                .post(chemin("/suggestions/" + suggestion + "/decision")).then().statusCode(200)
+        decider("paul", suggestion, "ACCEPTER").statusCode(403);
+        assertEquals("EN_ATTENTE", baseDeTest.string("SELECT etat FROM standard_suggestion WHERE id = ?", suggestion));
+        Api.enTantQue("paul").get(chemin("/standards")).then().body("[0].statut", equalTo("ADOPT"));
+        decider("nina", suggestion, "ACCEPTER").statusCode(200)
                 .body("items[0].etat", equalTo("ACCEPTEE")).body("enAttente", equalTo(0));
         Api.enTantQue("paul").get(chemin("/standards")).then().body("[0].statut", equalTo("HOLD"))
                 .body("[0].responsable", equalTo("DBA"));
         Api.enTantQue("paul").queryParam("cle", POSTGRES).get(chemin("/standards/historique")).then()
                 .body("items", hasSize(2)).body("items[0].origine", equalTo("SUGGESTION"));
-        Api.enTantQue("nina").contentType(ContentType.JSON).body(Map.of("decision", "REJETER"))
-                .post(chemin("/suggestions/" + suggestion + "/decision")).then().statusCode(409);
+        decider("nina", suggestion, "REJETER").statusCode(409).body("code", equalTo("SUGGESTION_DECIDEE"));
+        assertEquals("ACCEPTEE", baseDeTest.string("SELECT etat FROM standard_suggestion WHERE id = ?", suggestion));
+        Api.enTantQue("paul").get(chemin("/standards")).then().body("[0].statut", equalTo("HOLD"));
     }
 
     // ------------------------------------------------------------------ RAD-06
 
-    /** RAD-06-S1 : une bibliothèque de deux projets passe en HOLD : leurs utilisateurs reçoivent l'annonce et sa justification. */
+    /**
+     * RAD-06-S1 : une bibliothèque de deux projets passe en HOLD : leurs utilisateurs reçoivent l'annonce et sa justification.
+     * RAD-06-S2 : la création n'est pas annoncée ; RAD-06-S3 : le membre d'un autre espace, dont un projet utilise la même
+     * bibliothèque, ne reçoit rien et son projet n'est pas cité.
+     */
     @Test
     void rad06S1PassageEnHold() {
         UUID projetPortail = projet(espace, "Portail agent", BIBLIO + "@2.1.0");
@@ -265,7 +214,10 @@ class RadarStandardsTest {
 
     // ------------------------------------------------------------------ RAD-03 et connecteur
 
-    /** RAD-03-S1 : une sortie dans 10 jours et une fin de support dans 166 jours : seule la sortie à 30 jours. */
+    /**
+     * RAD-03-S1 : une sortie dans 10 jours et une fin de support dans 166 jours : seule la sortie à 30 jours. RAD-03-S10 : un
+     * horizon inconnu est refusé sur le champ {@code horizon} ; RAD-03-S11 : un non-membre reçoit 404, refus journalisé.
+     */
     @Test
     void rad03S1Horizon30Jours() {
         LocalDate aujourdhui = LectureHeure.jour(horloge);
@@ -285,8 +237,11 @@ class RadarStandardsTest {
                 .body("sources[0].etat", equalTo("A_JOUR"));
         Api.enTantQue("paul").queryParam("horizon", "6m").get(chemin("/echeances")).then().statusCode(200)
                 .body("echeances", hasSize(2)).body("echeances[1].nature", equalTo("FIN_DE_SUPPORT"));
-        Api.enTantQue("paul").queryParam("horizon", "10ans").get(chemin("/echeances")).then().statusCode(400);
-        Api.enTantQue("marc").get(chemin("/echeances")).then().statusCode(404);
+        Api.enTantQue("paul").queryParam("horizon", "10ans").get(chemin("/echeances")).then().statusCode(400)
+                .body("attribut", equalTo("horizon")).body("echeances", nullValue());
+        long refus = refusJournalises();
+        Api.enTantQue("marc").get(chemin("/echeances")).then().statusCode(404).body("echeances", nullValue());
+        assertEquals(refus + 1, refusJournalises());
     }
 
     /** Contrat du connecteur : chemin v1, lecture tolérante, échec conservant les cycles, produit invalide jamais demandé. */
@@ -328,7 +283,10 @@ class RadarStandardsTest {
 
     // ------------------------------------------------------------------ RAD-04
 
-    /** RAD-04-S1 : fin de support dans 30 jours d'une technologie utilisée : rappel aux utilisateurs du projet, une seule fois. */
+    /**
+     * RAD-04-S1 : fin de support dans 30 jours d'une technologie utilisée : rappel aux utilisateurs du projet, une seule fois.
+     * RAD-04-S2 : aucun rappel à J-29 ; RAD-04-S3 : un rappel à J-7, puis à J0 ; RAD-04-S5 : aucun doublon au rejeu du jour.
+     */
     @Test
     void rad04S1RappelAJ30() {
         LocalDate jour = LocalDate.of(2027, 3, 1);
@@ -360,14 +318,16 @@ class RadarStandardsTest {
         assertEquals(6, baseDeTest.count("SELECT count(*) FROM alerte WHERE nature = 'RAPPEL'"));
     }
 
-    /** Q-1 : jours de rappel paramétrables par espace, J-30, J-7 et J0 par défaut. */
+    /**
+     * Q-1, RAD-04-S4 : un espace réglé à J-15 et J-2 n'a pas de rappel à J-30 et en a un à J-15 ; RAD-13-S1 : un lecteur lit
+     * 30, 7 et 0 sans réglage enregistré ; RAD-12-S1 : les doublons saisis sont retirés sans refus.
+     */
     @Test
-    void rappelsParametrablesParEspace() {
+    void rad04S4JoursReglesParLEspace() {
         Api.enTantQue("paul").get(chemin("/parametres")).then().statusCode(200).body("rappelsJours", equalTo(List.of(30, 7, 0)));
-        Api.enTantQue("nina").contentType(ContentType.JSON).body(Map.of("rappelsJours", List.of(400)))
-                .put(chemin("/parametres")).then().statusCode(400).body("attribut", equalTo("rappelsJours"));
-        Api.enTantQue("nina").contentType(ContentType.JSON).body(Map.of("rappelsJours", List.of(2, 15, 15)))
-                .put(chemin("/parametres")).then().statusCode(200).body("rappelsJours", equalTo(List.of(15, 2)));
+        regler("nina", List.of(400)).statusCode(400).body("attribut", equalTo("rappelsJours"));
+        regler("nina", List.of(2, 15, 15)).statusCode(200).body("rappelsJours", equalTo(List.of(15, 2)));
+        Api.enTantQue("paul").get(chemin("/parametres")).then().statusCode(200).body("rappelsJours", equalTo(List.of(15, 2)));
 
         LocalDate jour = LocalDate.of(2027, 3, 1);
         RadarFixtures.publier("spring-boot", RadarFixtures.reponse("spring-boot",
@@ -381,7 +341,11 @@ class RadarStandardsTest {
 
     // ------------------------------------------------------------------ RAD-05
 
-    /** RAD-05-S1 : Portail agent utilise PostgreSQL 14 ; fin de support atteinte : dette de version avec la version standard. */
+    /**
+     * RAD-05-S1 : Portail agent utilise PostgreSQL 14 ; fin de support atteinte : dette de version avec la version standard.
+     * RAD-05-S2 : aucune dette la veille ; RAD-05-S3 : dette le jour même ; RAD-05-S4 : pas de seconde dette le lendemain ;
+     * RAD-05-S5 : aucune dette pour la version encore supportée de Back-office ; RAD-05-S6 : 404 pour un non-membre.
+     */
     @Test
     void rad05S1VersionPlusMaintenue() {
         RadarFixtures.publier("postgresql", RadarFixtures.reponse("postgresql",
@@ -568,42 +532,6 @@ class RadarStandardsTest {
     }
 
     // ------------------------------------------------------------------ outils
-
-    private String chemin(String suffixe) {
-        return "/api/v1/radar/espaces/" + espace + suffixe;
-    }
-
-    /** Enregistre l'entrée puis attend la fin de son annonce, asynchrone (RAD-07-S4, ARCH-0053). */
-    private ValidatableResponse enregistrer(String utilisateur, Map<String, Object> corps) {
-        ValidatableResponse reponse = enregistrerSansAttendre(utilisateur, corps);
-        asynchrone.attendre();
-        return reponse;
-    }
-
-    private ValidatableResponse enregistrerSansAttendre(String utilisateur, Map<String, Object> corps) {
-        return Api.enTantQue(utilisateur).contentType(ContentType.JSON).body(corps).put(chemin("/standards")).then();
-    }
-
-    private static Map<String, Object> saisie(String cle, String libelle, String statut, String version, String responsable,
-            String justification, String dateRevue, String produit) {
-        Map<String, Object> champs = new HashMap<>();
-        champs.put("cle", cle);
-        champs.put("libelle", libelle);
-        champs.put("statut", statut);
-        champs.put("versionRecommandee", version);
-        champs.put("responsable", responsable);
-        champs.put("justification", justification);
-        champs.put("dateRevue", dateRevue);
-        champs.put("produitCycleVie", produit);
-        return champs;
-    }
-
-    private UUID projet(UUID espaceId, String nom, String purl) {
-        UUID id = projets.create(espaceId, nom, null, null);
-        inventaires.importSbom(id, Fixtures.cyclonedx("1.6", Instant.now().minus(1, ChronoUnit.DAYS).toString(),
-                List.<String[]>of(new String[] {"c0", purl}), List.of("c0")).getBytes(StandardCharsets.UTF_8), "ci");
-        return id;
-    }
 
     private static long compter(java.sql.Connection connexion, String sql) throws java.sql.SQLException {
         try (PreparedStatement requete = connexion.prepareStatement(sql); ResultSet resultat = requete.executeQuery()) {

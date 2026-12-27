@@ -544,6 +544,34 @@ describe('page d’un espace : rappels du radar', () => {
   })
 })
 
+describe('page d’un espace : saisie des rappels du radar', () => {
+  test('RAD-11-S4 : des doublons saisis sont enregistrés sans refus', async () => {
+    const { wrapper, appels } = await ouvrir({ ...lectures(), [`PUT ${RAPPELS}`]: { corps: { rappelsJours: [15, 2] } } }, 'radar')
+
+    await wrapper.get('#rappels-jours').setValue('15, 2, 15')
+    await soumettre(wrapper, '[data-formulaire="rappels"]')
+
+    expect(appelsVers(appels, 'PUT', RAPPELS)[0].corps).toEqual({ rappelsJours: [15, 2, 15] })
+    expect(texte(wrapper, '[data-champ="rappels"]')).toBe('J-15, J-2')
+    expect(texte(wrapper, '[data-annonce-rappels]')).toBe('Rappels enregistrés.')
+    expect(wrapper.find('[data-erreur="action-rappels"]').exists()).toBe(false)
+  })
+
+  test('RAD-11-S5 : une saisie qui n’est pas une suite d’entiers n’est pas envoyée', async () => {
+    const { wrapper, appels } = await ouvrir(lectures(), 'radar')
+
+    await wrapper.get('#rappels-jours').setValue('sept')
+    await soumettre(wrapper, '[data-formulaire="rappels"]')
+
+    expect(texte(wrapper, '[data-erreur="action-rappels"]')).toBe(
+      'Saisissez des nombres de jours entiers, séparés par des virgules.',
+    )
+    expect(appelsVers(appels, 'PUT', RAPPELS)).toHaveLength(0)
+    expect(wrapper.get<HTMLInputElement>('#rappels-jours').element.value).toBe('sept')
+    expect(texte(wrapper, '[data-champ="rappels"]')).toBe('J-30, J-7, J0')
+  })
+})
+
 describe('page d’un espace : nom et départ', () => {
   test('ACC-21 : le nom renvoyé par le serveur remplace le titre', async () => {
     const { wrapper, appels } = await ouvrir({ ...lectures(), [`PUT ${BASE}/nom`]: { corps: { ...ATELIER, nom: 'Atelier Java' } } })

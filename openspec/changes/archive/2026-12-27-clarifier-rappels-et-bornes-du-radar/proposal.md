@@ -71,22 +71,20 @@ Non applicable — aucune capacité créée.
 | RAD-04 nomme « une sortie ou une fin de support » ; les correctifs ne sont pas rappelés | [DÉCISION] | décision du porteur du projet, 2026-12-24, même section (second tableau, exigence contredite par le code) ; `argos-server/src/main/java/io/argos/impact/RadarProjets.java:209-211` |
 | Bornes des jours de rappel validées : 1 à 10 valeurs, de 0 à 365 ; compte avant le retrait des doublons | [DÉCISION] | décision du porteur du projet, 2026-12-24, même section (second tableau, autres limites du code ; recommandation de Q-1 suivie) ; `argos-server/src/main/java/io/argos/regintel/EcheancesReglementaires.java:168-181` |
 | Constats traités | [EXISTANT] | [revue](/docs/specifications/revue-2026-12-24.md), section « radar-standards » |
-| Valeurs par défaut et validation des jours de rappel | [EXISTANT] | `RappelsRadar.RAPPELS_PAR_DEFAUT`, `EcheancesReglementaires#valider` ; `chain/RadarStandardsTest#rappelsParametrablesParEspace` |
-| Bornes des horizons, refus d'un horizon inconnu | [EXISTANT] | `RadarResource#echeances` ; `chain/RadarStandardsTest#rad03S1Horizon30Jours` |
+| Valeurs par défaut et validation des jours de rappel | [EXISTANT] | `RappelsRadar.RAPPELS_PAR_DEFAUT`, `EcheancesReglementaires#valider` ; `chain/RadarStandardsTest#rad04S4JoursReglesParLEspace` |
+| Bornes des horizons, refus d'un horizon inconnu | [EXISTANT] | `RadarResource#echeances` ; `chain/RadarStandardsTest#rad03S1Horizon30Jours`, `chain/RadarBornesEtRefusTest#rad03BornesDesHorizons` |
 | Fin de support atteinte dès son jour | [EXISTANT] | `RadarProjets#enregistrerDettes` ; `chain/RadarStandardsTest#rad05S1VersionPlusMaintenue` |
-| Décision sur une suggestion et ses refus | [EXISTANT] | `ReferentielEspace#decider`, `RadarResource#decider` ; `chain/RadarStandardsTest#rad02S2SuggestionDeLIa` |
+| Décision sur une suggestion et ses refus | [EXISTANT] | `ReferentielEspace#decider`, `RadarResource#decider` ; `chain/RadarStandardsTest#rad02S2SuggestionDeLIa`, `chain/RadarBornesEtRefusTest#rad14S2Rejet` |
 | Refus 404 du non-membre, 403 du rôle insuffisant | [EXIGENCE] | SEC-0055 (Accepté) ; `Access#member`, `Access#administrator` |
 
 Les lignes de code de chaque preuve sont dans `design.md`, « Contexte technique ».
 
 ## Écarts constatés
 
-- La spec de référence dit dans RAD-04 « une échéance du radar » et RAD-03 compte les correctifs parmi les échéances ; le code ne rappelle que les sorties et les fins de support (`argos-server/src/main/java/io/argos/impact/RadarProjets.java:210`). Le delta de RAD-04 lève l'écart sur décision du porteur du projet, 2026-12-24 (Q-2) ; aucun test ne prouve qu'un correctif n'est pas rappelé (RAD-04-S7, tâche 2.11).
-- Le nombre de valeurs (10 au plus) se compte avant le retrait des doublons (`argos-server/src/main/java/io/argos/regintel/EcheancesReglementaires.java:169`) : onze valeurs dont un doublon sont refusées. Ce refus est gardé (décision du porteur du projet, 2026-12-24, Q-1) et décrit par RAD-12-S9 ; aucun test ne le prouve (tâche 2.5).
+- La spec de référence dit dans RAD-04 « une échéance du radar » et RAD-03 compte les correctifs parmi les échéances ; le code ne rappelle que les sorties et les fins de support (`argos-server/src/main/java/io/argos/impact/RadarProjets.java:210`). Le delta de RAD-04 lève l'écart sur décision du porteur du projet, 2026-12-24 (Q-2) ; `chain/RadarBornesEtRefusTest#rad04S7CorrectifNonRappele` le prouve (RAD-04-S7).
+- Le nombre de valeurs (10 au plus) se compte avant le retrait des doublons (`argos-server/src/main/java/io/argos/regintel/EcheancesReglementaires.java:169`) : onze valeurs dont un doublon sont refusées. Ce refus est gardé (décision du porteur du projet, 2026-12-24, Q-1) et décrit par RAD-12-S9 ; `chain/RadarBornesEtRefusTest#rad12BornesDesJoursDeRappel` le prouve.
 - L'aide de la saisie de l'IHM annonce « De 1 à 10 nombres distincts » (`argos-ui/src/views/espace/RappelsJours.vue`), alors qu'une saisie avec doublons est acceptée : le texte est laissé (décision du porteur du projet, 2026-12-24, Q-5) ; l'écart reste consigné.
 - `GET …/echeances` sans paramètre vaut l'horizon `30j`, et le paramètre est lu sans tenir compte de la casse ni des espaces (`argos-server/src/main/java/io/argos/api/RadarResource.java:185-193`) : aucune exigence ne le dit, la revue ne le relève pas.
-- Preuves partielles, détaillées dans `tasks.md` : `chain/RadarStandardsTest#rad03S1Horizon30Jours` vérifie le code 400 d'un horizon inconnu sans vérifier le champ nommé ; `chain/RadarStandardsTest#rad02S2SuggestionDeLIa` vérifie le 409 sans vérifier le code `SUGGESTION_DECIDEE` ; aucun test ne porte sur le rejet d'une suggestion depuis la vue radar.
-- La fiche et le registre ne citent pas ce changement tant que ses tâches 3.1 et 3.2 ne sont pas faites : `node scripts/verifier-docs.mjs` le signale (RI-5, RI-10).
 
 ## Impact
 
