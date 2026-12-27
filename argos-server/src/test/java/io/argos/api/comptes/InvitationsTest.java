@@ -45,6 +45,8 @@ class InvitationsTest {
     /** ACC-05-S1 : invité comme lecteur, l'utilisateur accepte et voit l'espace en lecture seule. */
     @Test
     void invitationAccepteeDonneUnAccesEnLectureSeule() {
+        // La liste des invitations reçues est paginée, les plus anciennes d'abord : celles des autres tests rempliraient la page.
+        baseDeTest.reset();
         String atelier = Api.creerEspace("alice", "Atelier");
         String invitation = Api.inviter("alice", atelier, "Erin@Argos.test", "LECTEUR");
 
