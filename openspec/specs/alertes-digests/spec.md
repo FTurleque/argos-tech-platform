@@ -158,8 +158,8 @@ Source : AUD-SEC-04 (/docs/project/audits/2026-11-21/findings.md) ; ALR-06 ; SEC
 - **AND** après sa reconnexion avec un jeton qui déclare son adresse vérifiée, les e-mails suivants partent à cette adresse
 
 ### Requirement: ALR-09 Liens des alertes vers des vues de l'IHM
-Le système DOIT (MUST) construire chaque lien d'une alerte, d'un résumé ou d'un rappel à partir de l'adresse publique de la plateforme, au format d'adresse de l'IHM, vers une vue existante : le signal, le radar de l'espace, l'opportunité ou la fiche réglementaire (REG-14) concernés ; un lien NE DOIT PAS (MUST NOT) viser un chemin que l'IHM ne sert pas.
-Source : AUD-ARC-22 ; ALR-06 ; SEC-0057 ; REG-14 (porteur, 2026-12-13). Statut : [EXIGENCE].
+Le système DOIT (MUST) construire chaque lien d'une alerte, d'un résumé ou d'un rappel depuis l'adresse publique de la plateforme, vers une vue que l'IHM sert : signal, radar de l'espace, opportunité ou fiche réglementaire. Seule exception : le rappel d'une opportunité DOIT (MUST) viser l'adresse officielle de l'appel quand elle est connue (ART-04).
+Source : AUD-ARC-22 ; ALR-06 ; SEC-0057 ; REG-14 ; porteur, 2026-12-13 et 2026-12-27. Statut : [EXIGENCE].
 
 #### Scenario: ALR-09-S1 Lien d'un signal
 - **GIVEN** l'adresse publique `https://argos.example` et une alerte sur le signal S
@@ -169,7 +169,7 @@ Source : AUD-ARC-22 ; ALR-06 ; SEC-0057 ; REG-14 (porteur, 2026-12-13). Statut :
 
 #### Scenario: ALR-09-S2 Liens du radar et des opportunités
 - **GIVEN** la même adresse publique
-- **WHEN** un rappel du radar de l'espace E ou un rappel d'opportunité O est produit
+- **WHEN** un rappel du radar de l'espace E ou le rappel d'une opportunité O sans adresse officielle est produit
 - **THEN** le lien vaut `https://argos.example/#/espaces/E/radar` ou `https://argos.example/#/profils/artiste/opportunites/O`
 
 #### Scenario: ALR-09-S3 Gabarits couverts par l'IHM
@@ -186,6 +186,11 @@ Source : AUD-ARC-22 ; ALR-06 ; SEC-0057 ; REG-14 (porteur, 2026-12-13). Statut :
 - **GIVEN** l'adresse publique `https://argos.example/` et une alerte sur le signal S
 - **WHEN** l'alerte est produite
 - **THEN** le lien de son élément vaut `https://argos.example/#/signaux/S`, sans barre oblique doublée
+
+#### Scenario: ALR-09-S6 Rappel d'une opportunité dont l'adresse officielle est connue
+- **GIVEN** une opportunité collectée avec l'adresse `https://www.culture.gouv.fr/AAP-J7`
+- **WHEN** le rappel de sa date limite est produit
+- **THEN** le lien de son élément vaut `https://www.culture.gouv.fr/AAP-J7`
 
 ### Requirement: ALR-10 Évaluation des alertes en un nombre fixe de requêtes
 Le système DOIT (MUST) évaluer les règles d'alerte des impacts publiés d'un signal en un nombre de requêtes indépendant du nombre de membres des espaces touchés et de leurs canaux, et DOIT (MUST) laisser la diffusion des alertes créées à la tâche planifiée d'envoi, sans changer les alertes ni les résumés produits (ALR-01 à ALR-08).
