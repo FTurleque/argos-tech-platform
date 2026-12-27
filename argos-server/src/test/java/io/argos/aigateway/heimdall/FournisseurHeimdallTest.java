@@ -29,6 +29,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.aigateway.FournisseurModele;
+import io.argos.aigateway.FournisseurModele.PanneComptee;
 import io.argos.aigateway.FournisseurModele.RefusAvantInference;
 import io.argos.commun.http.LectureTropLongue;
 import io.argos.testsupport.JournalCapture;
@@ -214,7 +215,8 @@ class FournisseurHeimdallTest {
         fournisseur.delai = DELAI_COURT;
         serveur.programmer(RESUMES, Stub.retenue(200, REPONSE, Map.of()));
 
-        assertThrows(HttpTimeoutException.class, () -> fournisseur.executer(requete()));
+        assertInstanceOf(HttpTimeoutException.class,
+                assertThrows(PanneComptee.class, () -> fournisseur.executer(requete())).getCause());
         serveur.liberer();
 
         assertEquals(1, serveur.received(RESUMES).size(), "un délai dépassé n'est pas rejoué : HEIMDALL a pu commencer");
@@ -251,7 +253,7 @@ class FournisseurHeimdallTest {
         assertTrue(serveur.received("/ailleurs").isEmpty());
     }
 
-    /** HEIMDALL arrêté : connexion refusée, panne ordinaire que la passerelle sait ne pas avoir atteint le modèle. */
+    /** HEIMDALL arrêté : connexion refusée, panne comptée (aucun refus prononcé) dont la cause reste lisible. */
     @Test
     void heimdallArreteDonneUneConnexionRefusee() throws Exception {
         int portFerme;
@@ -261,7 +263,11 @@ class FournisseurHeimdallTest {
         FournisseurHeimdall arrete = nouveau("http://127.0.0.1:" + portFerme, Optional.of(JETON), DELAI_LONG);
         arrete.initialiser();
 
-        assertThrows(ConnectException.class, () -> arrete.executer(requete()));
+        PanneComptee panne = assertThrows(PanneComptee.class, () -> arrete.executer(requete()));
+
+        assertInstanceOf(ConnectException.class, panne.getCause());
+        assertFalse(panne.toString().contains(JETON), panne.toString());
+        assertFalse(panne.toString().contains(TEXTE_SENTINELLE), panne.toString());
     }
 
     /** Un message au-delà du texte maximal de HEIMDALL est refusé sans rien envoyer : le quota est rendu. */
@@ -312,8 +318,9 @@ class FournisseurHeimdallTest {
     void configurationIncompleteOuDangereuseRefuseeAuDemarrage() {
         for (String adresse : List.of("ftp://heimdall.test", "http://utilisateur:secret@heimdall.test", "heimdall.test",
                 "http://heimdall.test?cle=1", "http://heimdall.test#x")) {
-            assertThrows(IllegalStateException.class, () -> nouveau(adresse, Optional.of(JETON), DELAI_LONG).initialiser(),
-                    adresse);
+            IllegalStateException refus = assertThrows(IllegalStateException.class,
+                    () -> nouveau(adresse, Optional.of(JETON), DELAI_LONG).initialiser(), adresse);
+            assertTrue(refus.getMessage().contains("argos.ia.heimdall.url invalide"), refus.getMessage());
         }
         for (Optional<String> jeton : List.of(Optional.<String>empty(), Optional.of(""), Optional.of("   "))) {
             IllegalStateException refus = assertThrows(IllegalStateException.class,

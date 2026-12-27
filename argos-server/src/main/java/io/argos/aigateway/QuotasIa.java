@@ -30,7 +30,7 @@ import io.argos.horloge.LectureHeure;
  * et ceux de l'espace et du compte imputés, chacun seulement s'il est sous sa limite : deux demandes
  * simultanées ne peuvent pas dépasser une limite. Seuls les appels transmis au fournisseur sont
  * comptés : un refus de classification ne consomme rien, et une réservation est rendue
- * ({@link #liberer}) quand le fournisseur n'a pas pu être joint.
+ * ({@link #liberer}) quand Ollama n'a pas pu être joint ou que HEIMDALL refuse la demande avant l'inférence.
  */
 @ApplicationScoped
 public class QuotasIa {

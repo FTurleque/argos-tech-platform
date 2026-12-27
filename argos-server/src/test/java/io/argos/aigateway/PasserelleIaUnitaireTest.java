@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.ConnectException;
+import java.net.UnknownHostException;
 import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
 import java.nio.channels.UnresolvedAddressException;
@@ -554,6 +555,21 @@ class PasserelleIaUnitaireTest extends MontagePasserelleIa {
         assertEquals(ReponseIa.Issue.INDISPONIBLE,
                 passerelle.demander(resume(UUID.randomUUID(), EntreeIa.publique("titre", "Avis"))).issue());
         assertEquals(1, quotas.restitutions);
+    }
+
+    /** Une panne déclarée comptée garde la réservation, même causée par une connexion impossible (HEIMDALL, BE-0052). */
+    @Test
+    void reservationGardeeApresUnePanneComptee() {
+        for (IOException cause : List.of(new ConnectException("refus"), new HttpConnectTimeoutException("délai de connexion"),
+                new IOException(new UnresolvedAddressException()), new UnknownHostException("heimdall"))) {
+            fournisseur.panne = new FournisseurModele.PanneComptee("aucune réponse de HEIMDALL", cause);
+
+            assertEquals(ReponseIa.Issue.INDISPONIBLE,
+                    passerelle.demander(resume(UUID.randomUUID(), EntreeIa.publique("titre", "Avis"))).issue());
+            assertEquals(PasserelleIa.EtatFournisseur.INJOIGNABLE, passerelle.etatFournisseur());
+        }
+
+        assertEquals(0, quotas.restitutions, "aucun refus antérieur à l'inférence : la réservation reste comptée");
     }
 
     /** Un refus du fournisseur antérieur à toute inférence rend la réservation et répond « indisponible » (T05). */

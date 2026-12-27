@@ -93,7 +93,7 @@ flowchart LR
 
     subgraph Z4["Zone 4 — services du porteur"]
         OLL["«Container»<br/>Ollama local"]
-        HEIMDALL["«Software System»<br/>HEIMDALL<br/>PROPOSITION"]
+        HEIMDALL["«Software System»<br/>HEIMDALL, facultatif"]
         SMTP["«Component»<br/>Relais SMTP DSM"]
     end
 

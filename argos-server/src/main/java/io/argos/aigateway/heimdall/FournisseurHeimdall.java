@@ -47,8 +47,10 @@ import io.quarkus.runtime.StartupEvent;
  * <p>Une demande part une seule fois : aucune répétition, même après un délai dépassé ou une connexion coupée, car
  * HEIMDALL a pu commencer l'inférence. Les refus que HEIMDALL prononce avant toute inférence (400, 401, 403, 413, 415, 422,
  * 429) lèvent {@link RefusAvantInference}, dont la passerelle rend le quota ; les autres statuts et les réponses
- * illisibles lèvent une {@link IOException} ordinaire. Le délai d'attente dépasse l'échéance totale de HEIMDALL, qui
- * répond lui-même 504 : ARGOS reçoit alors une réponse au lieu d'abandonner un travail en cours. Ce délai borne la
+ * illisibles lèvent une {@link IOException} ordinaire. Un échange sans réponse (connexion refusée ou trop lente, adresse
+ * introuvable, délai dépassé) lève {@link PanneComptee} : HEIMDALL n'a prononcé aucun refus, le quota reste compté.
+ * Le délai d'attente dépasse l'échéance totale de HEIMDALL, qui répond lui-même 504 : ARGOS reçoit alors une réponse
+ * au lieu d'abandonner un travail en cours. Ce délai borne la
  * demande entière : l'attente des en-têtes puis la lecture du corps, dont le reste est interrompu par
  * {@link LectureBornee} ({@code LectureTropLongue}) si le serveur s'arrête après les en-têtes.
  *
@@ -202,7 +204,7 @@ public class FournisseurHeimdall implements FournisseurModele {
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(corps), StandardCharsets.UTF_8))
                 .build();
         long debutNanos = System.nanoTime();
-        HttpResponse<InputStream> reponse = client.send(requete, HttpResponse.BodyHandlers.ofInputStream());
+        HttpResponse<InputStream> reponse = envoyer(requete, correlation);
         byte[] octets;
         try (InputStream flux = reponse.body()) {
             int statut = reponse.statusCode();
@@ -212,6 +214,15 @@ public class FournisseurHeimdall implements FournisseurModele {
             octets = LectureBornee.octets(flux, TAILLE_MAX_REPONSE, delai.minusNanos(System.nanoTime() - debutNanos));
         }
         return new Reponse(json.writeValueAsString(sortie(octets, correlation)), MODELE_TRACE, 0, 0, BigDecimal.ZERO);
+    }
+
+    /** Envoie la demande une fois ; un échange sans réponse est une panne comptée, qui garde l'erreur du client en cause. */
+    private HttpResponse<InputStream> envoyer(HttpRequest requete, String correlation) throws IOException, InterruptedException {
+        try {
+            return client.send(requete, HttpResponse.BodyHandlers.ofInputStream());
+        } catch (IOException erreur) {
+            throw new PanneComptee("aucune réponse de HEIMDALL (corrélation " + correlation + ")", erreur);
+        }
     }
 
     /** Objet {@code output} de la réponse ; un corps illisible n'est jamais cité, ni par son texte ni par la cause. */

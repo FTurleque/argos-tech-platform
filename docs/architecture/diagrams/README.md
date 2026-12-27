@@ -65,7 +65,7 @@ Largeur et taille du texte sont une convention de relecture, sans contrôle auto
 | D-26 | flowchart | événements entre modules : qui publie, qui observe | `arc42/08-concepts-transverses.md` §8.9 |
 | D-27 | UML classDiagram | collecte d'une source d'avis (ports `AdvisoryFeed` et `AdvisorySink`) et socle des clients de sources externes | `arc42/05-vue-blocs.md` §5.6 |
 | D-28 | UML classDiagram | contrôle de l'appelant et ouverture d'une transaction sous RLS (`Access`, `ContexteBase`, `Jdbc`) | `arc42/05-vue-blocs.md` §5.6 |
-| D-29 | UML classDiagram | passerelle IA : étapes d'une demande et fournisseurs de modèle | `arc42/08-concepts-transverses.md` §8.8 |
+| D-29 | UML classDiagram | passerelle IA : étapes d'une demande, contrat du fournisseur de modèle (`Requete`, `RefusAvantInference`, `PanneComptee`) et choix entre Ollama et HEIMDALL | `arc42/08-concepts-transverses.md` §8.8 |
 | D-30 | C4 Component | couches de l'IHM `argos-ui` | `arc42/05-vue-blocs.md` §5.1 |
 | D-31 | C4 Component | processus du client desktop, pont et canaux | `arc42/05-vue-blocs.md` §5.1 |
 | D-32 | flowchart | intégration continue et publication du client desktop | `arc42/08-concepts-transverses.md` §8.11 |
@@ -78,7 +78,7 @@ Le collecteur RSS/Atom et web intégré (BE-0028) n'ajoute aucun diagramme d'arc
 
 La recherche plein texte et les vues enregistrées (changement `rechercher-et-filtrer`) n'ajoutent aucun diagramme d'architecture : DF-RCH-1 ([`recherche-veille`](../../specifications/recherche-veille.md#df-rch-1--une-recherche-filtrée)) décrit l'ordre des droits, des mots et des filtres.
 
-La passerelle IA (changement `encadrer-appels-ia`, BE-0029 accepté) a ses classes en D-29 ; DC-1 du changement décrit les vérifications qui précèdent et suivent un appel, DF-IAG-1 ([`passerelle-ia`](../../specifications/passerelle-ia.md#df-iag-1--un-résumé-est-il-produit-)) les cas où un élément reçoit un résumé ; les modules qui l'emploient figurent dans le tableau des modules partagés d'arc42 §5.2.
+La passerelle IA (changement `encadrer-appels-ia`, BE-0029 accepté) a ses classes en D-29 ; DC-1 du changement décrit les vérifications qui précèdent et suivent un appel, DF-IAG-1 ([`passerelle-ia`](../../specifications/passerelle-ia.md#df-iag-1--un-résumé-est-il-produit-)) les cas où un élément reçoit un résumé, DF-IAG-6 et DF-IAG-7 le choix du fournisseur et l'échange avec HEIMDALL ; les modules qui l'emploient figurent dans le tableau des modules partagés d'arc42 §5.2.
 
 Le profil de veille `artiste` (changement `ajouter-profil-artiste`) n'ajoute aucun diagramme d'architecture : ses composants sont décrits par le tableau de `arc42/05-vue-blocs.md` §5.4.2, DF-ART-1 ([`profil-artiste`](../../specifications/profil-artiste.md#df-art-1--un-appel-est-il-proposé-à-lartiste-)) et DC-1 du changement décrivent le rapprochement d'un appel.
 

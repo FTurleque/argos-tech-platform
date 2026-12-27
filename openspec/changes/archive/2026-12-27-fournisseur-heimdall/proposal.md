@@ -9,7 +9,8 @@
 - `FournisseurModele.Requete` porte le nom de la tâche ; `FournisseurModele.nom` prend la tâche en paramètre, pour nommer dans le journal le fournisseur qui l'a servie.
 - Nouveau fournisseur `FournisseurHeimdall` (`io.argos.aigateway.heimdall`) : message de la demande en `text`, schéma de la tâche en `responseSchema`, jeton porteur de la configuration, corrélation aléatoire en en-tête, lecture de `output` resérialisé pour `ValidationSortie`.
 - Nouveau `FournisseurModeleParTache`, injecté dans `PasserelleIa` : HEIMDALL pour les trois résumés quand `argos.ia.heimdall.active` vaut `true`, Ollama pour tout le reste.
-- `FournisseurModele.RefusAvantInference` : la passerelle rend le quota pour les refus 400, 401, 403, 413, 415, 422 et 429 de HEIMDALL, antérieurs à l'inférence.
+- `FournisseurModele.RefusAvantInference` : la passerelle rend le quota pour les refus 400, 401, 403, 413, 415, 422 et 429 de HEIMDALL, antérieurs à l'inférence, et pour un message de plus de 12 000 caractères, non envoyé.
+- `FournisseurModele.PanneComptee` : HEIMDALL injoignable ou sans réponse dans le délai, le quota reste compté.
 - Propriétés `argos.ia.heimdall.active` (`false`), `.url` (`http://127.0.0.1:8085`), `.jeton`, `.delai` (`PT40S`, supérieur aux 30 s de HEIMDALL).
 - **Aucune rupture de contrat** : ni REST, ni MCP, ni base ; le journal des appels reçoit le fournisseur `HEIMDALL` (colonne existante).
 
@@ -32,8 +33,8 @@ Non applicable — la capacité `passerelle-ia` porte ces comportements.
 ### Exclu
 
 - Les quatre tâches qui gardent leurs consignes ; toute bascule distante ; tout repli automatique d'un fournisseur sur l'autre.
-- La qualification de l'adresse d'écoute de HEIMDALL face à un ARGOS en conteneur : elle relève de la tâche H-10 du dépôt HEIMDALL.
-- Qualification sur l'installation du porteur (recette).
+- La qualification de l'adresse d'écoute de HEIMDALL face à un ARGOS en conteneur : elle relève de la tâche H-10 du dépôt HEIMDALL ; les hôtes joints en clair relèvent du changement `heimdall-reseau-interne`.
+- Recette sur l'installation du porteur : tâche 2.4 de [`recetter-deploiement-nas-et-postes`](/openspec/changes/recetter-deploiement-nas-et-postes/tasks.md).
 
 ## Sources et preuves
 

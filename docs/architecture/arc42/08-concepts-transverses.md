@@ -377,7 +377,7 @@ Retour arrière : les migrations ne sont pas réversibles automatiquement (DATA-
 
 Tous les appels runtime passent par l’AI Gateway : quotas, prompts versionnés, schémas de sortie, audit et plafond.
 
-Passerelle `io.argos.aigateway` (changement `encadrer-appels-ia`, fiche [`passerelle-ia`](../../specifications/passerelle-ia.md)) : fournisseur local Ollama (`argos.ia.ollama.url`, modèle `qwen2.5:1.5b` par défaut, remplaçable par tâche), retenu par [BE-0029](../adr/BE-0029-passerelle-ia-ollama-local.md) (Accepté), qui remplace ADR-0004 ; coût nul. Chaque demande passe, dans l'ordre, par le refus des entrées CONFIDENTIAL ou RESTRICTED, le refus des secrets et le masquage des données personnelles, la réservation sur le plafond journalier de l'instance (1 000 appels) le quota journalier de l'espace imputé (100 appels) et celui du compte pour ses demandes explicites (20 appels), rendue si le modèle n'a pas pu être joint, l'appel avec le prompt versionné (données entre balises `<donnees>`, séparées des consignes) et une sortie bornée en jetons (`argos.ia.jetons-sortie-max`), puis la validation de la sortie par le schéma de la tâche et par un contrôle de langue qui rejette un texte hors alphabet latin, rédigé en anglais, sans marque de français ou recopié de l'entrée. Le journal `ia_appel` trace modèle, version du prompt, jetons, coût, empreinte des entrées et issue, sans copie des données. Tout contenu produit porte la mention « produit par l'IA » et ses sources. Sans Ollama joignable, chaque demande est refusée comme indisponible et Argos fonctionne en mode déterministe. [EXIGENCE — [BE-0052](../adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md)] Un fournisseur HEIMDALL (`argos.ia.heimdall.active`, `false` par défaut) sert les seules tâches `resume-alerte`, `resume-actualite` et `resume-avis` ; les autres tâches et toutes les tâches, HEIMDALL désactivé, passent par Ollama. Une demande part une fois, sans repli sur Ollama ; le quota est rendu pour un refus antérieur à l'inférence (400, 401, 403, 413, 415, 422, 429) et reste compté pour toute autre issue. L'adresse est en `http` vers la boucle locale ou un hôte déclaré par `argos.ia.heimdall.hotes-http`, en `https` sinon ; la lecture de la réponse des deux fournisseurs est bornée par le délai de la demande (`LectureBornee`, changement `heimdall-reseau-interne`).
+Passerelle `io.argos.aigateway` (changement `encadrer-appels-ia`, fiche [`passerelle-ia`](../../specifications/passerelle-ia.md)) : fournisseur local Ollama (`argos.ia.ollama.url`, modèle `qwen2.5:1.5b` par défaut, remplaçable par tâche), retenu par [BE-0029](../adr/BE-0029-passerelle-ia-ollama-local.md) (Accepté), qui remplace ADR-0004 ; coût nul. Chaque demande passe, dans l'ordre, par le refus des entrées CONFIDENTIAL ou RESTRICTED, le refus des secrets et le masquage des données personnelles, la réservation sur le plafond journalier de l'instance (1 000 appels) le quota journalier de l'espace imputé (100 appels) et celui du compte pour ses demandes explicites (20 appels), rendue si Ollama n'a pas pu être joint, l'appel avec le prompt versionné (données entre balises `<donnees>`, séparées des consignes) et une sortie bornée en jetons (`argos.ia.jetons-sortie-max`), puis la validation de la sortie par le schéma de la tâche et par un contrôle de langue qui rejette un texte hors alphabet latin, rédigé en anglais, sans marque de français ou recopié de l'entrée. Le journal `ia_appel` trace modèle, version du prompt, jetons, coût, empreinte des entrées et issue, sans copie des données. Tout contenu produit porte la mention « produit par l'IA » et ses sources. Sans Ollama joignable, chaque demande est refusée comme indisponible et Argos fonctionne en mode déterministe. [EXIGENCE — [BE-0052](../adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md)] Un fournisseur HEIMDALL (`argos.ia.heimdall.active`, `false` par défaut) sert les seules tâches `resume-alerte`, `resume-actualite` et `resume-avis` ; les autres tâches et toutes les tâches, HEIMDALL désactivé, passent par Ollama. Une demande part une fois, sans repli sur Ollama ; le quota est rendu pour un refus antérieur à l'inférence (400, 401, 403, 413, 415, 422, 429, ou message de plus de 12 000 caractères, non envoyé) et reste compté pour toute autre issue, connexion impossible comprise (DF-IAG-6, DF-IAG-7). L'adresse est en `http` vers la boucle locale ou un hôte déclaré par `argos.ia.heimdall.hotes-http`, en `https` sinon ; la lecture de la réponse des deux fournisseurs est bornée par le délai de la demande (`LectureBornee`, changement `heimdall-reseau-interne`).
 
 #### D-29 — Classes de la passerelle IA
 
@@ -398,6 +398,7 @@ classDiagram
     }
     class FournisseurModele {
         <<interface>>
+        +nom(tache) String
         4. executer(Requete) Reponse
     }
     class ValidationSortie {
@@ -406,9 +407,25 @@ classDiagram
     class JournalAppelsIa {
         6. module audit
     }
+    class Requete {
+        <<record>>
+        +String tache
+        +String message
+        +Map schema
+    }
+    class RefusAvantInference {
+        <<IOException>>
+        quota rendu
+    }
+    class PanneComptee {
+        <<IOException>>
+        quota compté
+    }
     class FournisseurModeleParTache
     class FournisseurOllama
-    class FournisseurHeimdall
+    class FournisseurHeimdall {
+        +actif() boolean
+    }
 
     PasserelleIa --> RegistrePrompts
     PasserelleIa --> FiltreDonnees
@@ -416,12 +433,15 @@ classDiagram
     PasserelleIa --> FournisseurModele
     PasserelleIa --> ValidationSortie
     PasserelleIa --> JournalAppelsIa
+    FournisseurModele ..> Requete
+    FournisseurModele ..> RefusAvantInference : lève
+    FournisseurModele ..> PanneComptee : lève
     FournisseurModele <|.. FournisseurModeleParTache
     FournisseurModeleParTache --> FournisseurOllama
-    FournisseurModeleParTache --> FournisseurHeimdall : PROPOSITION
+    FournisseurModeleParTache --> FournisseurHeimdall
 ```
 
-Les numéros donnent l'ordre des étapes d'une demande acceptée ; un refus, à n'importe quelle étape, arrête la demande et rend une `ReponseIa` sans contenu. `FournisseurOllama` et `FournisseurHeimdall` réalisent aussi `FournisseurModele`. Les appelants sont `ResumeIaPasserelle` (`alerting`), `AnalyseComplementaireIa` et `SuggestionsRadar` (`impact`), `AnalyseIa` (`regintel`), `ResumesIaActualites` (`signal`) et `ProductionResumes`, qui produit les résumés de veille en arrière-plan. Ajouter un usage de l'IA, c'est publier un prompt dans `RegistrePrompts` et traiter le refus : aucun appelant ne dépend d'une réponse.
+Les numéros donnent l'ordre des étapes d'une demande acceptée ; un refus, à n'importe quelle étape, arrête la demande et rend une `ReponseIa` sans contenu. `FournisseurModeleParTache` choisit d'après la tâche que porte `Requete` et d'après `actif()` ; `nom(tache)` donne au journal le fournisseur qui l'a servie. `FournisseurOllama` et `FournisseurHeimdall` réalisent aussi `FournisseurModele` ; seul le second lève `RefusAvantInference`, dont la passerelle rend le quota, et `PanneComptee`, une demande restée sans réponse dont le quota reste compté. `Requete` porte aussi le modèle, les consignes et la borne de jetons, omis ici. Les appelants sont `ResumeIaPasserelle` (`alerting`), `AnalyseComplementaireIa` et `SuggestionsRadar` (`impact`), `AnalyseIa` (`regintel`), `ResumesIaActualites` (`signal`) et `ProductionResumes`, qui produit les résumés de veille en arrière-plan. Ajouter un usage de l'IA, c'est publier un prompt dans `RegistrePrompts` et traiter le refus : aucun appelant ne dépend d'une réponse.
 
 ## 8.9 Messaging
 
