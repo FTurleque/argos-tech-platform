@@ -136,7 +136,7 @@ Les occurrences de « Profil » qui nomment la page sont dans `ChoixProfils.vue`
 
 ## Écarts code / tests / specs / documentation
 
-La capture `profils.webp` du guide montre encore l'ancien titre jusqu'à sa régénération.
+Aucun écart : la capture `profils.webp` du guide montre le titre « Profils ».
 
 ## Stratégie de vérification
 

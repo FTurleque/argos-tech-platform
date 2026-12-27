@@ -28,12 +28,13 @@ Aucune.
 
 - Le texte de PRF-19 et le titre de la page.
 - Les fiches, commentaires et titres de tests qui nomment la page.
+- La capture `profils.webp` du guide utilisateur.
 
 ### Exclu
 
 - Le libellé « Profil » de la liste d'un abonnement (ABO-14) et le libellé « Profil affiché » de la barre (PRF-22) : ils désignent un seul profil.
 - Les adresses `#/profil`, `#/veille/profils` et `#/profils/artiste`, inchangées.
-- La capture `profils.webp` du guide et la maquette Figma, à régénérer à part.
+- La maquette Figma, à régénérer à part.
 
 ## Acteurs et parties prenantes
 
