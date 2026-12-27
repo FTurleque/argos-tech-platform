@@ -230,6 +230,10 @@ lisible_sans_cle() {
   ARCHIVE_EXAMINEE="$1"
   gzip -t "$ARCHIVE_EXAMINEE" 2>/dev/null || grep -qa "CREATE TABLE" "$ARCHIVE_EXAMINEE"
 }
+lisible_par_nobody() {
+  FICHIER_LU="$1"
+  su -s /bin/sh nobody -c "cat '$FICHIER_LU' > /dev/null 2>&1"
+}
 somme_valide() {
   ARCHIVE_SOMMEE="$1"
   (cd "$SAUVEGARDES" && sha256sum -c "$(basename "$ARCHIVE_SOMMEE").sha256" >/dev/null 2>&1)
@@ -240,7 +244,8 @@ sortie_contient() {
 }
 aucun_partiel() { ! ls "$SAUVEGARDES"/*.partiel >/dev/null 2>&1; }
 code_non_nul() { ! "$@"; }
-# Conteneurs témoins au nom des services argos et keycloak, sans leur image ni leurs ports : une restauration les arrête
+# Conteneurs témoins au nom des services argos et keycloak, sans leur image, leurs ports ni leurs montages (la source de
+# keycloak, absente de la copie, serait créée par le démon au nom de root) : une restauration les arrête
 # comme les vrais. Compose lit compose.override.yaml de lui-même, dans restaurer-base.sh aussi.
 demarrer_temoins() {
   IMAGE_TEMOIN=$(docker inspect --format '{{.Config.Image}}' "$($COMPOSE ps -q postgres)")
@@ -254,6 +259,7 @@ demarrer_temoins() {
     init: true
     entrypoint: ["sleep", "infinity"]
     ports: !reset []
+    volumes: !reset []
     healthcheck: !reset null
 TEMOIN
   done
@@ -316,8 +322,15 @@ if modes_posix; then
   verifier "archive keycloak en 0600" test "$(mode_de "$SAUVEGARDES/keycloak-$HORODATAGE.sql.gz.age")" = 600
   verifier "dossier en 0700" test "$(mode_de "$SAUVEGARDES")" = 700
   if [ "$(id -u)" = 0 ] && command -v su >/dev/null 2>&1; then
-    verifier "EXP-03-S2 : lecture refusée au compte nobody" \
-      code_non_nul su -s /bin/sh nobody -c "cat '$ARCHIVE_ARGOS' > /dev/null 2>&1"
+    # Le dossier jetable, fermé par mktemp, s'ouvre au passage le temps du contrôle : seules les permissions posées par la
+    # sauvegarde refusent alors la lecture, ce que montre un fichier voisin que nobody lit.
+    chmod 711 "$DOSSIER"
+    VOISIN=$(mktemp "$(dirname "$SAUVEGARDES")/voisin.XXXXXX")
+    chmod 644 "$VOISIN"
+    verifier "EXP-03-S2 : fichier voisin lisible par le compte nobody" lisible_par_nobody "$VOISIN"
+    verifier "EXP-03-S2 : lecture refusée au compte nobody" code_non_nul lisible_par_nobody "$ARCHIVE_ARGOS"
+    rm -f "$VOISIN"
+    chmod 700 "$DOSSIER"
   else
     echo "  non vérifié : EXP-03-S2, lecture par un autre compte (essai à lancer en root)"
     NON_VERIFIES=$((NON_VERIFIES + 1))
