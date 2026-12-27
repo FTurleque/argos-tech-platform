@@ -426,8 +426,8 @@ class CorrelationTest {
     void cor06S4SbomSansDateDeGenerationNiveauProbable() {
         HorlogeReglable horloge = horlogeFixee();
         UUID project = projectWithSbom(spaceA, "app", null, LIB + "@1.2.0");
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM inventory WHERE project_id = '" + project
-                + "' AND source_date IS NULL"), "aucune date de génération enregistrée");
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM inventory WHERE project_id = ? AND source_date IS NULL", project),
+                "aucune date de génération enregistrée");
         horloge.avancer(Duration.ofDays(1));
 
         assertEquals("PROBABLE", niveauApresPublication(project));
@@ -447,7 +447,7 @@ class CorrelationTest {
     /** Niveau de l'impact créé par un avis dont le PURL et la plage correspondent au composant du projet. */
     private String niveauApresPublication(UUID project) {
         publish("GHSA-SEUIL", LIB, "0", "1.3.0");
-        return baseDeTest.string("SELECT level FROM project_impact WHERE project_id = '" + project + "'");
+        return baseDeTest.string("SELECT level FROM project_impact WHERE project_id = ?", project);
     }
 
     @Test
@@ -455,7 +455,7 @@ class CorrelationTest {
         UUID projetA = projectWithSbom(spaceA, "a", fresh(), LIB + "@1.2.0");
         UUID projetB = projectWithSbom(spaceB, "b", fresh(), LIB + "@1.1.0");
         UUID signal = publish("GHSA-SPACES", LIB, "0", "1.3.0");
-        UUID impactB = baseDeTest.uuid("SELECT id FROM project_impact WHERE project_id = '" + projetB + "'");
+        UUID impactB = baseDeTest.uuid("SELECT id FROM project_impact WHERE project_id = ?", projetB);
 
         Api.enTantQue("alice")
                 .when().get("/api/v1/signals/" + signal + "/impacts")
@@ -467,8 +467,8 @@ class CorrelationTest {
                 .then().statusCode(404).extract().asString();
         assertTrue(!body.contains(projetB.toString()) && !body.contains("GHSA-SPACES"), "le refus ne révèle rien de l'impact");
         UUID alice = Api.compte("alice");
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = '" + alice
-                + "' AND ressource = 'GET /api/v1/impacts/" + impactB + "' AND motif = 'NON_MEMBRE' AND horodatage IS NOT NULL"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = ? AND ressource = ?"
+                + " AND motif = 'NON_MEMBRE' AND horodatage IS NOT NULL", alice, "GET /api/v1/impacts/" + impactB));
         given().when().get("/api/v1/signals/" + signal + "/impacts").then().statusCode(401);
     }
 
@@ -477,7 +477,7 @@ class CorrelationTest {
     void cor08S3ImpactInexistantSansRefusJournalise() {
         UUID projetB = projectWithSbom(spaceB, "b", fresh(), LIB + "@1.1.0");
         publish("GHSA-INCONNU", LIB, "0", "1.3.0");
-        UUID impactB = baseDeTest.uuid("SELECT id FROM project_impact WHERE project_id = '" + projetB + "'");
+        UUID impactB = baseDeTest.uuid("SELECT id FROM project_impact WHERE project_id = ?", projetB);
         Api.enTantQue("alice")
                 .when().get("/api/v1/impacts/" + impactB).then().statusCode(404);
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces"), "l'impact d'un autre espace est un refus");
@@ -497,7 +497,7 @@ class CorrelationTest {
         UUID projetA = projectWithSbom(spaceA, "a", fresh(), LIB + "@1.2.0");
         UUID projetB = projectWithSbom(spaceB, "b", fresh(), LIB + "@1.1.0");
         UUID signal = publish("GHSA-RLS-APP", LIB, "0", "1.3.0");
-        UUID impactB = baseDeTest.uuid("SELECT id FROM project_impact WHERE project_id = '" + projetB + "'");
+        UUID impactB = baseDeTest.uuid("SELECT id FROM project_impact WHERE project_id = ?", projetB);
         UUID alice = Api.compte("alice");
         Set<UUID> perimetreErrone = Set.of(spaceA, spaceB);
 

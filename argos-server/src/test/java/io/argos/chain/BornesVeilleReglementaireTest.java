@@ -61,10 +61,10 @@ class BornesVeilleReglementaireTest extends AppuiVeilleReglementaire {
 
     @AfterEach
     void retirerLesComptesPoses() {
-        String poses = " IN (SELECT id FROM compte WHERE sujet_oidc LIKE '" + PREFIXE_COMPTES + "%')";
-        baseDeTest.exec("DELETE FROM expert_domaine WHERE compte_id" + poses);
-        baseDeTest.exec("DELETE FROM appartenance WHERE compte_id" + poses);
-        baseDeTest.exec("DELETE FROM compte WHERE id" + poses);
+        String poses = PREFIXE_COMPTES + "%";
+        baseDeTest.exec("DELETE FROM expert_domaine WHERE compte_id IN (SELECT id FROM compte WHERE sujet_oidc LIKE ?)", poses);
+        baseDeTest.exec("DELETE FROM appartenance WHERE compte_id IN (SELECT id FROM compte WHERE sujet_oidc LIKE ?)", poses);
+        baseDeTest.exec("DELETE FROM compte WHERE sujet_oidc LIKE ?", poses);
     }
 
     // ------------------------------------------------------------------ REG-16 : domaines d'un espace

@@ -364,7 +364,7 @@ class DefenseEnProfondeurTest {
 
         assertEquals("DERNIER_ADMINISTRATEUR", code);
         assertEquals(java.util.List.of(erin.id() + ":ADMINISTRATEUR"), baseDeTest.strings(
-                "SELECT compte_id || ':' || role FROM appartenance WHERE espace_id = '" + espace + "'"), "un seul départ est appliqué");
+                "SELECT compte_id || ':' || role FROM appartenance WHERE espace_id = ?", espace), "un seul départ est appliqué");
     }
 
     /** ACC-20 : le changement de rôle d'un membre qui vient de partir répond « membre inconnu », sans erreur imprévue. */
@@ -408,7 +408,7 @@ class DefenseEnProfondeurTest {
 
         assertEquals("INVITATION_INACTIVE", code);
         assertEquals(java.util.List.of(erin.id() + ":LECTEUR"), baseDeTest.strings("SELECT compte_id || ':' || role FROM appartenance"
-                + " WHERE espace_id = '" + espace + "' AND compte_id = '" + erin.id() + "'"), "une seule appartenance est créée");
+                + " WHERE espace_id = ? AND compte_id = ?", espace, erin.id()), "une seule appartenance est créée");
     }
 
     /** ACC-05 : deux invitations au même espace acceptées ensemble ; la seconde apprend que la personne est déjà membre. */

@@ -108,17 +108,17 @@ class SujetsResourceTest {
     /** SUJ-02-S1 : les dix sujets de départ, triés par libellé, avec leur fiche et l'état « non suivi ». */
     @Test
     void suj02S1OngletDeveloppement() {
-        JsonPath liste = catalogue("jules", "?categorie=developpement");
+        JsonPath sujets = catalogue("jules", "?categorie=developpement");
 
-        assertEquals(DIX_SUJETS, identifiants(liste));
-        assertEquals(10, liste.getInt("total"));
-        assertEquals(0, liste.getInt("page"));
-        assertEquals(50, liste.getInt("size"));
-        assertEquals(Set.of("NON_SUIVI"), Set.copyOf(liste.getList("items.etatSuivi")));
-        assertEquals("Docker", liste.getString("items[0].libelle"));
-        assertFalse(liste.getString("items[0].description").isBlank());
-        assertEquals("developpement", liste.getString("items[0].categorie"));
-        assertFalse(liste.getString("items[0].icone").isBlank());
+        assertEquals(DIX_SUJETS, identifiants(sujets));
+        assertEquals(10, sujets.getInt("total"));
+        assertEquals(0, sujets.getInt("page"));
+        assertEquals(50, sujets.getInt("size"));
+        assertEquals(Set.of("NON_SUIVI"), Set.copyOf(sujets.getList("items.etatSuivi")));
+        assertEquals("Docker", sujets.getString("items[0].libelle"));
+        assertFalse(sujets.getString("items[0].description").isBlank());
+        assertEquals("developpement", sujets.getString("items[0].categorie"));
+        assertFalse(sujets.getString("items[0].icone").isBlank());
         assertEquals(List.of(), catalogue("jules", "?categorie=culture").getList("items"));
     }
 
@@ -308,12 +308,13 @@ class SujetsResourceTest {
 
     /** Crée cinq comptes et fait suivre le sujet par les premiers d'entre eux, sans passer par l'API. */
     private void suivreParDesComptes(String sujet, int nombre) {
-        baseDeTest.exec("INSERT INTO compte(id, sujet_oidc, nom_affiche) SELECT gen_random_uuid(), '" + PREFIXE_COMPTES
-                + "' || n, 'Suiveur ' || n FROM generate_series(1, 5) AS n ON CONFLICT DO NOTHING");
+        baseDeTest.exec("INSERT INTO compte(id, sujet_oidc, nom_affiche) SELECT gen_random_uuid(), ? || n, 'Suiveur ' || n"
+                + " FROM generate_series(1, 5) AS n ON CONFLICT DO NOTHING", PREFIXE_COMPTES);
         baseDeTest.exec("INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state,"
-                + " created_at, profil) SELECT gen_random_uuid(), 'PERSONAL', id, '[{\"type\":\"SUJET\",\"value\":\"" + sujet
-                + "\"}]'::jsonb, 'IN_APP', 'DAILY', false, 'ACTIVE', now(), 'developpeur' FROM compte WHERE sujet_oidc LIKE '"
-                + PREFIXE_COMPTES + "%' ORDER BY sujet_oidc LIMIT " + nombre);
+                + " created_at, profil) SELECT gen_random_uuid(), 'PERSONAL', id,"
+                + " jsonb_build_array(jsonb_build_object('type', 'SUJET', 'value', ?::text)),"
+                + " 'IN_APP', 'DAILY', false, 'ACTIVE', now(), 'developpeur' FROM compte WHERE sujet_oidc LIKE ?"
+                + " ORDER BY sujet_oidc LIMIT ?", sujet, PREFIXE_COMPTES + "%", nombre);
     }
 
     /** Sujet du catalogue vu de {@code jules}, avec les seuls champs que contient la réponse. */
@@ -437,20 +438,20 @@ class SujetsResourceTest {
     /** SUJ-14-S2 : un texte d'un caractère est admis et ne restitue que les sujets qui le contiennent. */
     @Test
     void suj14S2TexteDUnCaractere() {
-        JsonPath liste = catalogue("jules", "?q=k");
+        JsonPath sujets = catalogue("jules", "?q=k");
 
-        assertEquals(List.of("docker", "java", "kotlin", "openjdk", "quarkus", "vue-js"), identifiants(liste));
-        assertEquals(6, liste.getInt("total"));
+        assertEquals(List.of("docker", "java", "kotlin", "openjdk", "quarkus", "vue-js"), identifiants(sujets));
+        assertEquals(6, sujets.getInt("total"));
     }
 
     /** SUJ-14-S3 : un texte fait seulement d'espaces ne restreint pas le catalogue. */
     @Test
     void suj14S3TexteBlanc() {
-        JsonPath liste = Api.enTantQue("jules").queryParam("q", "   ").when().get("/api/v1/sujets").then().statusCode(200)
+        JsonPath sujets = Api.enTantQue("jules").queryParam("q", "   ").when().get("/api/v1/sujets").then().statusCode(200)
                 .extract().jsonPath();
 
-        assertEquals(DIX_SUJETS, identifiants(liste));
-        assertEquals(10, liste.getInt("total"));
+        assertEquals(DIX_SUJETS, identifiants(sujets));
+        assertEquals(10, sujets.getInt("total"));
     }
 
     /** SUJ-15-S1 : un texte de 100 caractères est admis, espaces de début et de fin non comptés. */
@@ -491,10 +492,10 @@ class SujetsResourceTest {
     void suj15S4SuivisVide() {
         suivre("jules", "python");
 
-        JsonPath liste = catalogue("jules", "?suivis=");
+        JsonPath sujets = catalogue("jules", "?suivis=");
 
-        assertEquals("SUIVI", liste.getString("items.find { it.id == 'python' }.etatSuivi"));
-        assertEquals("NON_SUIVI", liste.getString("items.find { it.id == 'kotlin' }.etatSuivi"));
-        assertEquals(10, liste.getInt("total"));
+        assertEquals("SUIVI", sujets.getString("items.find { it.id == 'python' }.etatSuivi"));
+        assertEquals("NON_SUIVI", sujets.getString("items.find { it.id == 'kotlin' }.etatSuivi"));
+        assertEquals(10, sujets.getInt("total"));
     }
 }
