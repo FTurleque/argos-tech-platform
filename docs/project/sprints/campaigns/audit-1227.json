@@ -5,6 +5,7 @@
   "parallel": 3,
   "follow_ups": true,
   "authorized_files": [
+    "docs/architecture/adr/BE-0029-passerelle-ia-ollama-local.md",
     "docs/architecture/adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md",
     "docs/architecture/adr/README.md"
   ],
@@ -15,7 +16,8 @@
     "branche-de-campagne": "fury/audit-1227",
     "methode-de-fusion": "merge ; allow_auto_merge et suppression de la branche à la fusion sont actifs, huit contrôles exigés, branche exigée à jour",
     "adr-be-0052": "accepté par le porteur le 2026-12-27 : statut acceptée, limite de la phrase injectée recopiée écrite dans les risques, lien du changement remplacé par la spec passerelle-ia, index et arc42 §9 mis à jour ; les cinq points de la décision ne changent pas",
-    "adr-applicables": "ARCH-0059 (listes et limites), SEC-0055 (isolation), BE-0058 (inventaire et impacts), BE-0030 (réglementaire), BE-0028 (veille web), BE-0029 et BE-0052 (IA), ARCH-0060 (sujets), SEC-0057 (comptes), DATA-0056 (purge), GEN-0026 (exploitation), ARCH-0061 (desktop), ARCH-0053 ; aucun autre ADR à modifier",
+    "adr-be-0029": "modification autorisée par le porteur le 2026-12-27 : ligne 42, le statut cité de BE-0052 passe de « proposée » à « acceptée » ; la décision ne change pas",
+    "adr-applicables":"ARCH-0059 (listes et limites), SEC-0055 (isolation), BE-0058 (inventaire et impacts), BE-0030 (réglementaire), BE-0028 (veille web), BE-0029 et BE-0052 (IA), ARCH-0060 (sujets), SEC-0057 (comptes), DATA-0056 (purge), GEN-0026 (exploitation), ARCH-0061 (desktop), ARCH-0053 ; aucun autre ADR à modifier",
     "env-example": "corrigé par le porteur le 2026-12-27 ; aucun agent ne lit ni ne modifie ce fichier ; si le nouveau contrôle y trouve encore un doublon, écarter corriger-doublon-modele-configuration",
     "exclus-du-plan": "recetter-deploiement-nas-et-postes (NAS et second poste), durcir-permissions-desktop (tag et publication), barometres-emploi (accès France Travail, décision du 2026-12-10)",
     "taches-manuelles": "maquettes Figma retirées (échec de chargement et sommaire du guide, page Profils, liste des fiches réglementaires) et à rappeler dans le compte rendu ; recettes HEIMDALL et annonce des fiches sur le desktop déplacées dans recetter-deploiement-nas-et-postes, tâches 2.4 et 2.5",
