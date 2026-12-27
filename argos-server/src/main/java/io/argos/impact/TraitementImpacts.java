@@ -52,10 +52,6 @@ public class TraitementImpacts {
 
         private final Set<EtatImpact> possibles;
 
-        public TransitionInterdite(EtatImpact courant) {
-            this(courant, courant.suivants());
-        }
-
         public TransitionInterdite(EtatImpact courant, Set<EtatImpact> possibles) {
             super("Transition impossible depuis l'état " + courant + ".");
             this.courant = courant;
@@ -161,12 +157,13 @@ public class TraitementImpacts {
     }
 
     /**
-     * Aucune ligne modifiée : état changé entre-temps (transition interdite, 409), ou refus de la politique RLS
-     * (modification refusée).
+     * Aucune ligne modifiée : état changé entre-temps (transition interdite, 409, avec les transitions possibles depuis
+     * l'impact relu, composant présent ou non), ou refus de la politique RLS (modification refusée).
      */
     private static RuntimeException refusDuChangement(Connection connexion, UUID impactId, EtatImpact depart) {
-        EtatImpact maintenantLu = lire(connexion, impactId).map(ImpactLu::etat).orElse(depart);
-        return maintenantLu != depart ? new TransitionInterdite(maintenantLu) : new ModificationRefusee();
+        return lire(connexion, impactId).filter(relu -> relu.etat() != depart)
+                .<RuntimeException>map(relu -> new TransitionInterdite(relu.etat(), relu.etat().suivants(relu.composantPresent())))
+                .orElseGet(ModificationRefusee::new);
     }
 
     /**

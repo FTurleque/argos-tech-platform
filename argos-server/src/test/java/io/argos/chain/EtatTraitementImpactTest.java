@@ -584,6 +584,32 @@ class EtatTraitementImpactTest {
     }
 
     /**
+     * COR-18-S1, COR-19 : l'impact est résolu et perd son composant pendant qu'une confirmation attend d'écrire. Le refus ne
+     * propose pas la réouverture : il est celui d'une demande faite après la résolution.
+     */
+    @Test
+    void cor18ResolutionSansComposantPendantUneConfirmation() throws Exception {
+        UUID impact = impactOuvert("GHSA-ETAT-18-7");
+        CompletableFuture<Response> demande;
+        try (Connection verrou = baseDeTest.connexionProprietaire(); Statement instruction = verrou.createStatement()) {
+            verrou.setAutoCommit(false);
+            instruction.execute("UPDATE project_impact SET state = 'RESOLU', component_id = NULL WHERE id = '" + impact + "'");
+            demande = EnParallele.lancer(() -> transition("jules", impact, Map.of("vers", "CONFIRME")).extract().response());
+            Awaitility.await("demande en attente du verrou de l'impact").atMost(ATTENTE_MAX)
+                    .until(() -> baseDeTest.count("SELECT count(DISTINCT pid) FROM pg_locks WHERE NOT granted"),
+                            enAttente -> enAttente >= 1);
+            verrou.commit();
+        }
+
+        Response refus = demande.get(ATTENTE_MAX.toSeconds(), TimeUnit.SECONDS);
+
+        refus.then().statusCode(409).body("code", equalTo("TRANSITION_INTERDITE"));
+        assertEquals(transition("jules", impact, Map.of("vers", "CONFIRME")).statusCode(409).extract().asString(),
+                refus.asString(), "même réponse qu'après la résolution");
+        assertEquals("RESOLU", etat(impact));
+    }
+
+    /**
      * Réponses de deux demandes, de jules puis d'alice, retenues par un verrou de la ligne de l'impact : toutes deux ont
      * lu l'état de départ et attendent d'écrire quand le verrou est levé.
      */
