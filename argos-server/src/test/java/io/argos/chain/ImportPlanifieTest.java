@@ -10,8 +10,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -41,10 +43,12 @@ import io.argos.scm.RepositoryRef;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.EnParallele;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.HorlogeReglable;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.common.QuarkusTestResource;
+import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
@@ -185,6 +189,27 @@ class ImportPlanifieTest {
         StubServer.Received requete = StubServer.received(GITLAB_SBOM).get(0);
         assertTrue(requete.headers().entrySet().stream().anyMatch(entete -> entete.getKey().equalsIgnoreCase("PRIVATE-TOKEN")),
                 "le jeton est transmis à la forge, jamais consigné");
+    }
+
+    /**
+     * INV-07-S2 : l'échec qui suit un import reste visible quand l'horloge du serveur retarde sur celle de la base. Les
+     * deux dates comparées par la synthèse viennent de la même horloge.
+     */
+    @Test
+    void inv07S2EchecVisibleQuandLaBaseAvanceSurLeServeur() {
+        HorlogeReglable horloge = new HorlogeReglable(Instant.parse("2026-11-20T02:00:00Z"), ZoneOffset.UTC);
+        QuarkusMock.installMockForType(horloge, Clock.class);
+        UUID web = projects.create(espace, "web", GITLAB, List.of("package.json"));
+        servirForgesNominales();
+        assertEquals(1, importPlanifie.importer(horloge.instant()).importes());
+        horloge.avancer(Duration.ofSeconds(1));
+        StubServer.programmer(GITLAB_SBOM, Stub.status(503));
+
+        assertEquals(1, importPlanifie.importer(horloge.instant()).erreurs());
+
+        Api.enTantQue("alice").when().get("/api/v1/projects/" + web + "/inventory/summary")
+                .then().statusCode(200)
+                .body("summary.repositories[0].lastFailure.reason", org.hamcrest.Matchers.containsString("503"));
     }
 
     /** Identifiant et version de ligne de chaque composant d'un projet : change si un composant est réécrit. */

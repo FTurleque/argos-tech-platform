@@ -121,7 +121,7 @@ public class InventoryStore {
         return issues;
     }
 
-    private static Issue remplacerSousVerrou(Connection connexion, UUID projectId, Remplacement remplacement) {
+    private Issue remplacerSousVerrou(Connection connexion, UUID projectId, Remplacement remplacement) {
         if (inchange(connexion, remplacement)) {
             return Issue.INCHANGE;
         }
@@ -207,12 +207,12 @@ public class InventoryStore {
      * Ligne de synthèse {@code inventory} (créée si besoin : les composants la référencent) et dernier import du
      * dépôt ({@code repository_inventory}).
      */
-    private static void ecrireEntete(Connection connexion, UUID projectId, Remplacement remplacement, UUID importId) {
+    private void ecrireEntete(Connection connexion, UUID projectId, Remplacement remplacement, UUID importId) {
         List<Object> entete = entete(projectId, remplacement, importId);
         Jdbc.modifier(connexion, """
                 INSERT INTO inventory(project_id, origin, source_date, spec_version, source_ref, import_id, imported_at,
                     ignored_count, ignored_components)
-                VALUES (?, ?, ?, ?, ?, ?, now(), ?, ?::jsonb)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)
                 ON CONFLICT (project_id) DO UPDATE SET origin = excluded.origin, source_date = excluded.source_date,
                     spec_version = excluded.spec_version, source_ref = excluded.source_ref,
                     import_id = excluded.import_id, imported_at = excluded.imported_at,
@@ -226,7 +226,7 @@ public class InventoryStore {
         Jdbc.modifier(connexion, """
                 INSERT INTO repository_inventory(project_id, origin, source_date, spec_version, source_ref, import_id,
                     imported_at, ignored_count, ignored_components, repository_id, empreinte)
-                VALUES (?, ?, ?, ?, ?, ?, now(), ?, ?::jsonb, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?)
                 ON CONFLICT (repository_id) DO UPDATE SET origin = excluded.origin, source_date = excluded.source_date,
                     spec_version = excluded.spec_version, source_ref = excluded.source_ref,
                     import_id = excluded.import_id, imported_at = excluded.imported_at,
@@ -235,11 +235,15 @@ public class InventoryStore {
                 """, Jdbc.parametres(dernierImport.toArray()));
     }
 
-    /** Valeurs communes à la ligne de synthèse et au dernier import d'un dépôt, dans l'ordre des paramètres. */
-    private static List<Object> entete(UUID projectId, Remplacement remplacement, UUID importId) {
+    /**
+     * Valeurs communes à la ligne de synthèse et au dernier import d'un dépôt, dans l'ordre des paramètres. La date
+     * d'import vient de l'horloge du serveur, comme celle d'un échec ({@link #recordFailure}) : la synthèse les compare.
+     */
+    private List<Object> entete(UUID projectId, Remplacement remplacement, UUID importId) {
         ParsedInventory parsed = remplacement.parsed();
         return Arrays.asList(projectId, remplacement.origin(), Conversions.utc(parsed.sourceDate()), parsed.specVersion(),
-                Conversions.couper(remplacement.sourceRef(), REFERENCE_MAX), importId, parsed.ignoredCount(), ignoredJson(parsed));
+                Conversions.couper(remplacement.sourceRef(), REFERENCE_MAX), importId,
+                Conversions.utc(horloge.instant()), parsed.ignoredCount(), ignoredJson(parsed));
     }
 
     /**
