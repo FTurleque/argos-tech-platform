@@ -4,13 +4,13 @@
 
 ## Contexte technique
 
-COL-04 exige qu'un enrichissement manquant soit « retenté automatiquement », sans limite. COL-15, plus récente, abandonne le signal au nombre maximal de tentatives.
+Avant ce changement, COL-04 exigeait qu'un enrichissement manquant soit « retenté automatiquement », sans limite. COL-15, plus récente, abandonne le signal au nombre maximal de tentatives.
 
 ## Exigences couvertes
 
 | Exigence | Fait du code | Preuve |
 |---|---|---|
-| COL-04 | un signal en erreur est reporté puis abandonné au nombre maximal de tentatives | COL-15 ; `argos-server/src/test/java/io/argos/chain/EnrichmentTest.java` |
+| COL-04 | une source indisponible ou une erreur compte une tentative ; le signal est reporté (5 minutes, délai doublé, plafond de 6 heures), puis abandonné à la huitième tentative (`argos.enrichissement.tentatives-max=8`), jusqu'à la prochaine modification de l'avis | `TraitementEnrichissements#reporter` ; `chain/EnrichmentTest#col04SourceToujoursIndisponibleRetenteeJusquALAbandon` (source indisponible), `#col15S3S4AbandonPersistantPuisRepriseALaModification` (erreur imprévue) ; `execution/DelaiCroissantTest` (plafond) |
 
 ## Vues du changement
 
@@ -105,11 +105,11 @@ Aucun après ce changement pour COL-04.
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| COL-04 | relecture | `openspec validate borner-la-reprise-de-l-enrichissement --strict` ; faits de « Exigences couvertes » | à jouer |
+| COL-04 | intégration (`@QuarkusTest`) et relecture | `chain/EnrichmentTest` ; `openspec validate borner-la-reprise-de-l-enrichissement --strict` | joué |
 
 ## Documentation durable impactée
 
-- `docs/specifications/collecte-avis-securite.md` : en-tête.
+- `docs/specifications/collecte-avis-securite.md` : en-tête, règle de COL-04, texte de DF-COL-1, exigences de DF-COL-4, traçabilité.
 - `docs/specifications/README.md` : registre.
 
 ## Questions ouvertes

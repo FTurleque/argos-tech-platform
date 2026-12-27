@@ -290,6 +290,41 @@ class EnrichmentTest {
                 signal, horloge.instant().toString()));
     }
 
+    /**
+     * COL-04 bornée par COL-15 : une source secondaire toujours indisponible est retentée sept fois, avec un délai doublé
+     * depuis 5 minutes, puis le signal est abandonné à la huitième tentative, même si la source répond ensuite ; une
+     * modification de l'avis reprend l'enrichissement.
+     */
+    @Test
+    void col04SourceToujoursIndisponibleRetenteeJusquALAbandon() {
+        String requeteEpss = "/epss?cve=CVE-2021-44228";
+        StubServer.programmer(requeteEpss, Stub.status(503));
+        UUID signal = publier("GHSA-EPSS-ABSENTE", "1.0.0", "CVE-2021-44228");
+        Duration delai = Duration.ofMinutes(5);
+        for (int tentative = 1; tentative <= 7; tentative++) {
+            assertEquals(1, enrichissements.enrichirSignauxEchus(horloge.instant()).reportes());
+            assertEquals(tentative, tentatives(signal));
+            assertEquals(1, echuA(signal, horloge.instant().plus(delai)), "délai après la tentative " + tentative);
+            horlogeDeTest.avancer(delai);
+            delai = delai.multipliedBy(2);
+        }
+
+        assertEquals(1, enrichissements.enrichirSignauxEchus(horloge.instant()).abandonnes());
+
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM enrichissement_attente WHERE signal_id = ? AND tentatives = 8"
+                + " AND abandonne_le IS NOT NULL AND derniere_erreur = 'sources indisponibles : EPSS'", signal));
+        StubServer.programmer(requeteEpss, Stub.succes(Fixtures.resource("enrichment/epss-CVE-2021-44228.json")));
+        horlogeDeTest.avancer(Duration.ofHours(7));
+        assertEquals(0, enricher.retryMissing(horloge.instant(), 10), "le rattrapage ignore un signal abandonné");
+        assertEquals(0, enrichissements.enrichirSignauxEchus(horloge.instant()).enrichis(), "aucune reprise après l'abandon");
+        assertEquals(8, StubServer.received(requeteEpss).size());
+
+        publier("GHSA-EPSS-ABSENTE", "1.1.0", "CVE-2021-44228");
+
+        assertEquals(1, enrichissements.enrichirSignauxEchus(horloge.instant()).enrichis());
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM enrichment WHERE source = 'EPSS' AND signal_id = ?", signal));
+    }
+
     /** COL-15 : une modification pendant un passage en échec ne reporte pas le signal (même garde que COR-16-S5). */
     @Test
     void signalModifiePendantUnPassageEnEchecResteEchu() {

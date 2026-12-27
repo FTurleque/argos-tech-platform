@@ -4,12 +4,12 @@
 
 ## Why — Pourquoi
 
-COL-04 exige qu'un enrichissement manquant soit « retenté automatiquement », sans limite. COL-15, plus récente, abandonne le signal au nombre maximal de tentatives. La contradiction est relevée par la revue des specs du 2026-12-24 (`docs/specifications/revue-2026-12-24.md`).
+Avant ce changement, COL-04 exigeait qu'un enrichissement manquant soit « retenté automatiquement », sans limite. COL-15, plus récente, abandonne le signal au nombre maximal de tentatives. La contradiction est relevée par la revue des specs du 2026-12-24 (`docs/specifications/revue-2026-12-24.md`).
 
 ## What Changes — Changements
 
 - Exigences modifiées : COL-04.
-- Aucun code de production ne change.
+- Aucun code de production ne change ; un test prouve la borne pour une source indisponible.
 
 ## Capabilities — Capacités
 
@@ -30,7 +30,7 @@ Aucune.
 ### Exclu
 
 - Les autres constats de la revue pour cette capacité (bornes sans scénario, refus non écrits) : ils restent au rapport.
-- Tout changement de code.
+- Tout changement du code de production.
 
 ## Acteurs et parties prenantes
 
@@ -42,7 +42,7 @@ Aucune.
 
 | Exigence | Fait | Preuve |
 |---|---|---|
-| COL-04 | [EXISTANT] un signal en erreur est reporté puis abandonné au nombre maximal de tentatives | COL-15 ; `argos-server/src/test/java/io/argos/chain/EnrichmentTest.java` |
+| COL-04 | [EXISTANT] une source indisponible ou une erreur compte une tentative ; le signal est reporté (5 minutes, délai doublé, plafond de 6 heures), puis abandonné à la huitième tentative (`argos.enrichissement.tentatives-max=8`), jusqu'à la prochaine modification de l'avis | `TraitementEnrichissements#reporter` ; `chain/EnrichmentTest#col04SourceToujoursIndisponibleRetenteeJusquALAbandon` (source indisponible), `#col15S3S4AbandonPersistantPuisRepriseALaModification` (erreur imprévue) ; `execution/DelaiCroissantTest` (plafond) |
 
 ## Écarts constatés
 
@@ -51,7 +51,7 @@ Aucun écart entre le code et le texte proposé.
 ## Impact
 
 - **API, IHM, desktop, MCP, base, configuration** : aucun.
-- **Documentation durable** : en-tête de la fiche `docs/specifications/collecte-avis-securite.md` et registre `docs/specifications/README.md`.
+- **Documentation durable** : en-tête, règle, DF-COL-1 (texte), DF-COL-4 (exigences) et traçabilité de la fiche `docs/specifications/collecte-avis-securite.md` et registre `docs/specifications/README.md`.
 
 ## Conception requise
 

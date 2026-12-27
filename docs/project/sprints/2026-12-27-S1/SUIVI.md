@@ -10,7 +10,7 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 | nommer-profils-la-page-des-profils | 1 | 5/6 | Prêt |
 | limiter-motifs-des-actualites-a-l-existant | 2 | 0/4 | En attente |
 | aligner-libelle-et-refus-des-abonnements | 2 | 3/3 | Intégré localement |
-| borner-la-reprise-de-l-enrichissement | 2 | 0/3 | Prêt |
+| borner-la-reprise-de-l-enrichissement | 2 | 4/4 | Intégré localement |
 | corriger-resume-d-opportunite-du-profil-artiste | 3 | 0/3 | Prêt |
-| ecrire-exceptions-au-format-pagine | 3 | 0/4 | En attente |
+| ecrire-exceptions-au-format-pagine | 3 | 0/4 | Prêt |
 | ecrire-ordre-des-resultats-de-recherche | 3 | 0/4 | En attente |
