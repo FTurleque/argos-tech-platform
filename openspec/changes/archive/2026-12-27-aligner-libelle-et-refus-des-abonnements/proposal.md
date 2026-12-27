@@ -30,7 +30,7 @@ Aucune.
 ### Exclu
 
 - Les autres constats de la revue pour cette capacité (bornes sans scénario, refus non écrits) : ils restent au rapport.
-- Tout changement de code.
+- Tout changement du code de production.
 
 ## Acteurs et parties prenantes
 
@@ -43,7 +43,7 @@ Aucune.
 | Exigence | Fait | Preuve |
 |---|---|---|
 | ABO-13 | [EXISTANT] le menu et le titre de la page sont « Mes abonnements » | `argos-ui/src/contenu/navigation.ts:96` ; `argos-ui/src/views/AbonnementsView.vue:183` |
-| ABO-06-S1 | [EXISTANT] un membre non administrateur reçoit 403, refus journalisé | `argos-server/src/main/java/io/argos/api/SubscriptionResource.java:81`, `:88` ; ABO-09-S2 |
+| ABO-06-S1 | [EXISTANT] un membre non administrateur reçoit 403, refus journalisé | `argos-server/src/main/java/io/argos/api/SubscriptionResource.java:81`, `:89` ; ABO-09-S2 |
 
 ## Écarts constatés
 
@@ -52,7 +52,8 @@ Aucun écart entre le code et le texte proposé.
 ## Impact
 
 - **API, IHM, desktop, MCP, base, configuration** : aucun.
-- **Documentation durable** : en-tête de la fiche `docs/specifications/abonnements-veille.md` et registre `docs/specifications/README.md`.
+- **Tests** : une assertion ajoutée à `SubscriptionTest#abo06SeulLAdministrateurDeLEspaceCreeUnAbonnementTeam` (aucun abonnement créé après le refus).
+- **Documentation durable** : fiche `docs/specifications/abonnements-veille.md` et, à l'archivage, registre `docs/specifications/README.md`.
 
 ## Conception requise
 

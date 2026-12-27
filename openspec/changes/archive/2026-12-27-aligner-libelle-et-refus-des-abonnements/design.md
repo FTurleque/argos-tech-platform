@@ -11,7 +11,7 @@ ABO-13 nomme le menu « Abonnements », alors qu'ABO-14-S2 et l'IHM le nomment �
 | Exigence | Fait du code | Preuve |
 |---|---|---|
 | ABO-13 | le menu et le titre de la page sont « Mes abonnements » | `argos-ui/src/contenu/navigation.ts:96` ; `argos-ui/src/views/AbonnementsView.vue:183` |
-| ABO-06-S1 | un membre non administrateur reçoit 403, refus journalisé | `argos-server/src/main/java/io/argos/api/SubscriptionResource.java:81`, `:88` ; ABO-09-S2 |
+| ABO-06-S1 | un membre non administrateur reçoit 403, refus journalisé, rien n'est créé | `argos-server/src/main/java/io/argos/api/SubscriptionResource.java:81`, `:89` ; ABO-09-S2 |
 
 ## Vues du changement
 
@@ -106,12 +106,14 @@ Aucun après ce changement pour ABO-13, ABO-06.
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| ABO-13, ABO-06 | relecture | `openspec validate aligner-libelle-et-refus-des-abonnements --strict` ; faits de « Exigences couvertes » | à jouer |
+| ABO-13, ABO-06 | relecture | `openspec validate aligner-libelle-et-refus-des-abonnements --strict` ; faits de « Exigences couvertes » | réussi |
+| ABO-13-S1 à ABO-13-S4 | vue et navigation de l'IHM | `argos-ui/tests/vues/abonnements.spec.ts`, `argos-ui/tests/vues/veille.spec.ts`, `argos-ui/tests/navigation-entrees.test.mjs` | réussi |
+| ABO-06-S1 | intégration (API et base) | `SubscriptionTest#abo06SeulLAdministrateurDeLEspaceCreeUnAbonnementTeam` : 403, refus journalisé, aucun abonnement créé | réussi |
 
 ## Documentation durable impactée
 
-- `docs/specifications/abonnements-veille.md` : en-tête.
-- `docs/specifications/README.md` : registre.
+- `docs/specifications/abonnements-veille.md` : en-tête, règles ABO-06 et ABO-13, traçabilité.
+- `docs/specifications/README.md` : registre, à l'archivage.
 
 ## Questions ouvertes
 

@@ -326,6 +326,7 @@ class SubscriptionTest {
         as("jules").body(team(espaceRh, JAVA, true)).when().post("/api/v1/subscriptions").then().statusCode(403);
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = '" + Api.compte("jules")
                 + "' AND ressource = 'POST /api/v1/subscriptions' AND motif = 'ROLE_INSUFFISANT'"));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
         as("karim").body(team(espaceRh, JAVA, true)).when().post("/api/v1/subscriptions")
                 .then().statusCode(201).body("ownerWorkspaceId", equalTo(espaceRh.toString()));
     }
