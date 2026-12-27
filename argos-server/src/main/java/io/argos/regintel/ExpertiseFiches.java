@@ -237,7 +237,7 @@ public class ExpertiseFiches {
     /** Contexte de l'appelant dans l'espace de la fiche ; fiche inconnue : « introuvable », comme une fiche invisible. */
     private Contexte contexteDeFiche(UUID compte, UUID id) {
         Objects.requireNonNull(compte);
-        UUID espace = fiches.espaceDe(id).orElseThrow(() -> new Introuvable("Ressource introuvable."));
+        UUID espace = fiches.espaceDe(id).orElseThrow(Introuvable::new);
         return new Contexte(compte, null, espace);
     }
 

@@ -11,7 +11,6 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
-import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -29,6 +28,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import io.argos.api.security.Access;
 import io.argos.commun.DonneeInvalide;
+import io.argos.commun.Introuvable;
 import io.argos.commun.Page;
 import io.argos.commun.Pagination;
 import io.argos.commun.RegleViolee;
@@ -229,7 +229,7 @@ public class InventoryResource {
     /** Contributeur ou administrateur de l'espace du projet ; 404 sans refus journalisé pour un projet inconnu. */
     private Caller autoriserImport(UUID projectId) {
         access.authenticated();
-        return access.contributor(inventories.espaceDe(projectId).orElseThrow(NotFoundException::new));
+        return access.contributor(inventories.espaceDe(projectId).orElseThrow(Introuvable::new));
     }
 
     /**

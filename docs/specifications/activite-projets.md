@@ -169,7 +169,7 @@ Le contrôle du rôle précède la limite de débit : un lecteur ou un non-membr
 | `ECHEC` | oui | état, motif et prochaine collecte (`argos.activite.delai-apres-echec`, 1 h) | `CollecteImmediateTest#pin06S5ErreurDeForgeALaDemande` |
 | `A_JOUR` | oui | compteurs de la fenêtre remplacés, jalons remplacés, prochaine collecte dans 24 h | `CollecteImmediateTest#pin06S1CollecteDUnProjetDoteDUnDepot` |
 
-Un projet inconnu reçoit 404 sans ligne au journal des refus ; un non-membre reçoit aussi 404, avec un autre corps (voir « Écarts constatés »), et son refus est journalisé (`CollecteImmediateTest#pin06S3LecteurOuNonMembre`, `#pin06S6ProjetInexistant`). La limite de 6 collectes par minute et par compte (`argos.forges.debit.requetes-par-minute`) est portée par PIN-08.
+Un projet inconnu reçoit 404 sans ligne au journal des refus ; un non-membre reçoit la même réponse, code, en-têtes et corps, et son refus est journalisé (`CollecteImmediateTest#pin06S3LecteurOuNonMembre`, `#pin06S6ProjetInexistant`, `api/comptes/IsolationObjetsTest`). La limite de 6 collectes par minute et par compte (`argos.forges.debit.requetes-par-minute`) est portée par PIN-08.
 
 ### DF-PIN-3 — État de la collecte d'un projet
 
@@ -292,7 +292,6 @@ Scénarios PIN-01-S1 à PIN-05-S1 du changement `mesurer-activite-projets` ; par
 - Le refus d'une synthèse porte sur les chiffres absents des indicateurs : c'est une heuristique. Un nombre écrit en lettres passe ; les chiffres des titres de jalons, texte externe, et les composantes des dates sont admis.
 - Un seul réglage, `argos.forges.debit.requetes-par-minute`, fixe la limite des collectes immédiates (PIN-08) et celle des imports d'inventaire (INV-16), chacune avec son compteur : changer la valeur change les deux limites. Réglage commun gardé [DÉCISION — porteur du projet, 2026-12-24, Q-3 du changement].
 - La borne de 397 jours de la période consultable est une constante (`ActiviteQueries`, `JOURS_MAX`) : elle ne suit pas le réglage `argos.activite.conservation-mois`. Valeur voulue [DÉCISION — porteur du projet, 2026-12-24, Q-5 du changement].
-- Les deux réponses 404 de l'activité, de la synthèse et de la collecte immédiate se distinguent par leur corps : JSON `INTROUVABLE`, « Ressource introuvable. », pour un projet d'un autre espace (`AccesRefuse` traduite par `api/GestionErreurs.java`), corps vide pour un projet inexistant (`NotFoundException` levée par `api/security/Access.java` et `api/ActiviteResource.java`, sans traduction). Un appelant qui connaît l'identifiant d'un projet peut donc savoir qu'il existe [EXISTANT]. Correction à décider par le porteur du projet [QUESTION].
 - La synthèse s'exécute sur un exécuteur commun à l'instance (1 fil, 2 au plus, file de 8) : avec un modèle local lent, la plupart des demandes simultanées valent `INDISPONIBLE`.
 
 ## Questions ouvertes

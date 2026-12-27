@@ -6,11 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import jakarta.inject.Inject;
@@ -23,6 +26,7 @@ import org.junit.jupiter.api.TestFactory;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import io.argos.observabilite.Correlation;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.EmpreinteBase;
 import io.argos.testsupport.JeuIsolation;
@@ -39,7 +43,9 @@ import io.restassured.specification.RequestSpecification;
  * Isolation par objet de l'API REST (ACC-04, RCH-04, ABO-08) : chaque ligne de {@code securite/matrice-isolation.tsv}
  * appelle une opération sur un objet réel par chaque rôle qui ne doit pas l'atteindre. La réponse porte le code
  * attendu et aucune donnée de l'objet, et un appel à effet laisse la base inchangée. Le rôle témoin rejoue ensuite le
- * même appel avec succès : le refus vient des droits, ni d'un objet absent ni d'une saisie invalide.
+ * même appel avec succès : le refus vient des droits, ni d'un objet absent ni d'une saisie invalide. Chaque refus est
+ * aussi comparé, code, en-têtes et corps, à la réponse du même appel sur un objet inexistant : rien ne dit au rôle refusé
+ * que l'objet existe.
  *
  * <p>Rôles : {@code LECTEUR} (jules, lecteur de l'espace E et propriétaire des objets personnels) ;
  * {@code ADMIN_ESPACE} (hugo, administrateur de E) ; {@code EXPERT} (ines, contributrice de E et experte) ;
@@ -54,6 +60,12 @@ class IsolationObjetsTest {
             "EXPERT", "ines", "EXPLOITANT", "alice", "AUTRE_ESPACE", "karim", "INVITE", "frank");
 
     private static final int SUCCES = 200;
+
+    /** Repères qui ne désignent pas un objet à protéger : objets de l'espace F du rôle refusé, valeurs de saisie. */
+    private static final Set<String> HORS_COMPARAISON = Set.of("espaceF", "projetF", "paquet", "dateRevue", "adresseFluxNouveau");
+
+    /** En-têtes propres à chaque réponse : heure et identifiant de la requête, tiré au hasard. */
+    private static final Set<String> ENTETES_VARIABLES = Set.of("date", Correlation.EN_TETE_REPONSE.toLowerCase(Locale.ROOT));
 
     /** Jeu courant, partagé par les lignes tant qu'aucun appel ne l'a modifié. */
     private static Map<String, String> objets;
@@ -124,11 +136,38 @@ class IsolationObjetsTest {
             String contexte = ligne.intitule() + " par " + role + " : " + reponse.asString();
             assertEquals(ligne.code(), reponse.statusCode(), contexte);
             assertAucuneDonnee(ligne, courants, reponse.asString(), contexte);
+            if (ligne.code() != SUCCES) {
+                comparerAUnObjetInexistant(ligne, courants, role, reponse);
+            }
         }
         if (ligne.aEffet()) {
             assertEquals(Set.of(), EmpreinteBase.tablesModifiees(avant, EmpreinteBase.lire(baseDeTest)),
                     "tables modifiées par un appel refusé : " + ligne.intitule());
         }
+    }
+
+    /** Le même appel, un identifiant à la fois remplacé par celui d'un objet inexistant, reçoit la même réponse complète. */
+    private static void comparerAUnObjetInexistant(MatriceIsolation.Ligne ligne, Map<String, String> courants, String role,
+            Response refus) {
+        List<String> reperes = courants.keySet().stream().filter(nom -> !HORS_COMPARAISON.contains(nom))
+                .filter(nom -> (ligne.chemin() + ligne.corps()).contains("${" + nom + "}")).toList();
+        assertFalse(reperes.isEmpty(), "aucun objet à comparer : " + ligne.intitule());
+        for (String repere : reperes) {
+            Map<String, String> inexistant = new HashMap<>(courants);
+            inexistant.put(repere, "domaine".equals(repere) ? "absent" : UUID.randomUUID().toString());
+            Response absent = appeler(ligne, inexistant, role);
+            assertEquals(reponseComplete(absent), reponseComplete(refus),
+                    "réponse qui révèle l'existence de « " + repere + " » à " + role + " : " + ligne.intitule());
+        }
+    }
+
+    /** Code, en-têtes hors {@link #ENTETES_VARIABLES}, et corps. */
+    private static String reponseComplete(Response reponse) {
+        String entetes = reponse.headers().asList().stream()
+                .filter(entete -> !ENTETES_VARIABLES.contains(entete.getName().toLowerCase(Locale.ROOT)))
+                .map(entete -> entete.getName().toLowerCase(Locale.ROOT) + ": " + entete.getValue()).sorted()
+                .collect(Collectors.joining("\n"));
+        return reponse.statusCode() + "\n" + entetes + "\n\n" + reponse.asString();
     }
 
     /** Une lecture filtrée répond 200 à tous : la réponse du témoin doit alors porter les données du jeu. */

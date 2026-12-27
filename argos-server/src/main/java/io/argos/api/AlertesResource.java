@@ -78,8 +78,8 @@ public class AlertesResource {
         };
     }
 
-    /** Alerte d'un autre compte : refus journalisé, réponse « introuvable » ; sinon simple 404. */
+    /** Alerte d'un autre compte : refus journalisé ; alerte inconnue : même réponse, sans ligne au journal. */
     private RuntimeException introuvable(UUID id) {
-        return alertes.existe(id) ? access.outOfScope() : new Introuvable("alerte inconnue");
+        return alertes.existe(id) ? access.outOfScope() : new Introuvable();
     }
 }

@@ -7,7 +7,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
-import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -21,6 +20,7 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import io.argos.api.security.Access;
+import io.argos.commun.Introuvable;
 import io.argos.commun.securite.Caller;
 import io.argos.commun.securite.LimiteurDebit;
 import io.argos.inventory.InventoryQueries;
@@ -120,7 +120,7 @@ public class ActiviteResource {
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte")
     public Collecte collecter(@PathParam("projectId") UUID projectId) {
         access.authenticated();
-        Caller caller = access.contributor(projets.espaceDe(projectId).orElseThrow(NotFoundException::new));
+        Caller caller = access.contributor(projets.espaceDe(projectId).orElseThrow(Introuvable::new));
         limiteurCollecte.exiger(caller.accountId());
         return new Collecte(collecte.collecterProjet(projectId, horloge.instant()));
     }

@@ -10,9 +10,9 @@ import java.util.function.Supplier;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotAuthorizedException;
-import jakarta.ws.rs.NotFoundException;
 
 import io.argos.commun.AccesRefuse;
+import io.argos.commun.Introuvable;
 import io.argos.commun.MotifRefus;
 
 /**
@@ -86,7 +86,7 @@ public class Access {
      */
     public Caller memberOfProject(Supplier<Optional<UUID>> espaceDuProjet) {
         Caller caller = authenticated();
-        UUID espace = espaceDuProjet.get().orElseThrow(NotFoundException::new);
+        UUID espace = espaceDuProjet.get().orElseThrow(Introuvable::new);
         if (!caller.memberOf(espace)) {
             throw outOfScope();
         }
