@@ -24,4 +24,5 @@
 
 ## Preuves
 
-Aucune à ce jour.
+- 1.1, lecture du code (2026-12-27) : sans clé TMDB ni contact MusicBrainz, aucune requête ne part et la collecte est inactive (`CollecteSorties#collecterAvecBilan`, `CollecteMusique#collecterAvecBilan`) ; tests relus, non rejoués : `CollecteSortiesTest#sansCleLaCollecteEstInactive`, `CollecteMusiqueCreditsEtPassagesTest#sansContactAucuneRequeteNePart`. Le bloc HEIMDALL en double est retiré par le commit c299a596 du porteur du projet.
+- 2.1, contrôle écrit après un test en échec (2026-12-27). La tâche reste ouverte : `node scripts/verifier-configuration.mjs` sort en code 1, `.env.example` déclarant encore `ARGOS_OIDC_ISSUER_PUBLIC` trois fois (lignes 45, 63, 65) et `COMPOSE_PROFILES` deux fois (lignes 57, 59). Les tâches 1.1, 2.2 et 3.2 en dépendent.

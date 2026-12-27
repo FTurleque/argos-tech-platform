@@ -6,6 +6,8 @@
 //   - toute variable interpolée par compose.yaml (${NOM}, ${NOM:-défaut}, ${NOM:?message}) figure dans .env.example.
 // Une variable figure dans .env.example si une ligne « NOM=… » ou « # NOM=… » la déclare (réglage facultatif commenté).
 // Secrets déclarés sans valeur : .env.example ne renseigne aucune valeur pour les variables de SECRETS_SANS_VALEUR.
+// Déclaration unique (AUD-DOC-60) : .env.example ne déclare chaque variable qu'une fois, commentée ou non ; Compose ne
+// retient que la dernière définition d'un .env, une valeur écrite dans la première serait sans effet.
 // Couverture du guide de déploiement (critère de sortie du sprint 12, AUD-DOC-03) :
 //   - toute variable ARGOS_* lue par le serveur en production ou interpolée par compose.yaml est citée entre accents
 //     graves (`ARGOS_…`) dans docs/user/deploiement/synology-et-pc.md.
@@ -148,14 +150,26 @@ export function variablesInterpolees(compose) {
   return variables;
 }
 
+/** Numéros des lignes qui déclarent chaque variable de .env.example, réglages commentés compris. */
+function declarationsModele(modele) {
+  const declarations = new Map();
+  for (const [rang, ligne] of modele.split(/\r?\n/).entries()) {
+    const nom = DECLARATION_MODELE.exec(ligne.trim())?.[1];
+    if (nom) declarations.set(nom, [...(declarations.get(nom) ?? []), rang + 1]);
+  }
+  return declarations;
+}
+
 /** Variables déclarées par .env.example, réglages commentés compris. */
 export function variablesModele(modele) {
-  const variables = new Set();
-  for (const ligne of modele.split(/\r?\n/)) {
-    const declaration = DECLARATION_MODELE.exec(ligne.trim());
-    if (declaration) variables.add(declaration[1]);
-  }
-  return variables;
+  return new Set(declarationsModele(modele).keys());
+}
+
+/** Écarts d'unicité : une phrase par variable que .env.example déclare plusieurs fois, même en commentaire. */
+export function ecartsDoublons(modele) {
+  return [...declarationsModele(modele)].filter(([, lignes]) => lignes.length > 1)
+    .map(([nom, lignes]) => `${nom} : déclarée ${lignes.length} fois dans ${FICHIER_MODELE} (lignes ${lignes.join(', ')}), `
+      + 'une seule déclaration est admise');
 }
 
 /** Écarts des secrets : une phrase par variable de {@link SECRETS_SANS_VALEUR} renseignée, même en commentaire. */
@@ -472,7 +486,7 @@ export function ecartsVersionsCitees(texte, versions, fichier) {
   });
 }
 
-/** Écarts de parité, de secrets, de couverture du guide, de durcissement, d'options de Keycloak et de versions. */
+/** Tous les écarts du dépôt : parité, doublons, secrets, guide, durcissement, options de Keycloak et versions. */
 export function ecartsDepot(racine = RACINE) {
   const lire = (fichier) => readFileSync(join(racine, fichier), 'utf8');
   const compose = lire(FICHIER_COMPOSE);
@@ -482,6 +496,7 @@ export function ecartsDepot(racine = RACINE) {
   const versions = versionsImagesCompose(compose);
   return [
     ...ecartsParite({ proprietes, compose, modele }),
+    ...ecartsDoublons(modele),
     ...ecartsSecrets(modele),
     ...ecartsGuide({ proprietes, compose, guide }),
     ...ecartsVersionsCitees(guide, versions, FICHIER_GUIDE),

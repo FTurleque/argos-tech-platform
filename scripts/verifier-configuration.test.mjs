@@ -1,14 +1,22 @@
 // Tests du contrôle de la configuration (scripts/verifier-configuration.mjs) : parité (EXP-07) et durcissement
-// (EXP-12, EXP-16), version majeure de la base (EXP-27).
+// (EXP-12, EXP-16), version majeure de la base (EXP-27), variable en double dans le modèle (AUD-DOC-60).
 // Exécution : node --test scripts/*.test.mjs (aucune dépendance, aucun accès réseau).
 import { test } from 'node:test';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import {
-  clesServices, ecartsDepot, ecartsDurcissement, ecartsGuide, ecartsIsolementModeleIa, ecartsOptionsKeycloak, ecartsParite, ecartsSecrets,
+  FICHIER_COMPOSE, FICHIER_COMPOSE_E2E, FICHIER_GUIDE, FICHIER_IMAGE_KEYCLOAK, FICHIER_MODELE, FICHIER_PROPRIETES,
+  clesServices, ecartsDepot, ecartsDoublons, ecartsDurcissement, ecartsGuide, ecartsIsolementModeleIa, ecartsOptionsKeycloak,
+  ecartsParite, ecartsSecrets,
   ecartsVersionBase, ecartsVersionsCitees, optionsConstructionKeycloak, variablesGuide, versionMajeureBase,
   versionsImagesCompose,
   variablesInterpolees, variablesProduction, variablesService,
 } from './verifier-configuration.mjs';
+
+const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const PROPRIETES = [
   '# ${ARGOS_COMMENTEE} ignorée',
@@ -88,6 +96,24 @@ test('COL-16-S3 : une valeur renseignée pour la clé NVD dans le modèle est si
     assert.deepEqual(ecartsSecrets(`${MODELE}\n${ligne}`),
       ['ARGOS_NVD_API_KEY : secret renseigné dans .env.example, qui le déclare sans valeur']);
   }
+});
+
+test('une variable déclarée une seule fois dans le modèle, active ou commentée, ne produit aucun écart', () => {
+  assert.deepEqual(ecartsDoublons(MODELE), []);
+  assert.deepEqual(ecartsDoublons(`${MODELE}\n# Voir ARGOS_DB_NAME et ARGOS_SMTP_HOST ci-dessus.\n`), []);
+});
+
+test('une variable déclarée deux fois dans le modèle est refusée avec ses numéros de ligne', () => {
+  assert.deepEqual(ecartsDoublons(`${MODELE}\nARGOS_DB_NAME=autre`),
+    ['ARGOS_DB_NAME : déclarée 2 fois dans .env.example (lignes 1, 6), une seule déclaration est admise']);
+});
+
+test('un doublon commenté est refusé comme un doublon actif, fins de ligne Windows comprises', () => {
+  const modele = `${MODELE}\n# ARGOS_DB_NAME=autre\n#ARGOS_SMTP_HOST=\nARGOS_SMTP_HOST=`.replaceAll('\n', '\r\n');
+  assert.deepEqual(ecartsDoublons(modele), [
+    'ARGOS_DB_NAME : déclarée 2 fois dans .env.example (lignes 1, 6), une seule déclaration est admise',
+    'ARGOS_SMTP_HOST : déclarée 3 fois dans .env.example (lignes 3, 7, 8), une seule déclaration est admise',
+  ]);
 });
 
 const FRAGMENT = [
@@ -252,6 +278,21 @@ test('EXP-16-S3 : une option de construction absente ou divergente à l\'exécut
 
 test('EXP-07, EXP-16 : application.properties, compose.yaml et .env.example du dépôt sont sans écart', () => {
   assert.deepEqual(ecartsDepot(), []);
+});
+
+test('le contrôle du dépôt relève une variable en double dans le modèle', () => {
+  const depot = mkdtempSync(join(tmpdir(), 'argos-configuration-'));
+  try {
+    for (const fichier of [FICHIER_PROPRIETES, FICHIER_COMPOSE, FICHIER_COMPOSE_E2E, FICHIER_GUIDE, FICHIER_IMAGE_KEYCLOAK]) {
+      mkdirSync(dirname(join(depot, fichier)), { recursive: true });
+      copyFileSync(join(RACINE, fichier), join(depot, fichier));
+    }
+    writeFileSync(join(depot, FICHIER_MODELE), `${MODELE}\n# ARGOS_DB_NAME=autre`);
+    assert.ok(ecartsDepot(depot).includes(
+      'ARGOS_DB_NAME : déclarée 2 fois dans .env.example (lignes 1, 6), une seule déclaration est admise'));
+  } finally {
+    rmSync(depot, { recursive: true, force: true });
+  }
 });
 
 const GUIDE = [
