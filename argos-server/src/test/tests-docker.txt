@@ -41,6 +41,7 @@ io/argos/api/SujetsResourceTest.java
 io/argos/api/SystemInfoResourceTest.java
 io/argos/api/catalogue/CatalogueResourceTest.java
 io/argos/api/catalogue/ProfilDemonstrationTest.java
+io/argos/api/comptes/AcceptationEtRevocationDesInvitationsTest.java
 io/argos/api/comptes/AuthentificationTest.java
 io/argos/api/comptes/CheminsPublicsTest.java
 io/argos/api/comptes/ClientIhmOidcTest.java
@@ -49,6 +50,7 @@ io/argos/api/comptes/CompteUniqueParSujetTest.java
 io/argos/api/comptes/ContratOpenApiTest.java
 io/argos/api/comptes/CouvertureRlsTest.java
 io/argos/api/comptes/DefenseEnProfondeurTest.java
+io/argos/api/comptes/DureeDeValiditeDesInvitationsTest.java
 io/argos/api/comptes/EspacesEtRolesTest.java
 io/argos/api/comptes/InscriptionSurInvitationSeuleTest.java
 io/argos/api/comptes/InvitationsTest.java

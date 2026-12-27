@@ -12,6 +12,7 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 
 import io.argos.testsupport.DataSourceEnPanne;
+import io.argos.testsupport.ProprietesApplication;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 /**
@@ -106,6 +107,44 @@ class JournalRefusTest {
         journal.enregistrer(compte, null, "GET /api/v1/espaces/x", "NON_MEMBRE");
 
         assertEquals(1, base.instructions().stream().filter(insertion -> compte.equals(insertion.parametre(RANG_COMPTE))).count());
+    }
+
+    /** ACC-15-S3 : au réglage par défaut, le trentième refus d'un auteur est écrit ; le suivant est seulement compté. */
+    @Test
+    void acc15S3TrentiemeEcritTrenteEtUniemeCompte() {
+        assertEquals(LIMITE_PAR_DEFAUT, Integer.parseInt(ProprietesApplication.parDefaut("argos.audit.refus.par-minute")));
+        SourceCapturante base = new SourceCapturante();
+        JournalRefus journal = journal(base.source(), LIMITE_PAR_DEFAUT);
+        UUID compte = UUID.randomUUID();
+        refuser(journal, compte, LIMITE_PAR_DEFAUT - 1);
+        assertEquals(LIMITE_PAR_DEFAUT - 1, base.instructions().size());
+
+        refuser(journal, compte, 1);
+        assertEquals(LIMITE_PAR_DEFAUT, base.instructions().size(), "le trentième refus est écrit");
+        assertEquals(0, nonJournalises());
+
+        refuser(journal, compte, 1);
+        assertEquals(LIMITE_PAR_DEFAUT, base.instructions().size(), "le trente et unième n'est pas écrit");
+        assertEquals(1, nonJournalises());
+    }
+
+    /** ACC-15-S4 : la limite suit le réglage de l'exploitant. */
+    @Test
+    void acc15S4LimiteReglee() {
+        int limiteReglee = 5;
+        SourceCapturante base = new SourceCapturante();
+        JournalRefus journal = journal(base.source(), limiteReglee);
+
+        refuser(journal, UUID.randomUUID(), limiteReglee + 1);
+
+        assertEquals(limiteReglee, base.instructions().size());
+        assertEquals(1, nonJournalises());
+    }
+
+    private static void refuser(JournalRefus journal, UUID compte, int nombre) {
+        for (int refus = 0; refus < nombre; refus++) {
+            journal.enregistrer(compte, null, "GET /api/v1/espaces/x", "NON_MEMBRE");
+        }
     }
 
     @Test

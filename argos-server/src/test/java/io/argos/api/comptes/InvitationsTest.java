@@ -1,6 +1,7 @@
 package io.argos.api.comptes;
 
 import static io.argos.testsupport.Api.enTantQue;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
@@ -14,10 +15,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -32,23 +29,18 @@ import io.argos.testsupport.TestDb;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import io.restassured.response.Response;
 import io.restassured.response.ValidatableResponse;
 import org.junit.jupiter.api.Test;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.EnParallele;
-import io.argos.testsupport.HorlogeReglable;
-import io.argos.testsupport.Substitution;
-import io.argos.workspace.EspacesService;
 
-/** ACC-05 : invitations et révocation. */
+/** ACC-05, ACC-24, ACC-25 : émission des invitations, révocation d'un membre et lecture par pages. */
 @QuarkusTest
 class InvitationsTest {
 
     @Inject
     TestDb baseDeTest;
-
-    @Inject
-    EspacesService espaces;
 
     /** ACC-05-S1 : invité comme lecteur, l'utilisateur accepte et voit l'espace en lecture seule. */
     @Test
@@ -76,11 +68,6 @@ class InvitationsTest {
                 .when().post("/api/v1/espaces/" + atelier + "/invitations")
                 .then().statusCode(403);
         enTantQue("erin").when().get("/api/v1/espaces/" + atelier + "/invitations").then().statusCode(403);
-        // Une invitation ne sert qu'une fois : 409, conformément au contrat OpenAPI.
-        enTantQue("erin").when().post("/api/v1/invitations/" + invitation + "/acceptation").then().statusCode(409)
-                .body("code", equalTo("INVITATION_INACTIVE"));
-        enTantQue("alice").when().get("/api/v1/espaces/" + atelier + "/invitations").then().statusCode(200)
-                .body("items.find { it.id == '" + invitation + "' }.etat", equalTo("ACCEPTEE"));
     }
 
     /** ACC-05-S2 : la révocation s'applique dès la requête suivante et retire le membre. */
@@ -99,18 +86,87 @@ class InvitationsTest {
                 .body("compteId", not(hasItem(erin)));
     }
 
-    /** Une invitation adressée à une autre personne ne peut pas être acceptée. */
-    @Test
-    void invitationDUnTiersIntrouvable() {
-        String atelier = Api.creerEspace("alice", "Atelier réservé");
-        Api.ajouterMembre("alice", atelier, "erin", "LECTEUR");
-        String pourUnTiers = Api.inviter("alice", atelier, "personne-inconnue@argos.test", "ADMINISTRATEUR");
+    private static Response demanderEnTantQue(String acteur, String espace, Map<String, String> demande) {
+        return enTantQue(acteur).contentType(ContentType.JSON).body(demande).when().post("/api/v1/espaces/" + espace + "/invitations");
+    }
 
-        String erin = Api.idCompte("erin");
-        long refusAvant = refus(erin);
-        enTantQue("erin").when().post("/api/v1/invitations/" + pourUnTiers + "/acceptation").then().statusCode(404);
-        enTantQue("erin").when().post("/api/v1/invitations/" + UUID.randomUUID() + "/acceptation").then().statusCode(404);
-        assertEquals(refusAvant, refus(erin), "une invitation introuvable n'est pas un refus d'accès à un espace");
+    private static Map<String, String> pourLecteur(String email) {
+        return Map.of("email", email, "role", "LECTEUR");
+    }
+
+    private static Response retirer(String acteur, String espace, String compte) {
+        return enTantQue(acteur).when().delete("/api/v1/espaces/" + espace + "/membres/" + compte);
+    }
+
+    private static void verifierMembres(String espace, String... comptes) {
+        enTantQue("alice").when().get("/api/v1/espaces/" + espace + "/membres").then().statusCode(200)
+                .body("compteId", containsInAnyOrder(comptes));
+    }
+
+    /** ACC-05-S3 : un lecteur ni un contributeur n'invitent ni ne retirent un membre ; l'administrateur fait les deux. */
+    @Test
+    void acc05S3InvitationOuRevocationParUnMembreNonAdministrateur() {
+        String atelier = Api.creerEspace("alice", "Atelier des rôles insuffisants");
+        Api.ajouterMembre("alice", atelier, "carla", "LECTEUR");
+        Api.ajouterMembre("alice", atelier, "bob", "CONTRIBUTEUR");
+        String alice = Api.idCompte("alice");
+        String carla = Api.idCompte("carla");
+        String bob = Api.idCompte("bob");
+        long invitationsAvant = invitationsDe(atelier);
+
+        for (Map.Entry<String, String> tentative : Map.of("carla", bob, "bob", carla).entrySet()) {
+            demanderEnTantQue(tentative.getKey(), atelier, pourLecteur("refusee@argos.test"))
+                    .then().statusCode(403).body("code", equalTo("INTERDIT"));
+            retirer(tentative.getKey(), atelier, tentative.getValue()).then().statusCode(403).body("code", equalTo("INTERDIT"));
+        }
+
+        assertEquals(invitationsAvant, invitationsDe(atelier), "aucune invitation créée");
+        verifierMembres(atelier, alice, bob, carla);
+        demander(atelier, "refusee@argos.test").statusCode(201);
+        assertEquals(invitationsAvant + 1, invitationsDe(atelier));
+        retirer("alice", atelier, carla).then().statusCode(204);
+        verifierMembres(atelier, alice, bob);
+    }
+
+    /** ACC-05-S4 : l'administrateur d'un autre espace reçoit 404, journalisé, sans rien créer ni retirer. */
+    @Test
+    void acc05S4InvitationOuRevocationParUnNonMembre() {
+        String atelier = Api.creerEspace("alice", "Atelier fermé aux autres");
+        Api.ajouterMembre("alice", atelier, "carla", "LECTEUR");
+        Api.nouvelEspace("bob", "Espace de Bob, invitation et retrait");
+        String inexistant = UUID.randomUUID().toString();
+        String alice = Api.idCompte("alice");
+        String carla = Api.idCompte("carla");
+        String bob = Api.idCompte("bob");
+        long invitationsAvant = invitationsDe(atelier);
+        long refusAvant = RefusIntrouvable.journalises(baseDeTest, bob);
+
+        Response invitationRefusee = demanderEnTantQue("bob", atelier, pourLecteur("ailleurs@argos.test"));
+        Response retraitRefuse = retirer("bob", atelier, carla);
+
+        assertEquals(refusAvant + 2, RefusIntrouvable.journalises(baseDeTest, bob));
+        RefusIntrouvable.verifierIdentique(demanderEnTantQue("bob", inexistant, pourLecteur("ailleurs@argos.test")), invitationRefusee);
+        RefusIntrouvable.verifierIdentique(retirer("bob", inexistant, carla), retraitRefuse);
+        assertEquals(invitationsAvant, invitationsDe(atelier), "aucune invitation créée");
+        verifierMembres(atelier, alice, carla);
+        demander(atelier, "ailleurs@argos.test").statusCode(201);
+        retirer("alice", atelier, carla).then().statusCode(204);
+        verifierMembres(atelier, alice);
+    }
+
+    /** ACC-05-S5 : par son propre espace, un administrateur ne retire pas le membre d'un autre espace. */
+    @Test
+    void acc05S5RevocationDUnCompteNonMembre() {
+        String atelier = Api.creerEspace("alice", "Atelier du membre gardé");
+        Api.ajouterMembre("alice", atelier, "carla", "LECTEUR");
+        String espaceDeBob = Api.nouvelEspace("bob", "Espace de Bob, retrait d'un tiers").toString();
+        String carla = Api.idCompte("carla");
+
+        retirer("bob", espaceDeBob, carla).then().statusCode(409).body("code", equalTo("MEMBRE_INCONNU"));
+
+        enTantQue("carla").when().get("/api/v1/espaces/" + atelier).then().statusCode(200).body("role", equalTo("LECTEUR"));
+        retirer("alice", atelier, carla).then().statusCode(204);
+        enTantQue("carla").when().get("/api/v1/espaces/" + atelier).then().statusCode(404);
     }
 
     /** ACC-05-S6 : un non-membre reçoit 404 même quand sa saisie est invalide ; l'administrateur reçoit 400. */
@@ -119,56 +175,20 @@ class InvitationsTest {
         String atelier = Api.creerEspace("alice", "Atelier des saisies");
         Api.assurerCompte("erin");
         String erin = Api.idCompte("erin");
-        long refusAvant = refus(erin);
-        String invitations = "/api/v1/espaces/" + atelier + "/invitations";
+        List<Map<String, String>> saisies = List.of(pourLecteur("pas-une-adresse"), Map.of("email", "valide@argos.test"));
 
-        enTantQue("erin").contentType(ContentType.JSON).body(Map.of("email", "pas-une-adresse", "role", "LECTEUR"))
-                .when().post(invitations).then().statusCode(404).body("code", equalTo("INTROUVABLE"));
-        enTantQue("erin").contentType(ContentType.JSON).body(Map.of("email", "valide@argos.test"))
-                .when().post(invitations).then().statusCode(404).body("code", equalTo("INTROUVABLE"));
-
-        assertEquals(refusAvant + 2, refus(erin), "chaque demande d'un non-membre est un refus journalisé");
-        assertEquals(0, baseDeTest.count("SELECT count(*) FROM invitation WHERE espace_id = ?", UUID.fromString(atelier)));
-        enTantQue("alice").contentType(ContentType.JSON).body(Map.of("email", "pas-une-adresse", "role", "LECTEUR"))
-                .when().post(invitations).then().statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
-    }
-
-    /** ACC-29 : l'échéance d'une invitation part de l'horloge du serveur, celle qui juge ensuite son expiration. */
-    @Test
-    void lEcheanceSuitLHorlogeInjectee() {
-        Api.assurerCompte("erin");
-        Instant depart = Instant.now().truncatedTo(ChronoUnit.SECONDS).plus(Duration.ofDays(400));
-        HorlogeReglable horloge = new HorlogeReglable(depart, ZoneOffset.UTC);
-        Instant echeance = depart.plus(Duration.ofDays(14));
-        try (Substitution substitution = Substitution.remplacer(espaces, "horloge", horloge)) {
-            String atelier = Api.creerEspace("alice", "Atelier de l'horloge");
-            String invitation = Api.inviter("alice", atelier, "erin@argos.test", "LECTEUR");
-
-            assertEquals(String.valueOf(echeance.getEpochSecond()), baseDeTest.string(
-                    "SELECT extract(epoch FROM expire_le)::bigint::text FROM invitation WHERE id = ?", UUID.fromString(invitation)));
-            horloge.regler(echeance);
-            enTantQue("erin").when().post("/api/v1/invitations/" + invitation + "/acceptation")
-                    .then().statusCode(409).body("code", equalTo("INVITATION_EXPIREE"));
-            horloge.regler(echeance.minusSeconds(1));
-            Api.accepter("erin", invitation);
+        for (Map<String, String> saisie : saisies) {
+            long refusAvant = RefusIntrouvable.journalises(baseDeTest, erin);
+            Response refus = demanderEnTantQue("erin", atelier, saisie);
+            assertEquals(refusAvant + 1, RefusIntrouvable.journalises(baseDeTest, erin),
+                    "chaque demande d'un non-membre est un refus journalisé");
+            RefusIntrouvable.verifierIdentique(demanderEnTantQue("erin", UUID.randomUUID().toString(), saisie), refus);
+            demanderEnTantQue("alice", atelier, saisie).then().statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
         }
-    }
 
-    private long refus(String compte) {
-        return baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = ?", UUID.fromString(compte));
-    }
-
-    /** Une invitation révoquée ne peut plus être acceptée. */
-    @Test
-    void invitationRevoquee() {
-        Api.assurerCompte("erin");
-        String atelier = Api.creerEspace("alice", "Atelier fermé");
-        String invitation = Api.inviter("alice", atelier, "erin@argos.test", "CONTRIBUTEUR");
-        enTantQue("alice").when().delete("/api/v1/espaces/" + atelier + "/invitations/" + invitation).then().statusCode(204);
-
-        enTantQue("erin").when().post("/api/v1/invitations/" + invitation + "/acceptation").then().statusCode(409)
-                .body("code", equalTo("INVITATION_INACTIVE"));
-        enTantQue("erin").when().get("/api/v1/espaces/" + atelier).then().statusCode(404);
+        assertEquals(0, invitationsDe(atelier));
+        demander(atelier, "valide@argos.test").statusCode(201);
+        assertEquals(1, invitationsDe(atelier));
     }
 
     private static ValidatableResponse demander(String espace, String email) {
@@ -214,21 +234,64 @@ class InvitationsTest {
         demander(ailleurs, "inconnue@argos.test").statusCode(201);
     }
 
-    /** ACC-24-S4 : cinquante invitations en attente au plus par espace ; les expirées et les closes ne comptent pas. */
-    @Test
-    void acc24S4NombreMaximalDInvitationsEnAttente() {
-        String atelier = Api.creerEspace("alice", "Atelier plein");
+    /** Invitations en attente et non expirées de l'espace, en plus d'une invitation expirée et d'une invitation révoquée. */
+    private void remplir(String espace, int enAttente) {
         baseDeTest.exec("""
                 INSERT INTO invitation (id, espace_id, email, role, etat, invite_par, expire_le)
                 SELECT gen_random_uuid(), ?, 'plein' || n || '@argos.test', 'LECTEUR',
-                       CASE WHEN n = 51 THEN 'REVOQUEE' ELSE 'EN_ATTENTE' END, ?,
-                       now() + CASE WHEN n = 50 THEN interval '-1 day' ELSE interval '1 day' END
-                FROM generate_series(1, 51) n
-                """, UUID.fromString(atelier), UUID.fromString(Api.idCompte("alice")));
+                       CASE WHEN n = 2 THEN 'REVOQUEE' ELSE 'EN_ATTENTE' END, ?,
+                       now() + CASE WHEN n = 1 THEN interval '-1 day' ELSE interval '1 day' END
+                FROM generate_series(1, ? + 2) n
+                """, UUID.fromString(espace), UUID.fromString(Api.idCompte("alice")), enAttente);
+    }
+
+    private long enAttenteNonExpirees(String espace) {
+        return baseDeTest.count("SELECT count(*) FROM invitation WHERE espace_id = ? AND etat = 'EN_ATTENTE' AND expire_le > now()",
+                UUID.fromString(espace));
+    }
+
+    /** ACC-24-S4 : cinquante invitations en attente au plus par espace ; la suivante est refusée. */
+    @Test
+    void acc24S4NombreMaximalDInvitationsEnAttente() {
+        String atelier = Api.creerEspace("alice", "Atelier plein");
+        remplir(atelier, 50);
+
+        demander(atelier, "en-trop@argos.test").statusCode(409).body("code", equalTo("INVITATIONS_TROP_NOMBREUSES"));
+
+        assertEquals(52, invitationsDe(atelier));
+    }
+
+    /** ACC-24-S6 : la cinquantième est admise ; l'invitation expirée et l'invitation révoquée ne comptent pas. */
+    @Test
+    void acc24S6CinquantiemeInvitationAdmise() {
+        String atelier = Api.creerEspace("alice", "Atelier presque plein");
+        remplir(atelier, 49);
+        assertEquals(49, enAttenteNonExpirees(atelier));
 
         demander(atelier, "cinquantieme@argos.test").statusCode(201);
-        demander(atelier, "en-trop@argos.test").statusCode(409).body("code", equalTo("INVITATIONS_TROP_NOMBREUSES"));
+
+        assertEquals(50, enAttenteNonExpirees(atelier));
         assertEquals(52, invitationsDe(atelier));
+    }
+
+    /** ACC-24-S7 : un non-membre n'apprend ni qu'une adresse est celle d'un membre, ni qu'elle est déjà invitée. */
+    @Test
+    void acc24S7EmissionParUnNonMembre() {
+        String atelier = Api.creerEspace("alice", "Atelier discret");
+        Api.ajouterMembre("alice", atelier, "carla", "LECTEUR");
+        Api.inviter("alice", atelier, "attendue@argos.test", "LECTEUR");
+        Api.nouvelEspace("bob", "Espace de Bob, émission");
+        long invitationsAvant = invitationsDe(atelier);
+
+        for (Map.Entry<String, String> refus : Map.of("carla@argos.test", "DEJA_MEMBRE",
+                "attendue@argos.test", "INVITATION_DEJA_EMISE").entrySet()) {
+            Map<String, String> demande = pourLecteur(refus.getKey());
+            RefusIntrouvable.verifierIdentique(demanderEnTantQue("bob", UUID.randomUUID().toString(), demande),
+                    demanderEnTantQue("bob", atelier, demande));
+            demander(atelier, refus.getKey()).statusCode(409).body("code", equalTo(refus.getValue()));
+        }
+
+        assertEquals(invitationsAvant, invitationsDe(atelier), "aucune invitation créée");
     }
 
     /** ACC-24-S5 : deux demandes simultanées pour la même adresse ne créent qu'une invitation. */
@@ -258,7 +321,7 @@ class InvitationsTest {
                 .body("items", hasSize(1)).body("items[0].id", equalTo(premiere))
                 .body("page", equalTo(avant)).body("size", equalTo(1)).body("total", equalTo(avant + 2));
         enTantQue("erin").queryParam("size", 1).queryParam("page", avant + 1).when().get("/api/v1/invitations").then()
-                .statusCode(200).body("items[0].id", equalTo(seconde));
+                .statusCode(200).body("items", hasSize(1)).body("items[0].id", equalTo(seconde)).body("total", equalTo(avant + 2));
         enTantQue("erin").queryParam("size", "abc").when().get("/api/v1/invitations").then().statusCode(400)
                 .body("attribut", equalTo("size"));
     }

@@ -4,7 +4,7 @@
 
 ### Requirement: ACC-28 Acceptation réservée au destinataire d'une invitation en attente
 Le système DOIT (MUST) n'admettre l'acceptation d'une invitation que par le titulaire de l'adresse vérifiée à laquelle elle est adressée, tant qu'elle est en attente et non expirée. Une invitation acceptée, révoquée ou expirée NE DOIT PAS (MUST NOT) donner d'appartenance.
-Source : ACC-05 ; fiche `comptes-acces`, DF-ACC-5 et DF-ACC-6 ; revue du 2026-12-24. Statut : [PROPOSITION].
+Source : ACC-05 ; fiche `comptes-acces`, DF-ACC-5 et DF-ACC-6 ; revue du 2026-12-24. Statut : [EXIGENCE].
 
 #### Scenario: ACC-28-S1 Invitation révoquée
 - **GIVEN** une invitation de l'espace « Atelier » adressée à l'adresse vérifiée d'une personne, puis révoquée par l'administrateur
@@ -75,7 +75,7 @@ Source : décision du porteur du projet, 2026-12-24 (durée validée à sa valeu
 
 ### Requirement: ACC-30 Révocation d'une invitation
 Le système DOIT (MUST) permettre au seul administrateur d'un espace de révoquer une invitation en attente de cet espace, expirée ou non. Il NE DOIT PAS (MUST NOT) révoquer une invitation acceptée, déjà révoquée ou émise par un autre espace.
-Source : ACC-05 ; ACC-24-S1 ; fiche `comptes-acces`, DF-ACC-6 ; revue du 2026-12-24 ; décision du porteur du projet, 2026-12-24 (ACC-30-S6). Statut : [PROPOSITION].
+Source : ACC-05 ; ACC-24-S1 ; fiche `comptes-acces`, DF-ACC-6 ; revue du 2026-12-24 ; décision du porteur du projet, 2026-12-24 (ACC-30-S6). Statut : [EXIGENCE].
 
 #### Scenario: ACC-30-S1 Invitation en attente révoquée
 - **GIVEN** un administrateur de « Atelier » et une invitation en attente de cet espace

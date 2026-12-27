@@ -150,18 +150,31 @@ class EspacesServiceTest {
     }
 
     @Test
-    void invitationAdresseeAUneAutrePersonneOuSansEmailVerifieIntrouvable() {
+    void invitationAdresseeAUneAutrePersonneIntrouvable() {
         UUID espace = espaces.creer(alice, "Invitation d'autrui").id();
         UUID invitation = espaces.inviter(alice, espace, EMAIL_BOB, Role.LECTEUR).id();
 
         assertThrows(Introuvable.class, () -> espaces.accepter(carla, EMAIL_CARLA, invitation));
-        assertThrows(Introuvable.class, () -> espaces.accepter(bob, null, invitation));
         assertThrows(Introuvable.class, () -> espaces.accepter(bob, EMAIL_BOB, UUID.randomUUID()));
-        assertEquals(List.of(), espaces.mesInvitations(bob, null, Pagination.PREMIERE).items());
     }
 
+    /** ACC-28-S5 : sans adresse vérifiée, l'invitation est introuvable ; l'adresse une fois vérifiée, elle s'accepte. */
     @Test
-    void compteDejaMembreNeRejointPasDeuxFois() {
+    void acc28S5AdresseNonVerifiee() {
+        UUID espace = espaces.creer(alice, "Adresse non vérifiée").id();
+        UUID invitation = espaces.inviter(alice, espace, EMAIL_BOB, Role.LECTEUR).id();
+
+        assertThrows(Introuvable.class, () -> espaces.accepter(bob, null, invitation));
+
+        assertEquals(List.of(), espaces.mesInvitations(bob, null, Pagination.PREMIERE).items());
+        assertEquals(List.of(alice.id()), espaces.membres(alice, espace).stream().map(EspacesService.Membre::compteId).toList(),
+                "aucune appartenance créée");
+        assertEquals(Role.LECTEUR, espaces.accepter(bob, EMAIL_BOB, invitation).role());
+    }
+
+    /** ACC-28-S6 : un membre n'entre pas une seconde fois ; son rôle et l'invitation restent. */
+    @Test
+    void acc28S6PersonneDejaMembre() {
         UUID espace = espaces.creer(alice, "Déjà membre").id();
         rejoindre(bob, EMAIL_BOB, espace, Role.LECTEUR);
         // Invitation antérieure au contrôle de l'émission (ACC-24) : l'acceptation garde son propre refus.
@@ -171,6 +184,7 @@ class EspacesServiceTest {
 
         assertEquals("DEJA_MEMBRE", assertThrows(RegleViolee.class, () -> espaces.accepter(bob, EMAIL_BOB, seconde)).code());
         assertEquals(Role.LECTEUR, espaces.exiger(bob, espace, Role.LECTEUR));
+        assertEquals("EN_ATTENTE", baseDeTest.string("SELECT etat FROM invitation WHERE id = ?", seconde));
     }
 
     private List<UUID> recuesParBob() {

@@ -92,13 +92,16 @@ class CloisonnementMcpTest {
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM project_impact WHERE project_id = '" + projetP + "'"));
     }
 
-    /** MCP-04-S1 : alertes d'un projet d'un autre espace refusées, sans aucune information, refus journalisé. */
+    /** MCP-04-S1, ACC-04-S3 : alertes d'un projet d'un autre espace refusées, sans aucune information, refus journalisé. */
     @Test
     void mcp04S1ProjetDUnAutreEspace() {
         ExtractableResponse<Response> reponse = Mcp.appeler("lina", "get_security_alerts", Map.of("project_id", projetP.toString()));
         assertEquals(Boolean.TRUE, reponse.path("result.isError"), reponse.asString());
         assertTrue(((String) reponse.path("result.content[0].text")).startsWith("INTROUVABLE"));
         assertAucuneInformationSurP(reponse.asString());
+        ExtractableResponse<Response> inexistant = Mcp.appeler("lina", "get_security_alerts",
+                Map.of("project_id", UUID.randomUUID().toString()));
+        assertEquals((Object) inexistant.path("result"), reponse.path("result"), "même résultat que pour un projet inexistant");
         UUID lina = Api.compte("lina");
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = '" + lina
                 + "' AND ressource = 'MCP tools/call get_security_alerts' AND motif = 'NON_MEMBRE'"));
