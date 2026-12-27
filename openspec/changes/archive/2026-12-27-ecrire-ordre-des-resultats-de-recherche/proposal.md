@@ -9,7 +9,7 @@ RCH-07-S2 renvoie à « l'ordre de RCH-01 (pertinence, puis date, puis identifia
 ## What Changes — Changements
 
 - Exigences modifiées : RCH-01. Scénarios ajoutés : RCH-01-S3.
-- Aucun code de production ne change.
+- Aucun code de production ne change ; deux tests prouvent le départage par date et par identifiant.
 
 ## Capabilities — Capacités
 
@@ -51,7 +51,7 @@ Aucun écart entre le code et le texte proposé.
 ## Impact
 
 - **API, IHM, desktop, MCP, base, configuration** : aucun.
-- **Documentation durable** : en-tête de la fiche `docs/specifications/recherche-veille.md` et registre `docs/specifications/README.md`.
+- **Documentation durable** : en-tête, règle de tri, DF-RCH-1 et traçabilité de la fiche `docs/specifications/recherche-veille.md` et registre `docs/specifications/README.md`.
 
 ## Conception requise
 

@@ -105,11 +105,13 @@ Aucun après ce changement pour RCH-01.
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| RCH-01 | relecture | `openspec validate ecrire-ordre-des-resultats-de-recherche --strict` ; faits de « Exigences couvertes » | à jouer |
+| RCH-01 | relecture | `openspec validate ecrire-ordre-des-resultats-de-recherche --strict` ; faits de « Exigences couvertes » | joué |
+| RCH-01-S3 | intégration (`@QuarkusTest`) | `RechercheVeilleTest#rch01S3PertinenceEgalePlusRecentDAbord` | vert |
+| RCH-01, départage par identifiant | intégration (`@QuarkusTest`) | `RechercheVeilleTest#rch01PertinenceEtDateEgalesParIdentifiant` | vert |
 
 ## Documentation durable impactée
 
-- `docs/specifications/recherche-veille.md` : en-tête.
+- `docs/specifications/recherche-veille.md` : en-tête, règle de tri, DF-RCH-1, critères d'acceptation, `search_signals` et traçabilité.
 - `docs/specifications/README.md` : registre.
 
 ## Questions ouvertes

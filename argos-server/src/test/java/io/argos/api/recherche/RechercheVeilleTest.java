@@ -47,6 +47,11 @@ class RechercheVeilleTest {
     /** Statut observé pour {@code horizon=abc} (caractérisation). */
     private static final int STATUT_HORIZON_NON_ENTIER = 404;
 
+    /** Texte commun aux éléments de même pertinence. */
+    private static final String TITRE_DEPARTAGE = "Faille de chiffrement";
+    private static final String TEXTE_DEPARTAGE = "Le chiffrement est contourné.";
+    private static final UUID PLUS_GRAND_IDENTIFIANT = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff");
+
     @Inject
     TestDb baseDeTest;
 
@@ -134,6 +139,39 @@ class RechercheVeilleTest {
         assertEquals(0, resultats.getList("elements").size());
         assertEquals(0, resultats.getInt("total"));
         assertEquals(RechercheVeille.AUCUN_RESULTAT, resultats.getString("message"));
+    }
+
+    /**
+     * RCH-01-S3 : à pertinence égale, le plus récent d'abord. L'avis, écrit et sélectionné avant l'article, est le plus
+     * ancien : sans tri par date, il paraîtrait en premier.
+     */
+    @Test
+    void rch01S3PertinenceEgalePlusRecentDAbord() {
+        UUID ancien = jeu.signal("GHSA-RCH1-0005", TITRE_DEPARTAGE, TEXTE_DEPARTAGE, "LOW", ilYA(9), null);
+        UUID recent = jeu.actualite(jeu.sourceEspace(espaceOscar, oscar), TITRE_DEPARTAGE, TEXTE_DEPARTAGE, null, ilYA(2));
+
+        verifierOrdreAPertinenceEgale(recent, ancien);
+    }
+
+    /**
+     * RCH-01 : à pertinence et date égales, l'ordre suit l'identifiant. L'avis, écrit et sélectionné avant l'article,
+     * porte le plus grand identifiant : sans ce départage, il paraîtrait en premier.
+     */
+    @Test
+    void rch01PertinenceEtDateEgalesParIdentifiant() {
+        Instant memeDate = ilYA(2);
+        UUID dernier = jeu.signal(PLUS_GRAND_IDENTIFIANT, "GHSA-RCH1-0006", TITRE_DEPARTAGE, TEXTE_DEPARTAGE, "LOW",
+                memeDate, null);
+        UUID premier = jeu.actualite(jeu.sourceEspace(espaceOscar, oscar), TITRE_DEPARTAGE, TEXTE_DEPARTAGE, null, memeDate);
+
+        verifierOrdreAPertinenceEgale(premier, dernier);
+    }
+
+    private static void verifierOrdreAPertinenceEgale(UUID premier, UUID second) {
+        JsonPath resultats = rechercher("oscar", Map.of("q", "chiffrement"));
+        assertEquals(List.of(premier.toString(), second.toString()), ids(resultats), resultats.prettify());
+        assertEquals(resultats.getDouble("elements[0].pertinence"), resultats.getDouble("elements[1].pertinence"),
+                "les deux éléments doivent avoir la même pertinence");
     }
 
     /** RCH-02-S1 : projet Paie, technologie Oracle et horizon 30 jours : seuls les éléments satisfaisant les trois. */
