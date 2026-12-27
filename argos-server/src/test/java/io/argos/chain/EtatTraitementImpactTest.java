@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -44,6 +45,7 @@ import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.EnParallele;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.ParametresSql;
 import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.TestDb;
@@ -124,7 +126,7 @@ class EtatTraitementImpactTest {
         Fixtures.stubOsv(id, "2026-11-10T00:00:00Z", json);
         synchronizer.synchronize("OSV");
         passageCorrelation.executer();
-        return baseDeTest.uuid("SELECT id FROM signal WHERE external_id = '" + id + "'");
+        return baseDeTest.uuid("SELECT id FROM signal WHERE external_id = ?", id);
     }
 
     private static Instant recent() {
@@ -132,7 +134,7 @@ class EtatTraitementImpactTest {
     }
 
     private UUID impactDe(UUID projet) {
-        return baseDeTest.uuid("SELECT id FROM project_impact WHERE project_id = '" + projet + "'");
+        return baseDeTest.uuid("SELECT id FROM project_impact WHERE project_id = ?", projet);
     }
 
     /** Impact ouvert d'un projet de l'espace A, créé par cet avis. */
@@ -143,12 +145,12 @@ class EtatTraitementImpactTest {
     }
 
     private boolean sansComposant(UUID impact) {
-        return baseDeTest.count("SELECT count(*) FROM project_impact WHERE id = '" + impact + "' AND component_id IS NULL") == 1;
+        return baseDeTest.count("SELECT count(*) FROM project_impact WHERE id = ? AND component_id IS NULL", impact) == 1;
     }
 
     private long refusNonMembre(String utilisateur, String ressource) {
-        return baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = '" + Api.compte(utilisateur)
-                + "' AND ressource = '" + ressource + "' AND motif = 'NON_MEMBRE'");
+        return baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = ? AND ressource = ?"
+                + " AND motif = 'NON_MEMBRE'", Api.compte(utilisateur), ressource);
     }
 
     private static io.restassured.response.ValidatableResponse transition(String utilisateur, UUID impact,
@@ -158,11 +160,11 @@ class EtatTraitementImpactTest {
     }
 
     private String etat(UUID impact) {
-        return baseDeTest.string("SELECT state FROM project_impact WHERE id = '" + impact + "'");
+        return baseDeTest.string("SELECT state FROM project_impact WHERE id = ?", impact);
     }
 
     private long transitions(UUID impact) {
-        return baseDeTest.count("SELECT count(*) FROM project_impact_transition WHERE impact_id = '" + impact + "'");
+        return baseDeTest.count("SELECT count(*) FROM project_impact_transition WHERE impact_id = ?", impact);
     }
 
     @Test
@@ -195,7 +197,7 @@ class EtatTraitementImpactTest {
         engine.correlate(signal, java.util.Optional.of(projet));
 
         assertEquals(impact, impactDe(projet), "même impact (COR-07)");
-        assertEquals("PROBABLE", baseDeTest.string("SELECT level FROM project_impact WHERE id = '" + impact + "'"));
+        assertEquals("PROBABLE", baseDeTest.string("SELECT level FROM project_impact WHERE id = ?", impact));
         assertEquals("CONFIRME", etat(impact));
     }
 
@@ -204,7 +206,7 @@ class EtatTraitementImpactTest {
         UUID projet = projet(spaceA, "app", recent(), LIB + "@1.2.0");
         publier("GHSA-ETAT-3", null, "0", "1.3.0");
         UUID impact = impactDe(projet);
-        assertEquals("A_VERIFIER", baseDeTest.string("SELECT level FROM project_impact WHERE id = '" + impact + "'"));
+        assertEquals("A_VERIFIER", baseDeTest.string("SELECT level FROM project_impact WHERE id = ?", impact));
 
         transition("jules", impact, Map.of("vers", "CONFIRME", "commentaire", "Version confirmée en production"))
                 .statusCode(200)
@@ -232,8 +234,9 @@ class EtatTraitementImpactTest {
 
         assertEquals("OUVERT", etat(impact));
         assertEquals(0, transitions(impact));
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = '" + Api.compte("karim")
-                + "' AND ressource = 'POST /api/v1/impacts/" + impact + "/transitions' AND motif = 'ROLE_INSUFFISANT'"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = ? AND ressource = ?"
+                + " AND motif = 'ROLE_INSUFFISANT'", Api.compte("karim"),
+                "POST /api/v1/impacts/" + impact + "/transitions"));
     }
 
     @Test
@@ -290,8 +293,9 @@ class EtatTraitementImpactTest {
 
         assertTrue(!corps.contains(projetB.toString()) && !corps.contains("GHSA-ETAT-7"), "le refus ne révèle rien");
         assertEquals("OUVERT", etat(impactB));
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = '" + Api.compte("alice")
-                + "' AND ressource = 'POST /api/v1/impacts/" + impactB + "/transitions' AND motif = 'NON_MEMBRE'"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = ? AND ressource = ?"
+                + " AND motif = 'NON_MEMBRE'", Api.compte("alice"),
+                "POST /api/v1/impacts/" + impactB + "/transitions"));
         transition("alice", UUID.randomUUID(), Map.of("vers", "CONFIRME")).statusCode(404);
         given().contentType(ContentType.JSON).body(Map.of("vers", "CONFIRME"))
                 .when().post("/api/v1/impacts/" + impactB + "/transitions").then().statusCode(401);
@@ -373,7 +377,7 @@ class EtatTraitementImpactTest {
         List<UUID> ids = new ArrayList<>();
         for (String version : List.of("1.0.0", "1.1.0", "1.2.0")) {
             ids.add(baseDeTest.uuid("SELECT i.id FROM project_impact i JOIN component c ON c.id = i.component_id"
-                    + " WHERE i.project_id = '" + projet + "' AND c.version = '" + version + "'"));
+                    + " WHERE i.project_id = ? AND c.version = ?", projet, version));
         }
         transition("jules", ids.get(1), Map.of("vers", "ECARTE", "motif", "Code mort")).statusCode(200);
         transition("jules", ids.get(2), Map.of("vers", "RESOLU", "commentaire", "Corrigé")).statusCode(200);
@@ -514,7 +518,7 @@ class EtatTraitementImpactTest {
     @Test
     void cor18S4ImpactOuvertSansComposantNonConfirme() {
         UUID impact = impactOuvert("GHSA-ETAT-18-4");
-        baseDeTest.exec("UPDATE project_impact SET component_id = NULL WHERE id = '" + impact + "'");
+        baseDeTest.exec("UPDATE project_impact SET component_id = NULL WHERE id = ?", impact);
 
         transition("jules", impact, Map.of("vers", "CONFIRME")).statusCode(409)
                 .body("code", equalTo("TRANSITION_INTERDITE"))
@@ -580,7 +584,7 @@ class EtatTraitementImpactTest {
         assertEquals(accepte, etat(impact));
         assertEquals(accepte, reponses.get(0).statusCode() == 200 ? "CONFIRME" : "ECARTE", "état de la demande acceptée");
         assertEquals(1, transitions(impact));
-        assertEquals(accepte, baseDeTest.string("SELECT to_state FROM project_impact_transition WHERE impact_id = '" + impact + "'"));
+        assertEquals(accepte, baseDeTest.string("SELECT to_state FROM project_impact_transition WHERE impact_id = ?", impact));
     }
 
     /**
@@ -591,9 +595,11 @@ class EtatTraitementImpactTest {
     void cor18ResolutionSansComposantPendantUneConfirmation() throws Exception {
         UUID impact = impactOuvert("GHSA-ETAT-18-7");
         CompletableFuture<Response> demande;
-        try (Connection verrou = baseDeTest.connexionProprietaire(); Statement instruction = verrou.createStatement()) {
+        try (Connection verrou = baseDeTest.connexionProprietaire();
+                PreparedStatement instruction = ParametresSql.preparer(verrou,
+                        "UPDATE project_impact SET state = 'RESOLU', component_id = NULL WHERE id = ?", impact)) {
             verrou.setAutoCommit(false);
-            instruction.execute("UPDATE project_impact SET state = 'RESOLU', component_id = NULL WHERE id = '" + impact + "'");
+            instruction.execute();
             demande = EnParallele.lancer(() -> transition("jules", impact, Map.of("vers", "CONFIRME")).extract().response());
             Awaitility.await("demande en attente du verrou de l'impact").atMost(ATTENTE_MAX)
                     .until(() -> baseDeTest.count("SELECT count(DISTINCT pid) FROM pg_locks WHERE NOT granted"),
@@ -616,9 +622,11 @@ class EtatTraitementImpactTest {
     private List<Response> demanderEnsemble(UUID impact, Map<String, ?> deJules, Map<String, ?> dAlice) throws Exception {
         CompletableFuture<Response> premiere;
         CompletableFuture<Response> seconde;
-        try (Connection verrou = baseDeTest.connexionProprietaire(); Statement instruction = verrou.createStatement()) {
+        try (Connection verrou = baseDeTest.connexionProprietaire();
+                PreparedStatement instruction = ParametresSql.preparer(verrou,
+                        "SELECT 1 FROM project_impact WHERE id = ? FOR UPDATE", impact)) {
             verrou.setAutoCommit(false);
-            instruction.execute("SELECT 1 FROM project_impact WHERE id = '" + impact + "' FOR UPDATE");
+            instruction.execute();
             premiere = EnParallele.lancer(() -> transition("jules", impact, deJules).extract().response());
             seconde = EnParallele.lancer(() -> transition("alice", impact, dAlice).extract().response());
             Awaitility.await("deux demandes en attente du verrou de l'impact").atMost(ATTENTE_MAX)
@@ -705,18 +713,18 @@ class EtatTraitementImpactTest {
 
         assertEquals("OUVERT", etat(impact));
         assertEquals(LIB + "|" + LIB + "@1.2.0|1.2.0", baseDeTest.string("SELECT package_key || '|' || component_purl || '|'"
-                + " || component_version FROM project_impact WHERE id = '" + impact + "'"));
-        baseDeTest.exec("UPDATE project_impact SET state = 'RESOLU' WHERE id = '" + impact + "'");
-        baseDeTest.exec("DELETE FROM component WHERE project_id = '" + projet + "'");
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM project_impact WHERE id = '" + impact
-                + "' AND component_id IS NULL AND component_purl = '" + LIB + "@1.2.0'"));
+                + " || component_version FROM project_impact WHERE id = ?", impact));
+        baseDeTest.exec("UPDATE project_impact SET state = 'RESOLU' WHERE id = ?", impact);
+        baseDeTest.exec("DELETE FROM component WHERE project_id = ?", projet);
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM project_impact WHERE id = ? AND component_id IS NULL"
+                + " AND component_purl = ?", impact, LIB + "@1.2.0"));
         IllegalStateException erreur = assertThrows(IllegalStateException.class,
                 () -> baseDeTest.exec("UPDATE project_impact SET state = 'CLOS'"));
         assertEquals("23514", ((SQLException) erreur.getCause()).getSQLState());
         IllegalStateException motif = assertThrows(IllegalStateException.class, () -> baseDeTest.exec(
                 "INSERT INTO project_impact_transition(id, impact_id, workspace_id, from_state, to_state, actor_system,"
-                        + " occurred_at) VALUES (gen_random_uuid(), '" + impact + "', '" + spaceA
-                        + "', 'OUVERT', 'ECARTE', true, now())"));
+                        + " occurred_at) VALUES (gen_random_uuid(), ?, ?, 'OUVERT', 'ECARTE', true, now())",
+                impact, spaceA));
         assertEquals("23514", ((SQLException) motif.getCause()).getSQLState(), "écarter sans motif refusé en base");
     }
 
