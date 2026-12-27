@@ -306,7 +306,7 @@ stateDiagram-v2
     Sbom --> [*]: dépôt détaché
 ```
 
-L'état est l'origine du dernier import réussi du dépôt (`repository_inventory.origin`, `SBOM` ou `MANIFEST`) ; un dépôt sans ligne n'a pas d'inventaire. Seule l'issue `IMPORTED` change l'état ou le contenu : toute autre issue est un « import sans effet », qui conserve le dernier import réussi (INV-10-S2). Un dépôt en « Référence SBOM » ne redescend jamais au repli : depuis la forge, sans SBOM lisible, son inventaire est conservé (`KEPT`) et ses manifestes ne sont pas lus (INV-04) ; à la main, des manifestes sont refusés (`REJECTED`, INV-13-S11, DF-INV-7). L'obsolescence d'une SBOM (strictement plus de 30 jours après sa génération, ou sans date) n'est pas un état enregistré : elle se calcule à la consultation (`InventoryQueries`, INV-03). Le détachement supprime le dernier import et les occurrences du dépôt, puis l'inventaire du projet est reconstitué (INV-10-S3).
+L'état est l'origine du dernier import réussi du dépôt (`repository_inventory.origin`, `SBOM` ou `MANIFEST`) ; un dépôt sans ligne n'a pas d'inventaire. Seule l'issue `IMPORTED` change l'état ou le contenu : toute autre issue est un « import sans effet », qui conserve le dernier import réussi (INV-10-S2). Un dépôt en « Référence SBOM » ne redescend jamais au repli : depuis la forge, sans SBOM lisible, son inventaire est conservé (`KEPT`) et ses manifestes ne sont pas lus (INV-04) ; si la SBOM est importée à la main pendant la lecture des manifestes, l'origine relue sous le verrou du projet la conserve aussi (`KEPT`, `chain/ImportPlanifieTest#inv04SbomImporteePendantLeRepliDepuisLaForge`) ; à la main, des manifestes sont refusés (`REJECTED`, INV-13-S11, DF-INV-7). L'obsolescence d'une SBOM (strictement plus de 30 jours après sa génération, ou sans date) n'est pas un état enregistré : elle se calcule à la consultation (`InventoryQueries`, INV-03). Le détachement supprime le dernier import et les occurrences du dépôt, puis l'inventaire du projet est reconstitué (INV-10-S3).
 
 
 | Issue (`StatutImport`) | Cause | Effet sur l'inventaire du dépôt | Exigence |
@@ -348,9 +348,18 @@ sequenceDiagram
             Api-->>Contrib: 200, statut REJECTED (INV-13-S11)
         else aucun inventaire ou origine MANIFEST
             Svc->>Store: replace(projet, remplacement MANIFEST)
-            Store->>DB: remplace l'inventaire du dépôt cible
-            Svc-->>Api: IMPORTED, origine MANIFEST
-            Api-->>Contrib: 200, statut IMPORTED (INV-13-S4)
+            Store->>DB: prend le verrou du projet, relit l'origine
+            alt SBOM importée entre-temps
+                Store-->>Svc: SBOM_EN_PLACE
+                Svc->>Store: recordFailure(projet, dépôt cible, motif)
+                Svc-->>Api: REJECTED, motif
+                Api-->>Contrib: 200, statut REJECTED (INV-13-S11)
+            else origine inchangée
+                Store->>DB: remplace l'inventaire du dépôt cible
+                Store-->>Svc: ECRIT
+                Svc-->>Api: IMPORTED, origine MANIFEST
+                Api-->>Contrib: 200, statut IMPORTED (INV-13-S4)
+            end
         end
     end
 ```
@@ -359,10 +368,10 @@ sequenceDiagram
 |---|---|---|
 | Autorisation | appartenance à l'espace, rôle, puis débit (INV-16), avant toute lecture des manifestes | `InventoryResource#importerManifestes` |
 | Dépôt cible | dépôt principal du projet, ou emplacement sans dépôt | `InventoryService#depotPrincipal` |
-| Lecture de l'origine | origine du dernier import du dépôt cible, ou de l'inventaire du projet pour un emplacement sans dépôt | `InventoryQueries#originEmplacement` |
+| Lecture de l'origine | origine du dernier import du dépôt cible, ou de l'inventaire du projet pour un emplacement sans dépôt ; lue avant l'analyse des manifestes, puis relue sous le verrou du projet, qui décide | `InventoryQueries#originEmplacement`, `InventoryStore#remplacer` |
 | Refus | échec enregistré, réponse 200 `REJECTED` dont le motif dit que l'inventaire provient d'une SBOM ; ni écriture de l'inventaire, ni recorrélation | `InventoryService.MOTIF_SBOM_EN_PLACE`, `api/inventaire/ImportManuelTest#inv13S11ManifestesRefusesSurUnInventaireIssuDUneSbom` et `#inv13S11ManifestesRefusesSurLaSbomDuDepotPrincipal` |
 
-Le diagramme ne montre ni le plafond de composants (INV-17-S2), ni les manifestes illisibles (statut `NONE`), ni le refus de débit (INV-16). La lecture de l'origine précède l'écriture hors de sa transaction : une SBOM importée entre les deux par un autre appel serait remplacée par les manifestes [EXISTANT] — `InventoryService#importManifests`.
+Le diagramme ne montre ni le plafond de composants (INV-17-S2), ni les manifestes illisibles (statut `NONE`), ni le refus de débit (INV-16). Une SBOM importée par un autre appel entre la première lecture de l'origine et l'écriture reste en place : l'origine relue sous le verrou refuse les manifestes [EXISTANT] — `InventoryStore#remplacer`, `chain/ImportPlanifieTest#inv13S11SbomImporteePendantLImportDeManifestes`.
 
 ## Critères d'acceptation
 
