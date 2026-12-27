@@ -1,10 +1,10 @@
 # Proposition : borner l'envoi et les liens des alertes
 
-Type de changement : documentaire (spécification), avec des tests à écrire ou à renommer. Partie touchée, selon la carte de `/openspec/config.yaml` : « Alertes et diffusion » (`alerting`, capacité `alertes-digests`) ; la surface « Client desktop » est concernée par son contrat de remise, sans modification.
+Type de changement : documentaire (spécification), avec des tests écrits, scindés ou renommés. Partie touchée, selon la carte de `/openspec/config.yaml` : « Alertes et diffusion » (`alerting`, capacité `alertes-digests`) ; la surface « Client desktop » est concernée par son contrat de remise, sans modification.
 
 ## Why — Pourquoi
 
-La [revue des spécifications du 24 décembre 2026](/docs/specifications/revue-2026-12-24.md) relève, pour `alertes-digests`, une contradiction entre deux exigences, un défaut de code et des bornes que le code applique sans que la spec les énonce. ALR-09 donne une liste fermée de trois liens alors que REG-14 et le code en produisent un quatrième ; ALR-06-S2 dit « retenté » sans borne ; aucun scénario ne décrit le contrat du poste ni ses refus. Le porteur du projet a tranché le 24 décembre 2026 : la limite de 5 tentatives et les délais de 1, 2, 4 et 8 minutes entre deux envois sont des exigences, pour tout e-mail, et la confirmation de remise n'agit que sur une alerte en attente.
+La [revue des spécifications du 24 décembre 2026](/docs/specifications/revue-2026-12-24.md) relève, pour `alertes-digests`, une contradiction entre deux exigences, un défaut de code (la remise d'une alerte annulée, corrigé par la pull request #397) et des bornes que le code applique sans que la spec les énonce. ALR-09 donne une liste fermée de trois liens alors que REG-14 et le code en produisent un quatrième ; ALR-06-S2 dit « retenté » sans borne ; aucun scénario ne décrit le contrat du poste ni ses refus. Le porteur du projet a tranché le 24 décembre 2026 : la limite de 5 tentatives et les délais de 1, 2, 4 et 8 minutes entre deux envois sont des exigences, pour tout e-mail, et la confirmation de remise n'agit que sur une alerte en attente.
 
 ## What Changes — Changements
 
@@ -16,7 +16,7 @@ La [revue des spécifications du 24 décembre 2026](/docs/specifications/revue-2
 - ALR-07 : deux scénarios ajoutés (remise confirmée après l'annulation, impact rouvert).
 - ALR-05 : deux scénarios ajoutés (résumé IA indisponible ou trop lent, résumé IA refusé).
 
-Aucune rupture de contrat : le changement n'écrit aucun code de production. Le seul comportement qui change, la remise d'une alerte annulée, est livré par la branche `fix/remise-alerte-annulee`.
+Aucune rupture de contrat : le changement n'écrit aucun code de production. Le comportement décidé pour la remise d'une alerte annulée est déjà dans le code (`ConsultationAlertes#remettre`, commit `37b34bb6`, pull request #397 fusionnée) ; ce changement l'inscrit dans la spec et le prouve.
 
 ## Capabilities — Capacités
 
@@ -65,20 +65,20 @@ Non applicable — aucune capacité créée.
 | Délais de 1, 2, 4 et 8 minutes entre deux envois, validés à leur valeur | [DÉCISION] | décision du porteur du projet, 2026-12-24 (Q-1) ; `EnvoiAlertes#delai` (lignes 238 à 244) ; `application.properties` ligne 159 |
 | La limite de 5 tentatives vaut pour tout e-mail (alerte, résumé, rappel, annonce) | [DÉCISION] | décision du porteur du projet, 2026-12-24 (Q-3) |
 | Plafond de 30 minutes du délai, simple réglage sans exigence | [DÉCISION] | décision du porteur du projet, 2026-12-24 (Q-2) ; `application.properties` ligne 160 |
-| La remise n'agit que sur une alerte en attente ; une alerte annulée reste annulée | [DÉCISION] | porteur du projet, 2026-12-24 ; livrée par la branche `fix/remise-alerte-annulee` |
-| Refus de la remise : autre canal (409, `CANAL_NON_DESKTOP`), autre compte (404, refus journalisé) | [EXISTANT] | `AlertesResource.java` lignes 70 à 83 ; `AlertesTest#remiseRefuseePourUneAlerteEmail`, `AlertesTest#contratDuClientDesktopListeRemiseEtCloisonnement` |
+| La remise n'agit que sur une alerte en attente ; une alerte annulée reste annulée | [DÉCISION] | porteur du projet, 2026-12-24 ; [EXISTANT] dans `ConsultationAlertes#remettre` (condition `etat = 'EN_ATTENTE'`) ; `AlertesImpactsTraitesTest#alr07S3RemiseConfirmeeApresLAnnulation` |
+| Refus de la remise : autre canal (409, `CANAL_NON_DESKTOP`), autre compte (404, refus journalisé) | [EXISTANT] | `AlertesResource#remettre` et `#introuvable` ; `AlertesTest#alr15S3AlerteDuCanalEmail`, `AlertesTest#alr15S4AlerteDUnAutreCompte` |
 | Quatrième gabarit de lien, la fiche réglementaire | [EXISTANT] | `argos-server/src/main/java/io/argos/alerting/LiensIhm.java` ligne 23 ; `LiensIhmTest#reg14S1LienDUneFicheReglementaire` ; `argos-ui/tests/liens-alertes.test.mjs` |
 | Le lien d'un rappel réglementaire ouvre la fiche dans son espace | [EXIGENCE] | REG-14 (`/openspec/specs/veille-reglementaire/spec.md`) |
-| Une alerte annulée repasse en attente quand son impact est de nouveau publié | [EXISTANT] | `argos-server/src/main/java/io/argos/alerting/MoteurAlertes.java` lignes 381 à 386 ; `AlertesImpactsTraitesTest#alr07S1ImpactEcarteAvantLaRemiseAuPoste` |
-| Alerte envoyée quand le résumé IA est indisponible, trop lent ou refusé | [EXISTANT] | `AlertesTest#qs10IaIndisponibleRefuseeOuTropLenteNeRetientPasLAlerte` ; mention de l'e-mail : `CanalEmail.java` lignes 71 à 77 |
+| Une alerte annulée repasse en attente quand son impact est de nouveau publié | [EXISTANT] | `argos-server/src/main/java/io/argos/alerting/MoteurAlertes.java` lignes 381 à 386 ; `AlertesImpactsTraitesTest#alr07S4ImpactRouvert` |
+| Alerte envoyée quand le résumé IA est indisponible, trop lent ou refusé | [EXISTANT] | `AlertesTest#alr05S2ResumeIaIndisponibleOuTropLent`, `AlertesTest#alr05S3ResumeIaRefuse` ; mention de l'e-mail : `CanalEmail#ajouterResumeIa` |
 
 ## Écarts constatés
 
 - ALR-09 et REG-14 : la spec de référence ferme la liste des liens à trois vues, REG-14 et `LiensIhm` en produisent une quatrième. Ce changement lève la contradiction dans ALR-09.
-- Remise d'une alerte annulée : dans le code de `main` au 24 décembre 2026, la mise à jour de `ConsultationAlertes#remettre` ne porte aucune condition sur l'état (`ConsultationAlertes.java` lignes 75 à 78) et écrit `ENVOYEE` sur une alerte `ANNULEE`. ALR-07-S3 et ALR-15 décrivent le comportement décidé, que livre la branche `fix/remise-alerte-annulee` ; tant qu'elle n'est pas fusionnée, ces scénarios ne sont pas satisfaits.
+- Remise d'une alerte annulée : le défaut relevé par la revue du 24 décembre 2026 (`ENVOYEE` écrit sur une alerte `ANNULEE`) est corrigé dans `main` par la pull request #397. ALR-07-S3 et ALR-15 décrivent le comportement du code ; aucun écart ne reste.
 - Plafond de 30 minutes : avec cinq tentatives, le plus long délai appliqué est de 8 minutes ; `argos.alerting.envoi.delai-max` n'est jamais atteint. ALR-14 n'énonce pas ce plafond, qui reste un simple réglage (décision du porteur du projet, 2026-12-24, Q-2).
-- Aucun test ne s'exécute avec la limite de 5 : `EchecSmtpTest` la règle à 3 et `RelaisMuetTest` à 2.
-- La fiche range « cinq tentatives au plus, délai initial d'une minute doublé » parmi les interprétations sans validation du porteur, alors que la décision du 24 décembre valide la limite et les délais (tâche 5.1).
+- `EchecSmtpTest` règle la limite de tentatives à 3 et `RelaisMuetTest` à 2 : `TentativesEnvoiTest` prouve la limite livrée, 5 (tâche 2.1).
+- La fiche rangeait la limite et les délais parmi les interprétations sans validation du porteur et disait que la remise écrit `ENVOYEE` sans lire l'état de départ : les deux passages suivent la décision du 24 décembre et le code (tâches 5.1 et 5.2).
 
 ## Impact
 

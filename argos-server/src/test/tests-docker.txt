@@ -16,6 +16,7 @@ io/argos/alerting/EchecSmtpTest.java
 io/argos/alerting/EnvoiAlertesEtapesTest.java
 io/argos/alerting/RappelsOpportunitesTest.java
 io/argos/alerting/RelaisMuetTest.java
+io/argos/alerting/TentativesEnvoiTest.java
 io/argos/api/BarometresHorsSignauxTest.java
 io/argos/api/BarometresJournauxTest.java
 io/argos/api/BarometresResourceTest.java

@@ -4,7 +4,7 @@
 
 ## Contexte technique
 
-Motivation : voir [`proposal.md`](/openspec/changes/borner-envoi-et-liens-des-alertes/proposal.md). Chemins relatifs à `argos-server/src/main/java/io/argos/` sauf mention contraire.
+Motivation : voir [`proposal.md`](/openspec/changes/archive/2026-12-27-borner-envoi-et-liens-des-alertes/proposal.md). Chemins relatifs à `argos-server/src/main/java/io/argos/` sauf mention contraire.
 
 | Fait | Statut | Preuve |
 |---|---|---|
@@ -13,8 +13,8 @@ Motivation : voir [`proposal.md`](/openspec/changes/borner-envoi-et-liens-des-al
 | À la tentative de rang `tentatives-max` (5), l'échec écrit `EN_ECHEC` sans échéance ; un message déjà à 5 tentatives passe `EN_ECHEC` sans diffusion | [EXISTANT] | `alerting/EnvoiAlertes.java:182`, `:297-299`, `:311` ; `argos-server/src/main/resources/application.properties:158` |
 | Délai après la tentative de rang N : délai initial multiplié par 2 puissance (N − 1), plafonné ; il s'ajoute à l'instant du passage de la tâche | [EXISTANT] | `alerting/EnvoiAlertes.java:238-244`, `:184` ; `application.properties:159-160` |
 | Les quatre gabarits de lien, dont la fiche réglementaire ; les barres obliques finales de l'adresse publique sont retirées | [EXISTANT] | `alerting/LiensIhm.java:14-23`, `:39` ; appelants `alerting/MoteurAlertes.java:308`, `alerting/RappelsRadar.java:253`, `alerting/RappelsOpportunites.java:130`, `alerting/RappelsReglementaires.java:106` |
-| Remise : alerte absente ou d'un autre compte, `INTROUVABLE` ; canal autre que `DESKTOP`, `CANAL_NON_DESKTOP` ; sinon mise à jour puis relecture de l'alerte | [EXISTANT] | `alerting/ConsultationAlertes.java:66-81` ; `api/AlertesResource.java:70-83` |
-| La mise à jour de la remise ne filtre pas sur l'état dans `main` ; la branche `fix/remise-alerte-annulee` ajoute la condition `etat = 'EN_ATTENTE'` | [EXISTANT] pour `main` (`alerting/ConsultationAlertes.java:75-78`) ; [DÉCISION] du porteur, 2026-12-24, pour la cible | différence `main...origin/fix/remise-alerte-annulee`, lue le 2026-12-24 |
+| Remise : alerte absente ou d'un autre compte, `INTROUVABLE` ; canal autre que `DESKTOP`, `CANAL_NON_DESKTOP` ; sinon mise à jour puis relecture de l'alerte | [EXISTANT] | `ConsultationAlertes#remettre` ; `AlertesResource#remettre` |
+| La mise à jour de la remise porte la condition `etat = 'EN_ATTENTE'` : une alerte dans un autre état n'est pas réécrite | [EXISTANT] ; [DÉCISION] du porteur, 2026-12-24 | `ConsultationAlertes#remettre` ; commit `37b34bb6`, pull request #397 |
 | Une alerte `ANNULEE` repasse `EN_ATTENTE`, tentatives à zéro, quand l'évaluation la réécrit | [EXISTANT] | `alerting/MoteurAlertes.java:381-386` |
 | L'e-mail porte « Résumé IA non disponible. » dès que le résumé est absent, quel que soit le motif | [EXISTANT] | `alerting/CanalEmail.java:71-77` |
 
@@ -52,7 +52,7 @@ Motivation : voir [`proposal.md`](/openspec/changes/borner-envoi-et-liens-des-al
 - Situer la décision du porteur sur la remise d'une alerte annulée dans le cycle de vie d'un message.
 
 **Non-objectifs :**
-- Modifier le code de production : le correctif de la remise vit dans la branche `fix/remise-alerte-annulee`.
+- Modifier le code de production : la condition sur l'état de la remise y est déjà.
 - Trancher Q-5 de la fiche (« actualité »).
 - Exiger le plafond de 30 minutes du délai : il reste un simple réglage (décision du porteur du projet, 2026-12-24, Q-2).
 
@@ -76,37 +76,37 @@ Non applicable pour le diagramme — aucun type ne change. Invariants testables 
 
 ### DC-1 — Que répond le serveur à une confirmation de remise, et quand la refuse-t-il ?
 
-Type : sequenceDiagram (UML) · Portée : existant, sauf la condition sur l'état, cible livrée par `fix/remise-alerte-annulee` · Exigences : ALR-06, ALR-07, ALR-15
+Type : sequenceDiagram (UML) · Portée : existant · Exigences : ALR-06, ALR-07, ALR-15
 
 ```mermaid
-%%{init: {"sequence": {"wrap": true, "width": 120, "actorMargin": 24}}}%%
+%%{init: {"sequence": {"wrap": true, "width": 150, "actorMargin": 60}}}%%
 sequenceDiagram
     autonumber
-    participant P as argos-desktop
-    participant A as AlertesResource
-    participant C as ConsultationAlertes
-    participant B as PostgreSQL
-    P->>A: POST /api/v1/alertes/{id}/remise
-    A->>C: remettre(compte, alerte)
-    C->>B: lire l'alerte du compte, sous RLS
-    alt alerte absente ou d'un autre compte
-        C-->>A: INTROUVABLE
-        A-->>P: 404, refus journalisé si l'alerte existe
-    else canal autre que DESKTOP
-        C-->>A: CANAL_NON_DESKTOP
-        A-->>P: 409 CANAL_NON_DESKTOP, alerte inchangée
+    participant Poste as Client desktop
+    participant Api as AlertesResource
+    participant Cons as Consultation Alertes
+    participant DB as PostgreSQL
+    Poste->>Api: POST .../{id}/remise
+    Api->>Cons: remettre
+    Cons->>DB: lire l'alerte (RLS)
+    alt inconnue ou d'autrui
+        Cons-->>Api: INTROUVABLE
+        Api-->>Poste: 404
+    else canal e-mail
+        Cons-->>Api: refus du canal
+        Api-->>Poste: 409, alerte inchangée
     else alerte EN_ATTENTE
-        C->>B: UPDATE etat ENVOYEE, date d'envoi
-        C-->>A: REMISE
-        A-->>P: 200, alerte ENVOYEE
-    else autre état, ANNULEE comprise (cible)
-        Note over C,B: aucune ligne modifiée
-        C-->>A: REMISE
-        A-->>P: 200, alerte dans son état courant
+        Cons->>DB: UPDATE etat ENVOYEE
+        Cons-->>Api: REMISE
+        Api-->>Poste: 200, alerte ENVOYEE
+    else autre état
+        Cons->>DB: UPDATE sans effet
+        Cons-->>Api: REMISE
+        Api-->>Poste: 200, état courant
     end
 ```
 
-Le diagramme montre les quatre issues de la remise (ALR-15-S1 à S4, ALR-07-S3). La dernière branche est la cible : dans `main`, la mise à jour ne filtre pas sur l'état. La réponse 200 relit l'alerte après la mise à jour, ce qui rend l'état courant sans code de réponse nouveau. Il ne montre pas la lecture des alertes par le poste (`GET /api/v1/alertes`, ALR-06-S3).
+Le diagramme montre les quatre issues de la remise (ALR-15-S1 à S4, ALR-07-S3). La réponse 200 relit l'alerte après la mise à jour, ce qui rend l'état courant sans code de réponse nouveau. Il ne montre pas la lecture des alertes par le poste (`GET /api/v1/alertes`, ALR-06-S3).
 
 ## Règles de décision
 
@@ -130,7 +130,7 @@ Non applicable — aucun acteur, écran, route ni outil MCP nouveau.
 
 ### DC-2 — Par quels états passe un message, avec la borne des tentatives et les confirmations sans effet ?
 
-Type : stateDiagram-v2 (UML) · Portée : existant, sauf la confirmation sans effet d'une alerte annulée, cible · Exigences : ALR-06, ALR-07, ALR-13, ALR-14, ALR-15
+Type : stateDiagram-v2 (UML) · Portée : existant · Exigences : ALR-06, ALR-07, ALR-13, ALR-14, ALR-15
 
 ```mermaid
 stateDiagram-v2
@@ -153,7 +153,7 @@ stateDiagram-v2
     Echec --> [*]
 ```
 
-Cette vue fait évoluer DF-ALR-2 de la fiche : elle y ajoute la borne des tentatives (ALR-13), l'attente entre deux tentatives (ALR-14, tableau ci-dessus) et les deux confirmations sans effet (ALR-07-S3, ALR-15-S2). Transitions interdites : aucune sortie de `EN_ECHEC` ni de `ENVOYEE` par l'envoi (ALR-13-S3) ; aucun passage de `ANNULEE` à `ENVOYEE`. La boucle sur `ANNULEE` est la cible livrée par `fix/remise-alerte-annulee`.
+Cette vue fait évoluer DF-ALR-2 de la fiche : elle y ajoute la borne des tentatives (ALR-13), l'attente entre deux tentatives (ALR-14, tableau ci-dessus) et les deux confirmations sans effet (ALR-07-S3, ALR-15-S2). Transitions interdites : aucune sortie de `EN_ECHEC` ni de `ENVOYEE` par l'envoi (ALR-13-S3) ; aucun passage de `ANNULEE` à `ENVOYEE`.
 
 ## Contrats d'interface
 
@@ -164,7 +164,7 @@ Aucun contrat ne change. Contrat exécutable : `argos-ui/src/api/openapi.json`, 
 | Opération et chemin | `POST /api/v1/alertes/{id}/remise` |
 | Authentification / autorisations | appelant authentifié ; seules ses alertes (filtre sur le compte et RLS de `alerte`) |
 | Erreurs et codes | 401 non authentifié ; 404 alerte inconnue ou d'un autre compte ; 409 `CANAL_NON_DESKTOP` |
-| Compatibilité et idempotence | une seconde confirmation rend 200 et l'état courant, la date d'envoi restant celle de la première (`coalesce`, `alerting/ConsultationAlertes.java:76`) |
+| Compatibilité et idempotence | une seconde confirmation rend 200 et l'état courant, la date d'envoi restant celle de la première (condition sur l'état et `coalesce`, `ConsultationAlertes#remettre`) |
 
 ## Persistance et intégrité
 
@@ -176,7 +176,7 @@ La condition sur l'état, dans la mise à jour elle-même, rend la remise sûre 
 
 ## Sécurité et isolation
 
-Les scénarios ALR-06-S4 et ALR-15-S4 décrivent le refus opposé à un autre compte : 404, sans distinguer l'alerte inconnue de l'alerte d'autrui, et refus journalisé quand l'alerte existe (ACC-06, `api/AlertesResource.java:81-83`). Une alerte est une donnée de compte, non d'espace : le scénario de refus porte sur un autre compte.
+Les scénarios ALR-06-S4 et ALR-15-S4 décrivent le refus opposé à un autre compte : 404, sans distinguer l'alerte inconnue de l'alerte d'autrui, et refus journalisé quand l'alerte existe (ACC-06, `AlertesResource#introuvable`). Une alerte est une donnée de compte, non d'espace : le scénario de refus porte sur un autre compte.
 
 ## Gestion des erreurs et reprise
 
@@ -192,7 +192,7 @@ Non applicable — aucune cible nouvelle ; Q-4 de la fiche (« alerte en moins d
 
 ## Compatibilité, migration et retour arrière
 
-Aucune migration ni rupture. ALR-07-S3 et ALR-15 ne sont satisfaits qu'une fois `fix/remise-alerte-annulee` fusionnée : la tâche 1.1 le vérifie avant les tests du groupe 3.
+Aucune migration ni rupture. Le code satisfait déjà ALR-07-S3 et ALR-15 : la tâche 1.1 le vérifie avant les tests du groupe 3.
 
 ## Déploiement et systèmes externes
 
@@ -242,7 +242,7 @@ Non applicable — le changement n'écrit aucun mécanisme.
 
 ## Risques
 
-- [La spec décrit la remise corrigée avant la fusion du correctif] → tâche 1.1 en tête ; l'écart est consigné dans la proposition et à reporter dans la fiche.
+- [Une régression de la condition sur l'état passe inaperçue] → `alr07S3RemiseConfirmeeApresLAnnulation` échoue sans elle (tâche 3.3).
 - [Les tests à la limite de 5 allongent la suite] → un canal de substitution en échec, sans attente réelle, comme `EnvoiAlertesEtapesTest#panneDansLeCanalJournaliseeCommeTelle` ; l'instant est passé en paramètre à `EnvoiAlertes#traiterEnAttente`.
 
 ## Écarts code / tests / specs / documentation
@@ -250,29 +250,29 @@ Non applicable — le changement n'écrit aucun mécanisme.
 | Écart | Sources comparées | Traitement proposé |
 |---|---|---|
 | Liste des liens fermée à trois vues | ALR-09 ; REG-14 ; `alerting/LiensIhm.java:23` | ALR-09 modifiée (D3) |
-| Remise sans condition d'état | `alerting/ConsultationAlertes.java:75-78` (`main`) ; décision du 2026-12-24 | correctif de `fix/remise-alerte-annulee` ; ALR-07-S3, ALR-15 |
-| Aucun test à la limite de 5 | `EchecSmtpTest` (3), `RelaisMuetTest` (2) ; `application.properties:158` | tests à écrire, tâche 2.1 |
-| Plafond de 30 minutes jamais atteint | `application.properties:160` ; `alerting/EnvoiAlertes.java:238-244` | simple réglage, sans exigence (décision du porteur du projet, 2026-12-24, Q-2) ; à consigner dans la fiche |
-| Phrase de la fiche sous DF-ALR-2 : la remise « écrit `ENVOYEE` sans lire l'état de départ » | fiche ; décision du 2026-12-24 | fiche mise à jour, tâche 5.1 |
-| Tests qui couvrent plusieurs scénarios sous un seul nom, ou sous le nom d'un autre scénario | `AlertesTest#contratDuClientDesktopListeRemiseEtCloisonnement`, `AlertesTest#qs10IaIndisponibleRefuseeOuTropLenteNeRetientPasLAlerte`, `AlertesImpactsTraitesTest#alr07S1ImpactEcarteAvantLaRemiseAuPoste` | tests à scinder ou à renommer, groupes 3 et 4 |
+| Remise d'une alerte annulée sans exigence écrite | `ConsultationAlertes#remettre` (condition présente) ; décision du 2026-12-24 | ALR-07-S3, ALR-15 |
+| Limite de 5 non prouvée par `EchecSmtpTest` (3) ni `RelaisMuetTest` (2) | tests ; `application.properties:158` | `TentativesEnvoiTest`, tâche 2.1 |
+| Plafond de 30 minutes jamais atteint | `application.properties:160` ; `alerting/EnvoiAlertes.java:238-244` | simple réglage, sans exigence (décision du porteur du projet, 2026-12-24, Q-2) ; consigné dans la fiche |
+| Phrase de la fiche sous DF-ALR-2 : la remise « écrit `ENVOYEE` sans lire l'état de départ » | fiche ; décision du 2026-12-24 | fiche mise à jour, tâche 5.2 |
+| Tests qui couvrent plusieurs scénarios sous un seul nom, ou sous le nom d'un autre scénario | `AlertesTest`, `AlertesImpactsTraitesTest`, `LiensIhmTest` | tests scindés, complétés ou renommés, groupes 3 et 4 |
 
 ## Stratégie de vérification
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| ALR-13-S1 à S3 | intégration (application démarrée, base réelle, canal de substitution) | classe `TentativesEnvoiTest` | à écrire |
-| ALR-14-S1 à S3 | intégration, même classe | classe `TentativesEnvoiTest` | à écrire |
-| ALR-06-S2 | intégration (relais réel injoignable) | `EchecSmtpTest#alr06S2EnvoiRetenteMarqueEnEchecEtAlerteVisible` | écrit ; non exécuté pour ce changement |
-| ALR-06-S3, ALR-06-S4, ALR-15-S1, ALR-15-S4 | intégration (API) | `AlertesTest#contratDuClientDesktopListeRemiseEtCloisonnement`, à scinder | écrit sous un seul nom |
-| ALR-15-S2 | intégration (API) | méthode à écrire dans `AlertesTest` | à écrire |
-| ALR-15-S3 | intégration (API) | `AlertesTest#remiseRefuseePourUneAlerteEmail`, à renommer | écrit |
-| ALR-07-S3 | intégration (API) | méthode `alr07S1RemiseDemandeePourUneAlerteAnnuleeLaLaisseAnnulee` d'`AlertesImpactsTraitesTest`, dans la branche `fix/remise-alerte-annulee`, à renommer | écrit dans la branche, absent de ce worktree |
-| ALR-07-S4 | intégration | seconde moitié d'`AlertesImpactsTraitesTest#alr07S1ImpactEcarteAvantLaRemiseAuPoste`, à extraire | écrit sous un autre nom |
-| ALR-05-S2, ALR-05-S3 | intégration | `AlertesTest#qs10IaIndisponibleRefuseeOuTropLenteNeRetientPasLAlerte`, à scinder et à compléter (mention de l'e-mail) | écrit en partie |
-| ALR-09-S4 | unitaire et test de l'IHM | `LiensIhmTest#reg14S1LienDUneFicheReglementaire` ; `argos-ui/tests/liens-alertes.test.mjs` | écrit |
-| ALR-09-S5 | unitaire | `LiensIhmTest#lesBarresObliquesFinalesDeLAdresseSontRetirees`, à renommer | écrit |
+| ALR-13-S1 à S3 | intégration (application démarrée, base réelle, canal de substitution) | `TentativesEnvoiTest` (`alr13…`) | passe |
+| ALR-14-S1 à S3 | intégration, même classe | `TentativesEnvoiTest` (`alr14…`) | passe |
+| ALR-06-S2 | intégration (relais réel injoignable) | `EchecSmtpTest#alr06S2EnvoiRetenteMarqueEnEchecEtAlerteVisible` | passe |
+| ALR-06-S3, ALR-06-S4, ALR-15-S1, ALR-15-S4 | intégration (API) | `AlertesTest` (`alr06S3…`, `alr06S4…`, `alr15S1…`, `alr15S4…`) | passe |
+| ALR-15-S2 | intégration (API) | `AlertesTest#alr15S2RemiseConfirmeeUneSecondeFois` | passe |
+| ALR-15-S3 | intégration (API) | `AlertesTest#alr15S3AlerteDuCanalEmail` | passe |
+| ALR-07-S3 | intégration (API) | `AlertesImpactsTraitesTest#alr07S3RemiseConfirmeeApresLAnnulation` | passe |
+| ALR-07-S4 | intégration | `AlertesImpactsTraitesTest#alr07S4ImpactRouvert` | passe |
+| ALR-05-S2, ALR-05-S3 | intégration | `AlertesTest` (`alr05S2…`, `alr05S3…`) | passe |
+| ALR-09-S4 | unitaire et test de l'IHM | `LiensIhmTest#reg14S1LienDUneFicheReglementaire` ; `argos-ui/tests/liens-alertes.test.mjs` | passe |
+| ALR-09-S5 | unitaire | `LiensIhmTest#alr09S5AdressePubliqueTermineeParUneBarreOblique` | passe |
 
-Aucun test n'a été exécuté pour rédiger ce changement : les faits viennent de la lecture du code et des tests cités.
+Décomptes et commandes : tâche 6.4 de `tasks.md`.
 
 ## Documentation durable impactée
 

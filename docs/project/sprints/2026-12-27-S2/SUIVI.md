@@ -7,6 +7,6 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 |---|---:|---:|---|
 | preciser-obsolescence-et-refus-de-l-inventaire | 4 | 31/31 | Intégré localement |
 | preciser-obsolescence-et-transitions-des-impacts | 4 | 28/28 | Intégré localement |
-| borner-envoi-et-liens-des-alertes | 4 | 1/19 | Prêt |
+| borner-envoi-et-liens-des-alertes | 4 | 19/19 | Intégré localement |
 | clarifier-rappels-et-bornes-du-radar | 5 | 27/27 | Intégré localement |
 | statuer-exigences-livrees-de-l-exploitation | 5 | 1/23 | Écarté |
