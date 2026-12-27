@@ -51,7 +51,7 @@ Aucun écart entre le code et le texte proposé.
 ## Impact
 
 - **API, IHM, desktop, MCP, base, configuration** : aucun.
-- **Documentation durable** : en-tête de la fiche `docs/specifications/performance-api-mcp.md` et registre `docs/specifications/README.md`.
+- **Documentation durable** : fiche `docs/specifications/performance-api-mcp.md` et registre `docs/specifications/README.md`.
 
 ## Conception requise
 

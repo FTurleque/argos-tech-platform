@@ -2,6 +2,7 @@ package io.argos.api;
 
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.time.Instant;
@@ -24,7 +25,8 @@ import io.restassured.path.json.JsonPath;
 
 /**
  * Listes d'exploitation et d'import paginées au format commun (PERF-03, ARCH-0059) : page par défaut, bornes, refus
- * d'une valeur non entière, pages disjointes et stables, tri du plus récent au plus ancien.
+ * d'une valeur non entière, pages disjointes et stables, tri du plus récent au plus ancien ; les alertes, exceptées,
+ * gardent un tableau borné par {@code limite}.
  */
 @QuarkusTest
 class ListesPagineesTest {
@@ -114,5 +116,18 @@ class ListesPagineesTest {
         assertEquals(List.of("pkg:npm/c0", "pkg:npm/c1"), inventaire.getList("inventory.components.items.packageKey"));
         assertEquals(3, inventaire.getInt("inventory.components.total"));
         assertEquals(2, inventaire.getInt("inventory.components.size"));
+    }
+
+    /** PERF-03-S6 : les alertes, exceptées du format paginé, sont un tableau d'au plus {@code limite} éléments. */
+    @Test
+    void alertesExcepteesDuFormatPagine() {
+        for (int rang = 0; rang < 3; rang++) {
+            baseDeTest.exec("INSERT INTO alerte (id, nature, compte_id, canal, fin_periode, titre, contenu, etat_resume_ia, etat,"
+                    + " cree_le) VALUES (?, 'DAILY', ?, 'EMAIL', ?, ?, ?::jsonb, 'SANS_OBJET', 'ENVOYEE', ?)", UUID.randomUUID(),
+                    Api.compte("alice"), minute(rang), "Résumé " + rang,
+                    "{\"elements\":[],\"resumeIa\":null,\"etatResumeIa\":\"SANS_OBJET\"}", minute(rang));
+        }
+        Api.enTantQue("alice").queryParam("limite", 2).when().get("/api/v1/alertes").then().statusCode(200)
+                .body("$", instanceOf(List.class)).body("titre", equalTo(List.of("Résumé 2", "Résumé 1")));
     }
 }

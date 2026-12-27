@@ -10,7 +10,7 @@ PERF-03 impose le format paginé commun à « toute liste » qui croît avec les
 
 | Exigence | Fait du code | Preuve |
 |---|---|---|
-| PERF-03 | quatre listes gardent leur format propre | `docs/architecture/adr/ARCH-0059-surfaces-exposees-api-paginee-et-mcp-lecture-seule.md`, point 5 |
+| PERF-03 | quatre listes gardent leur format propre : `RechercheResource` et `VuesResource#resultats` (`page`, `taille`, `elements`) ; `AlertesResource#lister`, `ReglementaireResource#listerFiches`, `VeilleWebResource#actualites` (tableau borné par `limite`) | `docs/architecture/adr/ARCH-0059-surfaces-exposees-api-paginee-et-mcp-lecture-seule.md`, point 5 ; `argos-server/src/test/java/io/argos/api/ListesPagineesTest.java`, `alertesExcepteesDuFormatPagine` |
 
 ## Vues du changement
 
@@ -105,12 +105,13 @@ Aucun après ce changement pour PERF-03.
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| PERF-03 | relecture | `openspec validate ecrire-exceptions-au-format-pagine --strict` ; faits de « Exigences couvertes » | à jouer |
+| PERF-03 | relecture | `openspec validate ecrire-exceptions-au-format-pagine --strict` ; faits de « Exigences couvertes » | validé |
+| PERF-03-S6 | intégration (API et base) | `argos-server/src/test/java/io/argos/api/ListesPagineesTest.java`, `alertesExcepteesDuFormatPagine` | vert |
 
 ## Documentation durable impactée
 
-- `docs/specifications/performance-api-mcp.md` : en-tête.
-- `docs/specifications/README.md` : registre.
+- `docs/specifications/performance-api-mcp.md` : en-tête, règles métier, critères d'acceptation, écarts constatés, traçabilité.
+- `docs/specifications/README.md` : ligne de la capacité ; l'inventaire OpenSpec est tenu par le pilote à l'archivage.
 
 ## Questions ouvertes
 

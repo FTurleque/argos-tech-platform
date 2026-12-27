@@ -12,5 +12,5 @@ Suivi local déclaré par le pilote. CI et fusion non vérifiées.
 | aligner-libelle-et-refus-des-abonnements | 2 | 3/3 | Intégré localement |
 | borner-la-reprise-de-l-enrichissement | 2 | 4/4 | Intégré localement |
 | corriger-resume-d-opportunite-du-profil-artiste | 3 | 3/3 | Intégré localement |
-| ecrire-exceptions-au-format-pagine | 3 | 0/4 | Prêt |
+| ecrire-exceptions-au-format-pagine | 3 | 4/4 | Intégré localement |
 | ecrire-ordre-des-resultats-de-recherche | 3 | 0/4 | Prêt |
