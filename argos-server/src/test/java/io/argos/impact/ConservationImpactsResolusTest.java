@@ -3,7 +3,10 @@ package io.argos.impact;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
@@ -30,7 +33,7 @@ import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 
 /**
- * Conservation des impacts résolus (EXP-26-S5, S6, COR-11-S1) : seul un impact résolu par le système depuis plus de
+ * Conservation des impacts résolus (EXP-26-S5, S6, S8, S9, COR-11-S1) : seul un impact résolu par le système depuis plus de
  * 365 jours est supprimé, avec son historique ; une nouvelle vérification crée un seul impact ouvert.
  */
 @QuarkusTest
@@ -75,7 +78,11 @@ class ConservationImpactsResolusTest {
     }
 
     private long purger() {
-        return purges.executer(Instant.now()).bilans().stream()
+        return purger(Instant.now());
+    }
+
+    private long purger(Instant instant) {
+        return purges.executer(instant).bilans().stream()
                 .collect(Collectors.toMap(PurgesConservation.Bilan::regle, bilan -> bilan))
                 .get("impacts-resolus").supprimees();
     }
@@ -119,6 +126,32 @@ class ConservationImpactsResolusTest {
             assertEquals(1, enregistres(conserve));
             assertEquals(1, transitions(conserve));
         }
+    }
+
+    /** Impact résolu par le système dont la dernière transition a exactement l'âge donné, après une purge. */
+    private UUID impactPurgeALAge(Duration age) {
+        jeu.avis("GHSA-PURGE", new Rangs(1, 1));
+        UUID impact = impact(jeu.projet(espace, "Portail", 1), 1, "RESOLU", RECENT_JOURS, true);
+        Instant purge = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+        OffsetDateTime transition = purge.minus(age).atOffset(ZoneOffset.UTC);
+        baseDeTest.exec("UPDATE project_impact SET updated_at = ? WHERE id = ?", transition, impact);
+        baseDeTest.exec("UPDATE project_impact_transition SET occurred_at = ? WHERE impact_id = ?", transition, impact);
+        purger(purge);
+        return impact;
+    }
+
+    @Test
+    void exp26S8ImpactALaDureeExacteConserve() {
+        UUID impact = impactPurgeALAge(Duration.ofDays(365));
+        assertEquals(1, enregistres(impact));
+        assertEquals(1, transitions(impact));
+    }
+
+    @Test
+    void exp26S9ImpactJusteAuDelaSupprimeAvecSonHistorique() {
+        UUID impact = impactPurgeALAge(Duration.ofDays(365).plusSeconds(1));
+        assertEquals(0, enregistres(impact));
+        assertEquals(0, transitions(impact));
     }
 
     private UUID publier(String modifie, String corrige) {

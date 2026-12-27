@@ -88,7 +88,7 @@ Le contrôle échoue tant que `.env.example` porte le doublon : la correction du
 
 | Constat | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| AUD-DOC-60 | unitaire, dépôt | `scripts/verifier-configuration.test.mjs` ; `verifier-configuration.mjs` | à écrire |
+| AUD-DOC-60 | unitaire, dépôt | `scripts/verifier-configuration.test.mjs` ; `verifier-configuration.mjs` | réussi |
 
 ## Questions ouvertes
 

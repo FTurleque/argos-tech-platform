@@ -1,5 +1,6 @@
 // Tests du contrôle de la configuration (scripts/verifier-configuration.mjs) : parité (EXP-07) et durcissement
-// (EXP-12, EXP-16), version majeure de la base (EXP-27), variable en double dans le modèle (AUD-DOC-60).
+// (EXP-12, EXP-16), version majeure de la base (EXP-27), variable en double dans le modèle (AUD-DOC-60),
+// mots de passe de base obligatoires (EXP-06), espace temporaire et archives du service argos (EXP-18).
 // Exécution : node --test scripts/*.test.mjs (aucune dépendance, aucun accès réseau).
 import { test } from 'node:test';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ import assert from 'node:assert/strict';
 import {
   FICHIER_COMPOSE, FICHIER_COMPOSE_E2E, FICHIER_GUIDE, FICHIER_IMAGE_KEYCLOAK, FICHIER_MODELE, FICHIER_PROPRIETES,
   clesServices, ecartsDepot, ecartsDoublons, ecartsDurcissement, ecartsGuide, ecartsIsolementModeleIa, ecartsOptionsKeycloak,
-  ecartsParite, ecartsSecrets,
+  ecartsMotsDePasseBase, ecartsParite, ecartsSecrets, ecartsStockageArgos,
   ecartsVersionBase, ecartsVersionsCitees, optionsConstructionKeycloak, variablesGuide, versionMajeureBase,
   versionsImagesCompose,
   variablesInterpolees, variablesProduction, variablesService,
@@ -397,5 +398,66 @@ test("une version d'image citée après sa variable avec « : », des guillemets
   ]) {
     assert.deepEqual(ecartsVersionsCitees(ligne, versions, 'guide.md'),
       ['guide.md:1 : ARGOS_OLLAMA_VERSION 0.40.17 citée, compose.yaml emploie 0.40.19'], ligne);
+  }
+});
+
+const COMPOSE_MOTS_DE_PASSE = [
+  'services:',
+  '  postgres:',
+  '    environment:',
+  '      POSTGRES_PASSWORD: ${ARGOS_DB_ADMIN_PASSWORD:?ARGOS_DB_ADMIN_PASSWORD obligatoire}',
+  '      ARGOS_DB_OWNER_PASSWORD: &proprietaire-mdp ${ARGOS_DB_OWNER_PASSWORD:?ARGOS_DB_OWNER_PASSWORD obligatoire}',
+  '      ARGOS_DB_PASSWORD: ${ARGOS_DB_PASSWORD:?ARGOS_DB_PASSWORD obligatoire}',
+  '      ARGOS_KEYCLOAK_DB_PASSWORD: ${ARGOS_KEYCLOAK_DB_PASSWORD:?ARGOS_KEYCLOAK_DB_PASSWORD obligatoire}',
+].join('\n');
+
+test('EXP-06 : quatre mots de passe de base obligatoires et nommés ne produisent aucun écart', () => {
+  assert.deepEqual(ecartsMotsDePasseBase(COMPOSE_MOTS_DE_PASSE), []);
+});
+
+test('EXP-06 : un mot de passe de base facultatif, vide admis, sans nom dans son message ou absent est refusé', () => {
+  const obligatoire = '${ARGOS_DB_PASSWORD:?ARGOS_DB_PASSWORD obligatoire}';
+  for (const interpolation of [
+    '${ARGOS_DB_PASSWORD:-argos}', '${ARGOS_DB_PASSWORD}', '${ARGOS_DB_PASSWORD?ARGOS_DB_PASSWORD obligatoire}',
+    '${ARGOS_DB_PASSWORD:?mot de passe obligatoire}', 'argos', `${obligatoire}\n      AUTRE: \${ARGOS_DB_PASSWORD:-argos}`,
+  ]) {
+    assert.deepEqual(ecartsMotsDePasseBase(COMPOSE_MOTS_DE_PASSE.replace(obligatoire, () => interpolation)), [
+      'compose.yaml : mot de passe de base ARGOS_DB_PASSWORD attendu sous la seule forme '
+        + '« ${ARGOS_DB_PASSWORD:?message} », le message nommant la variable (EXP-06)',
+    ], interpolation);
+  }
+});
+
+const COMPOSE_STOCKAGE = [
+  'services:',
+  '  argos:',
+  '    tmpfs:',
+  '      - /tmp:size=128m',
+  '    volumes:',
+  '      - argos-sync:/var/lib/argos/osv',
+  '  keycloak:',
+  '    tmpfs:',
+  '      - /tmp',
+  'volumes:',
+  '  argos-sync:',
+].join('\n');
+const ECART_TMPFS = 'service argos de compose.yaml : tmpfs « /tmp » de taille « size=128m » attendu (EXP-18)';
+const ECART_ARCHIVES = 'service argos de compose.yaml : volume nommé attendu sur /var/lib/argos/osv (EXP-18)';
+
+test('EXP-18-S1 : /tmp borné à 128 Mio et archives sur un volume nommé ne produisent aucun écart', () => {
+  assert.deepEqual(ecartsStockageArgos(COMPOSE_STOCKAGE), []);
+  assert.deepEqual(ecartsStockageArgos(COMPOSE_STOCKAGE.replace('size=128m', 'mode=1777,size=128m')), []);
+});
+
+test('EXP-18-S1 : un /tmp sans taille, d\'une autre taille ou absent est refusé', () => {
+  for (const montage of ['/tmp', '/tmp:size=1280m', '/tmp:size=1g', '/run:size=128m']) {
+    assert.deepEqual(ecartsStockageArgos(COMPOSE_STOCKAGE.replace('/tmp:size=128m', montage)), [ECART_TMPFS], montage);
+  }
+});
+
+test('EXP-18-S1 : des archives sans volume, sur un dossier du poste ou un volume non déclaré sont refusées', () => {
+  for (const montage of ['argos-sync:/var/lib/argos/autre', './osv:/var/lib/argos/osv', 'inconnu:/var/lib/argos/osv']) {
+    assert.deepEqual(ecartsStockageArgos(COMPOSE_STOCKAGE.replace('argos-sync:/var/lib/argos/osv', montage)),
+      [ECART_ARCHIVES], montage);
   }
 });

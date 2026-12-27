@@ -123,10 +123,15 @@ class MetriquesEtSanteTest {
     }
 
     @Test
-    void exp14S2AppelAnonymeOuNonAdministrateurRefuse() {
+    void exp14S2AppelAnonymeRefuse() {
         given().when().get("/q/metrics").then().statusCode(401).body(not(containsString("argos_")));
+    }
+
+    @Test
+    void exp14S4CompteNonAdministrateurRefuse() {
         Api.assurerCompte("paul");
-        Api.enTantQue("paul").when().get("/q/metrics").then().statusCode(403);
+        Api.enTantQue("paul").when().get("/q/metrics").then().statusCode(403).body(not(containsString("argos_")));
+        assertTrue(lireMetriques().contains("argos_"), "l'administratrice plateforme lit les métriques");
     }
 
     @Test

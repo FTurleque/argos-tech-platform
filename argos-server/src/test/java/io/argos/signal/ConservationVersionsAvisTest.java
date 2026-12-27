@@ -23,7 +23,7 @@ import io.argos.testsupport.TestDb;
 import io.quarkus.test.junit.QuarkusTest;
 
 /**
- * Conservation des versions d'avis (EXP-26-S1, S2) : au-delà de 365 jours, seules la version courante, les versions
+ * Conservation des versions d'avis (EXP-26-S1, S2, S8, S9) : au-delà de 365 jours, seules la version courante, les versions
  * précédentes et les versions citées par un impact restent ; une version plus récente est gardée.
  */
 @QuarkusTest
@@ -112,6 +112,27 @@ class ConservationVersionsAvisTest {
         assertEquals(1, purger(), "seule la version 1, ancienne, est supprimée");
 
         assertEquals(List.of(2L, 3L, 4L), numeros());
+    }
+
+    /** Versions restantes quand la 2, ni courante, ni précédente, ni citée, a l'âge donné ; la 1 est échue. */
+    private List<Long> numerosAvecVersionAgeeDe(Duration age) {
+        UUID version = version(2, RECENTE_JOURS);
+        baseDeTest.exec("UPDATE signal_version SET collected_at = ? WHERE id = ?",
+                MAINTENANT.minus(age).atOffset(ZoneOffset.UTC), version);
+        version(3, ECHUE_JOURS);
+        courante(version(4, ECHUE_JOURS));
+        purger();
+        return numeros();
+    }
+
+    @Test
+    void exp26S8VersionALaDureeExacteConservee() {
+        assertEquals(List.of(2L, 3L, 4L), numerosAvecVersionAgeeDe(Duration.ofDays(365)));
+    }
+
+    @Test
+    void exp26S9VersionJusteAuDelaSupprimee() {
+        assertEquals(List.of(3L, 4L), numerosAvecVersionAgeeDe(Duration.ofDays(365).plusSeconds(1)));
     }
 
     /**

@@ -8,6 +8,8 @@
 // Secrets déclarés sans valeur : .env.example ne renseigne aucune valeur pour les variables de SECRETS_SANS_VALEUR.
 // Déclaration unique (AUD-DOC-60) : .env.example ne déclare chaque variable qu'une fois, commentée ou non ; Compose ne
 // retient que la dernière définition d'un .env, une valeur écrite dans la première serait sans effet.
+// Mots de passe de base (EXP-06) : compose.yaml n'interpole chacun que sous la forme ${NOM:?message}, message qui le nomme.
+// Stockage du service argos (EXP-18-S1) : /tmp en tmpfs de 128 Mio, archives de synchronisation sur un volume nommé.
 // Couverture du guide de déploiement (critère de sortie du sprint 12, AUD-DOC-03) :
 //   - toute variable ARGOS_* lue par le serveur en production ou interpolée par compose.yaml est citée entre accents
 //     graves (`ARGOS_…`) dans docs/user/deploiement/synology-et-pc.md.
@@ -45,6 +47,15 @@ export const FICHIER_GUIDE = 'docs/user/deploiement/synology-et-pc.md';
 
 /** Secrets de déploiement que le modèle versionné déclare sans aucune valeur. */
 export const SECRETS_SANS_VALEUR = ['ARGOS_NVD_API_KEY', 'ARGOS_IA_HEIMDALL_JETON'];
+
+/** Mots de passe de base sans lesquels Compose refuse de démarrer (EXP-06). */
+const MOTS_DE_PASSE_BASE = [
+  'ARGOS_DB_ADMIN_PASSWORD', 'ARGOS_DB_OWNER_PASSWORD', 'ARGOS_DB_PASSWORD', 'ARGOS_KEYCLOAK_DB_PASSWORD',
+];
+/** Espace temporaire borné du service argos et dossier de ses archives de synchronisation (EXP-18). */
+const TMPFS_ARGOS = '/tmp';
+const TAILLE_TMPFS_ARGOS = 'size=128m';
+const DOSSIER_ARCHIVES = '/var/lib/argos/osv';
 
 const VARIABLE_ARGOS = /\$\{(ARGOS_[A-Z0-9_]+)/g;
 // « $${NOM} » est un dollar échappé (variable lue par le conteneur, pas par Compose) : il est ignoré.
@@ -237,26 +248,64 @@ export function structureFragment(compose, nom) {
   return cles;
 }
 
-/** Réseaux déclarés (liste « networks: ») par un service de compose.yaml. */
-export function reseauxService(compose, service) {
-  const reseaux = [];
+/** Éléments de la liste `cle` (« - element ») d'un service de compose.yaml. */
+function elementsService(compose, service, cle) {
+  const elements = [];
   let dansService = false;
-  let dansReseaux = false;
+  let dansListe = false;
   for (const ligne of blocPremierNiveau(compose, 'services')) {
     const decalage = indentation(ligne);
     const contenu = ligne.trim();
     if (decalage === INDENTATION_SERVICE) {
       dansService = contenu === `${service}:`;
-      dansReseaux = false;
+      dansListe = false;
     } else if (!dansService) {
       continue;
     } else if (decalage === INDENTATION_CLE_SERVICE) {
-      dansReseaux = contenu === 'networks:';
-    } else if (dansReseaux && contenu.startsWith('- ')) {
-      reseaux.push(sansGuillemets(contenu.slice(2)));
+      dansListe = contenu === `${cle}:`;
+    } else if (dansListe && contenu.startsWith('- ')) {
+      elements.push(sansGuillemets(contenu.slice(2)));
     }
   }
-  return reseaux;
+  return elements;
+}
+
+/** Réseaux déclarés (liste « networks: ») par un service de compose.yaml. */
+export function reseauxService(compose, service) {
+  return elementsService(compose, service, 'networks');
+}
+
+/** Écarts des mots de passe de base (EXP-06) : absent, ou interpolé au moins une fois sans refus qui le nomme. */
+export function ecartsMotsDePasseBase(compose) {
+  const utile = lignesUtiles(compose).join('\n');
+  return MOTS_DE_PASSE_BASE.filter((nom) => {
+    const interpolations = utile.match(new RegExp(String.raw`(?<!\$)\$\{${nom}\b[^}]*\}?`, 'g')) ?? [];
+    const obligatoire = new RegExp(String.raw`^\$\{${nom}:\?[^}]*\b${nom}\b[^}]*\}$`);
+    return interpolations.length === 0 || !interpolations.every((interpolation) => obligatoire.test(interpolation));
+  }).map((nom) => `${FICHIER_COMPOSE} : mot de passe de base ${nom} attendu sous la seule forme `
+    + `« \${${nom}:?message} », le message nommant la variable (EXP-06)`);
+}
+
+/** Écarts du stockage du service argos (EXP-18-S1) : /tmp sans la taille bornée, archives hors d'un volume nommé. */
+export function ecartsStockageArgos(compose) {
+  const ecarts = [];
+  const borne = elementsService(compose, SERVICE_APPLICATIF, 'tmpfs').some((montage) => {
+    const [chemin, options = ''] = montage.split(':');
+    return chemin === TMPFS_ARGOS && options.split(',').includes(TAILLE_TMPFS_ARGOS);
+  });
+  if (!borne) {
+    ecarts.push(`service ${SERVICE_APPLICATIF} de ${FICHIER_COMPOSE} : tmpfs « ${TMPFS_ARGOS} » de taille `
+      + `« ${TAILLE_TMPFS_ARGOS} » attendu (EXP-18)`);
+  }
+  const volumesNommes = blocPremierNiveau(compose, 'volumes').map((ligne) => ligne.trim());
+  const persistant = elementsService(compose, SERVICE_APPLICATIF, 'volumes').some((montage) => {
+    const [source, cible] = montage.split(':');
+    return cible === DOSSIER_ARCHIVES && volumesNommes.includes(`${source}:`);
+  });
+  if (!persistant) {
+    ecarts.push(`service ${SERVICE_APPLICATIF} de ${FICHIER_COMPOSE} : volume nommé attendu sur ${DOSSIER_ARCHIVES} (EXP-18)`);
+  }
+  return ecarts;
 }
 
 /** Vrai si le réseau de premier niveau `nom` de compose.yaml déclare « internal: true ». */
@@ -486,7 +535,7 @@ export function ecartsVersionsCitees(texte, versions, fichier) {
   });
 }
 
-/** Tous les écarts du dépôt : parité, doublons, secrets, guide, durcissement, options de Keycloak et versions. */
+/** Tous les écarts du dépôt : parité, doublons, secrets, guide, durcissement, stockage, options de Keycloak et versions. */
 export function ecartsDepot(racine = RACINE) {
   const lire = (fichier) => readFileSync(join(racine, fichier), 'utf8');
   const compose = lire(FICHIER_COMPOSE);
@@ -501,6 +550,8 @@ export function ecartsDepot(racine = RACINE) {
     ...ecartsGuide({ proprietes, compose, guide }),
     ...ecartsVersionsCitees(guide, versions, FICHIER_GUIDE),
     ...ecartsVersionsCitees(modele, versions, FICHIER_MODELE),
+    ...ecartsMotsDePasseBase(compose),
+    ...ecartsStockageArgos(compose),
     ...ecartsDurcissement(compose),
     ...ecartsIsolementModeleIa(compose),
     ...ecartsOptionsKeycloak(lire(FICHIER_IMAGE_KEYCLOAK), compose),

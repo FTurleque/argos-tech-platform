@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
@@ -31,7 +33,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 
 /**
- * Conservation des alertes (EXP-26-S3, S4, S7) : les résumés envoyés et les alertes annulées de plus de 180 jours sont
+ * Conservation des alertes (EXP-26-S3, S4, S7 à S9) : les résumés envoyés et les alertes annulées de plus de 180 jours sont
  * supprimés avec leurs éléments, sans nouvel envoi ; une alerte immédiate envoyée reste et n'est jamais réémise
  * (ALR-03). Chaîne réelle : collecte OSV simulée, corrélation, évaluation des règles, composition des résumés.
  */
@@ -118,7 +120,11 @@ class ConservationAlertesTest {
     }
 
     private long purger() {
-        return purges.executer(Instant.now()).bilans().stream()
+        return purger(Instant.now());
+    }
+
+    private long purger(Instant instant) {
+        return purges.executer(instant).bilans().stream()
                 .collect(Collectors.toMap(PurgesConservation.Bilan::regle, bilan -> bilan))
                 .get("alertes").supprimees();
     }
@@ -177,6 +183,27 @@ class ConservationAlertesTest {
                 + " cree_le) VALUES (?, 'IMMEDIATE', ?, ?, ?, ?, '{}', 'SANS_OBJET', 'ANNULEE', now())",
                 alerte, Api.compte("alice"), reference.endsWith("ECHUE") ? "DESKTOP" : "EMAIL", signal, reference);
         return alerte;
+    }
+
+    /** Alertes supprimées par une purge quand la seule alerte, immédiate et annulée, a exactement l'âge donné. */
+    private long supprimeesAvecAnnuleeAgeeDe(Duration age) {
+        publier(AVIS, "LOW", "1.3.0");
+        Instant purge = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+        UUID annulee = alerteAnnulee("GHSA-ANNULEE-BORNE");
+        baseDeTest.exec("UPDATE alerte SET cree_le = ? WHERE id = ?", purge.minus(age).atOffset(ZoneOffset.UTC), annulee);
+        long supprimees = purger(purge);
+        assertEquals(1 - supprimees, baseDeTest.count("SELECT count(*) FROM alerte WHERE id = ?", annulee));
+        return supprimees;
+    }
+
+    @Test
+    void exp26S8AlerteALaDureeExacteConservee() {
+        assertEquals(0, supprimeesAvecAnnuleeAgeeDe(Duration.ofDays(180)));
+    }
+
+    @Test
+    void exp26S9AlerteJusteAuDelaSupprimee() {
+        assertEquals(1, supprimeesAvecAnnuleeAgeeDe(Duration.ofDays(180).plusSeconds(1)));
     }
 
     /**
