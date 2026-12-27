@@ -5,7 +5,7 @@ import { actualite, CHEMIN, page } from './actualites-factices'
 import { appelsVers, attendre, cliquer, erreurApi, monter, simulerApi, texte, textes } from './support'
 
 describe('ActualitesView : contenu', () => {
-  test('PRF-20 : liste les actualités avec source, date, lien et extrait, sous un titre de niveau 1', async () => {
+  test('PRF-20, PRF-23-S5 : liste les actualités avec source, date, lien et extrait, sans motif, sous un titre de niveau 1', async () => {
     const appels = simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1), actualite(2)]) })
     const { wrapper } = await monter('/actualites')
 
@@ -15,6 +15,7 @@ describe('ActualitesView : contenu', () => {
     expect(premiere.get('[data-champ="source"]').text()).toContain('Blog Java')
     expect(premiere.get('time').attributes('datetime')).toBe('2026-11-20T10:00:00Z')
     expect(premiere.get('[data-champ="extrait"]').text()).toBe('Extrait 1')
+    expect(premiere.find('[data-champ="motifs"]').exists()).toBe(false)
     const lien = premiere.get('a[href="https://exemple.test/article-1"]')
     expect(lien.attributes('rel')).toBe('noopener noreferrer')
     expect(lien.attributes('target')).toBe('_blank')
@@ -318,7 +319,7 @@ describe('ActualitesView : thème « Cinéma et séries » (PRF-16)', () => {
     expect(wrapper.findAll('[data-section="DISPONIBILITES"] [data-actualite]')).toHaveLength(0)
   })
 
-  test('PRF-16-S3 : chaque élément porte sa source, ses motifs, le média qui le rapporte et l’attribution de TMDB', async () => {
+  test('PRF-16-S3, PRF-23-S4 : chaque élément porte sa source, ses motifs, le média qui le rapporte et l’attribution de TMDB', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([elementCulture(1, 'ACTUALITES'), elementCulture(2, 'SORTIES')]) })
     const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(THEME_CULTURE)}`)
 
@@ -328,6 +329,7 @@ describe('ActualitesView : thème « Cinéma et séries » (PRF-16)', () => {
     expect(article.get('[data-champ="rapporte-par"]').text()).toBe('Rapporté par : Mad Movies')
     expect(article.find('[data-champ="attribution"]').exists()).toBe(false)
     const sortie = wrapper.get('[data-section="SORTIES"] [data-actualite]')
+    expect(sortie.get('[data-champ="motifs"]').text()).toBe('Suivi pour : Alien : « Alien », « Mad Movies »')
     expect(sortie.get('[data-champ="attribution"]').text()).toBe('Données : TMDB')
     expect(sortie.find('a').exists()).toBe(false)
   })

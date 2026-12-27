@@ -11,7 +11,8 @@ PRF-23 exige des motifs pour tout élément de la page « Actualités ». Une ac
 | Exigence | Fait du code | Preuve |
 |---|---|---|
 | PRF-23 | une actualité de source web est restituée sans motif | `argos-server/src/main/java/io/argos/api/veille/ActualitesResource.java`, méthode `depuis` de `ActualiteVue` |
-| PRF-23-S4 | une sortie porte le motif de l'entité suivie | `argos-server/src/test/java/io/argos/api/veille/ActualitesParThemeTest.java:332` ; `argos-ui/src/contenu/ElementActualite.vue:58` |
+| PRF-23-S4 | une sortie porte le motif de l'entité suivie | `ActualitesParThemeTest#prf16S3S4ContenuDesSections` ; affichage : `argos-ui/src/contenu/ElementActualite.vue` (« Suivi pour : »), `argos-ui/tests/vues/actualites.spec.ts` |
+| PRF-23-S5 | l'article d'une source web porte source, date, lien et faits, sans motif | `ActualitesParThemeTest#prf23S5ActualiteDUneSourceWebSansMotif` ; affichage : `argos-ui/tests/vues/actualites.spec.ts` |
 
 ## Vues du changement
 
@@ -106,11 +107,13 @@ Aucun après ce changement pour PRF-23.
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| PRF-23 | relecture | `openspec validate limiter-motifs-des-actualites-a-l-existant --strict` ; faits de « Exigences couvertes » | à jouer |
+| PRF-23 | relecture | `openspec validate limiter-motifs-des-actualites-a-l-existant --strict` ; faits de « Exigences couvertes » | joué le 2026-12-27 |
+| PRF-23-S4 | serveur (HTTP et base) et vue | `ActualitesParThemeTest#prf16S3S4ContenuDesSections`, `argos-ui/tests/vues/actualites.spec.ts` | vert le 2026-12-27 |
+| PRF-23-S5 | serveur (HTTP et base) et vue | `ActualitesParThemeTest#prf23S5ActualiteDUneSourceWebSansMotif`, `argos-ui/tests/vues/actualites.spec.ts` | vert le 2026-12-27 |
 
 ## Documentation durable impactée
 
-- `docs/specifications/profils-veille.md` : en-tête.
+- `docs/specifications/profils-veille.md` : en-tête, page « Actualités », scénarios et matrice.
 - `docs/specifications/README.md` : registre.
 
 ## Questions ouvertes

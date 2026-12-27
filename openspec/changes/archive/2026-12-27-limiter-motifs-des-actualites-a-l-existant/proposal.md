@@ -9,7 +9,7 @@ PRF-23 exige des motifs pour tout élément de la page « Actualités ». Une ac
 ## What Changes — Changements
 
 - Exigences modifiées : PRF-23. Scénarios ajoutés : PRF-23-S4, PRF-23-S5.
-- Aucun code de production ne change.
+- Un test est ajouté pour PRF-23-S5 et deux tests d'affichage sont complétés. Aucun code de production ne change.
 
 ## Capabilities — Capacités
 
@@ -25,7 +25,7 @@ Aucune.
 
 ### Inclus
 
-- Le texte de PRF-23.
+- Le texte de PRF-23 et la preuve de ses scénarios S4 et S5.
 
 ### Exclu
 
@@ -43,7 +43,8 @@ Aucune.
 | Exigence | Fait | Preuve |
 |---|---|---|
 | PRF-23 | [EXISTANT] une actualité de source web est restituée sans motif | `argos-server/src/main/java/io/argos/api/veille/ActualitesResource.java`, méthode `depuis` de `ActualiteVue` |
-| PRF-23-S4 | [EXISTANT] une sortie porte le motif de l'entité suivie | `argos-server/src/test/java/io/argos/api/veille/ActualitesParThemeTest.java:332` ; `argos-ui/src/contenu/ElementActualite.vue:58` |
+| PRF-23-S4 | [EXISTANT] une sortie porte le motif de l'entité suivie | `ActualitesParThemeTest#prf16S3S4ContenuDesSections` ; affichage : `argos-ui/src/contenu/ElementActualite.vue` (« Suivi pour : »), `argos-ui/tests/vues/actualites.spec.ts` |
+| PRF-23-S5 | [EXISTANT] une actualité de source web porte source, date, lien et faits, sans le champ `motifs` | `ActualitesParThemeTest#prf23S5ActualiteDUneSourceWebSansMotif` ; affichage : `argos-ui/tests/vues/actualites.spec.ts` |
 
 ## Écarts constatés
 
@@ -52,7 +53,7 @@ Aucun écart entre le code et le texte proposé.
 ## Impact
 
 - **API, IHM, desktop, MCP, base, configuration** : aucun.
-- **Documentation durable** : en-tête de la fiche `docs/specifications/profils-veille.md` et registre `docs/specifications/README.md`.
+- **Documentation durable** : fiche `docs/specifications/profils-veille.md` (en-tête, page « Actualités », matrice) et registre `docs/specifications/README.md`.
 
 ## Conception requise
 
