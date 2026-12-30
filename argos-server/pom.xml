@@ -47,7 +47,7 @@
     <skipITs>false</skipITs>
     <!-- Garde du JDK de build (maven-enforcer, licence Apache-2.0) : Java 17 ou plus par défaut ; le profil
          « integration-continue » resserre la plage sur le JDK de l'image d'exécution (eclipse-temurin:17-jre). -->
-    <enforcer-plugin.version>3.7.0</enforcer-plugin.version>
+    <enforcer-plugin.version>3.8.0</enforcer-plugin.version>
     <argos.jdk.plage>[17,)</argos.jdk.plage>
     <!-- Couverture des tests (JaCoCo, licence EPL-2.0, outillage de build non livré). Version alignée sur
          l'agent org.jacoco géré par le BOM Quarkus, que l'extension quarkus-jacoco utilise : elle change avec
